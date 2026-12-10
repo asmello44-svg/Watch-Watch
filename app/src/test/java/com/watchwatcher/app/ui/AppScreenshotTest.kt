@@ -182,6 +182,27 @@ class AppScreenshotTest {
     }
 
     @Test
+    fun `settings show the Google backup once signed in`() {
+        RuntimeEnvironment.setQualifiers("w411dp-h891dp-port-xhdpi")
+        runBlocking {
+            app.container.settings.setGoogleAccount("collector@example.com", "Alex Collector")
+            app.container.settings.recordBackup(System.currentTimeMillis() - 5 * 60_000, "hash", "2026-12-10T10:00:00.000Z")
+        }
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use {
+                compose.waitForText("Speedmaster")
+                compose.onAllNodes(hasContentDescription("Settings")).onFirst().performClick()
+                compose.waitForText("collector@example.com")
+                compose.waitForText("Backed up 5 min")
+                compose.waitForText("Back up now")
+                compose.shot("phone-15-google-signed-in")
+            }
+        } finally {
+            runBlocking { app.container.settings.signOutGoogle() } // settings outlive the test
+        }
+    }
+
+    @Test
     fun `tapping the search field opens the on-screen keyboard`() {
         RuntimeEnvironment.setQualifiers("w411dp-h891dp-port-xhdpi")
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
@@ -265,6 +286,8 @@ class AppScreenshotTest {
             compose.shot("$prefix-11-news")
 
             compose.onAllNodes(hasContentDescription("Settings")).onFirst().performClick()
+            compose.waitForText("Sign in with Google")
+            compose.shot("$prefix-14-google-account")
             compose.waitForText("Henne Jewelers")
             compose.onAllNodesWithText("Certified pre-owned dealers").onFirst().performScrollTo()
             compose.waitForIdle()

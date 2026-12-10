@@ -56,6 +56,10 @@ interface CatalogDao {
     @Query("SELECT id FROM catalog_watches WHERE source IN ('manufacturer', 'user')")
     suspend fun locallyEnrichedIds(): List<String>
 
+    /** Watches added by the user or filled in from a brand's website: part of a backup. */
+    @Query("SELECT * FROM catalog_watches WHERE source IN ('manufacturer', 'user')")
+    suspend fun locallyEnriched(): List<CatalogWatchEntity>
+
     /**
      * Watches without a picture whose brand site hasn't been searched since [checkedBefore]: watches in the
      * collection or on the Wanted list first.
@@ -120,6 +124,18 @@ interface CollectionDao {
     @Query("SELECT * FROM wear_log")
     suspend fun getAllWears(): List<WearEntity>
 
+    @Insert
+    suspend fun insertAll(items: List<CollectionItemEntity>)
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    suspend fun insertWears(wears: List<WearEntity>)
+
+    @Query("DELETE FROM wear_log")
+    suspend fun deleteAllWears()
+
+    @Query("DELETE FROM collection_items")
+    suspend fun deleteAll()
+
     @Query("SELECT * FROM wear_log WHERE itemId = :itemId ORDER BY day DESC")
     fun observeWearsFor(itemId: Long): Flow<List<WearEntity>>
 }
@@ -152,6 +168,24 @@ interface PriceDao {
 
     @Query("SELECT * FROM price_trackers")
     suspend fun allTrackers(): List<PriceTrackerEntity>
+
+    @Insert
+    suspend fun insertTrackers(trackers: List<PriceTrackerEntity>)
+
+    @Query("SELECT * FROM price_history")
+    suspend fun allHistory(): List<PricePointEntity>
+
+    @Insert
+    suspend fun insertPricePoints(points: List<PricePointEntity>)
+
+    @Query("DELETE FROM price_offers")
+    suspend fun deleteAllOffers()
+
+    @Query("DELETE FROM price_history")
+    suspend fun deleteAllHistory()
+
+    @Query("DELETE FROM price_trackers")
+    suspend fun deleteAllTrackers()
 
     @Insert
     suspend fun insertTracker(tracker: PriceTrackerEntity): Long
@@ -240,6 +274,15 @@ interface NewsDao {
 
     @Query("UPDATE news_articles SET isBookmarked = :bookmarked WHERE id = :id")
     suspend fun setBookmarked(id: String, bookmarked: Boolean)
+
+    @Query("SELECT * FROM news_articles WHERE isBookmarked = 1")
+    suspend fun bookmarked(): List<NewsArticleEntity>
+
+    @Query("UPDATE news_articles SET isBookmarked = 0 WHERE isBookmarked = 1")
+    suspend fun clearBookmarks()
+
+    @Upsert
+    suspend fun upsertAll(articles: List<NewsArticleEntity>)
 
     @Query("UPDATE news_articles SET notified = 1 WHERE id IN (:ids)")
     suspend fun markNotified(ids: List<String>)

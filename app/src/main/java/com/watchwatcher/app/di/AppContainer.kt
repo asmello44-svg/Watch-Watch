@@ -2,6 +2,11 @@ package com.watchwatcher.app.di
 
 import android.content.Context
 import android.util.Log
+import com.watchwatcher.app.data.backup.BackupSnapshots
+import com.watchwatcher.app.data.backup.DriveBackupStore
+import com.watchwatcher.app.data.backup.GoogleBackup
+import com.watchwatcher.app.data.backup.GoogleDriveAuth
+import com.watchwatcher.app.data.backup.PlayServicesDriveAuth
 import com.watchwatcher.app.data.catalog.CatalogRepository
 import com.watchwatcher.app.data.collection.CollectionRepository
 import com.watchwatcher.app.data.db.OwnershipStatus
@@ -46,6 +51,8 @@ class AppContainer(context: Context) {
     val videos by lazy { VideoRepository(http) }
     val specs by lazy { ManufacturerSpecsService(http, catalog) }
     val watchImages by lazy { WatchImages(database.catalogDao(), specs) }
+    val googleAuth: GoogleDriveAuth by lazy { PlayServicesDriveAuth(appContext) }
+    val googleBackup by lazy { GoogleBackup(BackupSnapshots(database, settings), DriveBackupStore(http), googleAuth, settings) }
 
     val notifier = Notifier(context)
     val scheduler = WorkScheduler(context)

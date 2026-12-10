@@ -12,6 +12,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.watchwatcher.app.WatchWatcherApp
+import com.watchwatcher.app.data.backup.BackupOutcome
 import com.watchwatcher.app.data.news.NewsRepository
 import com.watchwatcher.app.data.settings.AppSettings
 import java.util.concurrent.TimeUnit
@@ -73,6 +74,15 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
     }
 }
 
+/** Backs up to the user's Google Drive when they're signed in and something changed. */
+class GoogleBackupWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result =
+        when (val outcome = applicationContext.container.googleBackup.backUp()) {
+            is BackupOutcome.Failed -> if (outcome.retryable && runAttemptCount < 3) Result.retry() else Result.success()
+            else -> Result.success()
+        }
+}
+
 class WorkScheduler(private val context: Context) {
     private val wm get() = WorkManager.getInstance(context)
     private val network = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
@@ -112,6 +122,14 @@ class WorkScheduler(private val context: Context) {
                 .build(),
         )
         wm.enqueueUniquePeriodicWork(
+            BACKUP_WORK,
+            ExistingPeriodicWorkPolicy.KEEP,
+            PeriodicWorkRequestBuilder<GoogleBackupWorker>(1, TimeUnit.DAYS)
+                .setConstraints(network)
+                .setInitialDelay(1, TimeUnit.HOURS)
+                .build(),
+        )
+        wm.enqueueUniquePeriodicWork(
             REMINDER_WORK,
             ExistingPeriodicWorkPolicy.KEEP,
             PeriodicWorkRequestBuilder<ReminderWorker>(7, TimeUnit.DAYS).setInitialDelay(1, TimeUnit.DAYS).build(),
@@ -133,6 +151,17 @@ class WorkScheduler(private val context: Context) {
         OneTimeWorkRequestBuilder<WatchImageWorker>().setConstraints(wifi).build(),
     )
 
+    /** Backs up shortly after the app goes to the background, once there's a connection. Does nothing when signed out. */
+    fun backUpSoon() = wm.enqueueUniqueWork(
+        "backup-soon",
+        ExistingWorkPolicy.REPLACE,
+        OneTimeWorkRequestBuilder<GoogleBackupWorker>()
+            .setConstraints(network)
+            .setInitialDelay(15, TimeUnit.SECONDS)
+            .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.MINUTES)
+            .build(),
+    )
+
     fun checkPricesNow() = wm.enqueueUniqueWork(
         "prices-now",
         ExistingWorkPolicy.KEEP,
@@ -147,5 +176,6 @@ class WorkScheduler(private val context: Context) {
         const val CATALOG_WORK = "catalog-sync"
         const val REMINDER_WORK = "service-reminders"
         const val IMAGE_WORK = "watch-images"
+        const val BACKUP_WORK = "google-backup"
     }
 }

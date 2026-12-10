@@ -1,8 +1,12 @@
 package com.watchwatcher.app.ui.settings
 
+import android.app.Activity
+import android.app.PendingIntent
 import android.content.ContentResolver
+import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -68,6 +72,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.watchwatcher.app.BuildConfig
+import com.watchwatcher.app.data.backup.BackupOutcome
+import com.watchwatcher.app.data.backup.Connected
+import com.watchwatcher.app.data.backup.GoogleBackup
+import com.watchwatcher.app.data.backup.GoogleSignInException
+import com.watchwatcher.app.data.backup.SignInStep
 import com.watchwatcher.app.data.news.NewsFeed
 import com.watchwatcher.app.data.price.ShopType
 import com.watchwatcher.app.data.price.Shops
@@ -80,8 +89,10 @@ import com.watchwatcher.app.ui.common.Fmt
 import com.watchwatcher.app.ui.common.appContainer
 import com.watchwatcher.app.ui.common.openUrl
 import com.watchwatcher.app.ui.common.readableWidth
+import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -92,10 +103,17 @@ import kotlinx.coroutines.withContext
 
 data class SettingsUiState(val settings: AppSettings = AppSettings(), val catalogCount: Int = 0, val feeds: List<Pair<NewsFeed, Boolean>> = emptyList())
 
-class SettingsViewModel(private val c: AppContainer) : ViewModel() {
+class SettingsViewModel(private val c: AppContainer) : ViewModel(), GoogleAccountActions {
     private val s = c.settings
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 3)
     val messages: SharedFlow<String> = _messages
+
+    /** True while signing in, backing up or restoring. */
+    val googleBusy = MutableStateFlow(false)
+    /** Set after signing in when both the backup and this device have data: the user picks one. */
+    val backupChoice = MutableStateFlow<Connected.Choose?>(null)
+    /** Google screens (account picker, consent) the UI has to show. */
+    val signInRequests = MutableSharedFlow<PendingIntent>(extraBufferCapacity = 1)
     val pushAvailable: Boolean get() = c.push.isAvailable
 
     val state: StateFlow<SettingsUiState> = combine(s.settings, c.catalog.count) { settings, count ->
@@ -162,6 +180,79 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
         )
     }
 
+    private fun google(block: suspend () -> Unit) = viewModelScope.launch {
+        googleBusy.value = true
+        try {
+            block()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            GoogleBackup.describe(e).let { _messages.emit(it) }
+        } finally {
+            googleBusy.value = false
+        }
+    }
+
+    override fun signIn() { google {
+        when (val step = c.googleAuth.begin(current.googleEmail.ifBlank { null })) {
+            is SignInStep.Granted -> connect(step.token)
+            is SignInStep.NeedsUser -> signInRequests.emit(step.intent)
+        }
+    } }
+
+    fun onSignInResult(resultCode: Int, data: Intent?) = google {
+        if (resultCode != Activity.RESULT_OK && data == null) return@google // the user closed the Google screen
+        val token = try {
+            c.googleAuth.finish(data)
+        } catch (e: GoogleSignInException) {
+            e.message?.let { _messages.emit(it) }
+            return@google
+        }
+        connect(token)
+    }
+
+    private suspend fun connect(token: String) {
+        when (val result = c.googleBackup.connect(token)) {
+            is Connected.BackedUp -> _messages.emit("Signed in. Backed up ${result.counts.describe()}.")
+            is Connected.Restored -> _messages.emit("Restored ${result.counts.describe()} from your Google backup.")
+            Connected.UpToDate -> _messages.emit("Signed in. Your backup is up to date.")
+            is Connected.Choose -> backupChoice.value = result
+        }
+    }
+
+    override fun backUpNow() { google {
+        val message = when (val outcome = c.googleBackup.backUp(force = true)) {
+            BackupOutcome.Uploaded, BackupOutcome.Unchanged -> "Backed up to Google Drive"
+            BackupOutcome.Conflict -> "Pick which copy to keep first"
+            BackupOutcome.NotSignedIn -> "Sign in with Google first"
+            is BackupOutcome.Failed -> outcome.message
+        }
+        _messages.emit(message)
+    } }
+
+    override fun restore() = keepBackup()
+
+    override fun keepBackup() { google {
+        backupChoice.value = null
+        val counts = c.googleBackup.keepBackup()
+        _messages.emit("Restored ${counts.describe()} from your Google backup.")
+    } }
+
+    override fun keepDevice() { google {
+        backupChoice.value = null
+        val counts = c.googleBackup.keepDevice()
+        _messages.emit("Backed up ${counts.describe()}. Your Google backup now matches this device.")
+    } }
+
+    override fun signOut() { google {
+        c.googleBackup.signOut()
+        _messages.emit("Signed out. Your backup stays in your Google account.")
+    } }
+
+    override fun dismissChoice() {
+        backupChoice.value = null
+    }
+
     fun export(resolver: ContentResolver, uri: Uri) = io {
         val result = runCatching {
             val json = c.collection.exportJson()
@@ -194,6 +285,15 @@ fun SettingsScreen(notificationsAllowed: Boolean, onRequestNotifications: () -> 
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> uri?.let { vm.export(context.contentResolver, it) } }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { vm.import(context.contentResolver, it) } }
+    val googleBusy by vm.googleBusy.collectAsStateWithLifecycle()
+    val backupChoice by vm.backupChoice.collectAsStateWithLifecycle()
+    val signInLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r -> vm.onSignInResult(r.resultCode, r.data) }
+    LaunchedEffect(Unit) {
+        vm.signInRequests.collect { intent ->
+            runCatching { signInLauncher.launch(IntentSenderRequest.Builder(intent).build()) }
+                .onFailure { snackbar.showSnackbar("Couldn't open Google sign-in on this device") }
+        }
+    }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -209,6 +309,10 @@ fun SettingsScreen(notificationsAllowed: Boolean, onRequestNotifications: () -> 
                 Modifier.readableWidth(820.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
+                Group("Google account") {
+                    GoogleAccountContent(s, googleBusy, backupChoice, vm)
+                }
+
                 Group("Appearance") {
                     ConnectedChoice(
                         options = ThemeMode.entries,
@@ -357,7 +461,7 @@ fun SettingsScreen(notificationsAllowed: Boolean, onRequestNotifications: () -> 
                         FilledTonalButton(onClick = { exportLauncher.launch("watch-collection.json") }, shapes = ButtonDefaults.shapes()) { Text("Export collection") }
                         OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/json", "text/plain")) }, shapes = ButtonDefaults.shapes()) { Text("Import") }
                     }
-                    Text("API keys stay on this device and are excluded from cloud backups.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("API keys stay on this device and are left out of backups, including your Google backup.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
 
                 Text(

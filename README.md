@@ -17,6 +17,7 @@ It adapts to phones, foldables, tablets and **Googlebook / ChromeOS** windows.
 | **Overview & reviews** | An *At a glance* summary written from the watch's record in the watch database (size, case, movement, functions, water resistance), plus links to WatchBase and WatchCharts. Reviews come from Hodinkee, Fratello, Monochrome, aBlogtoWatch, Worn & Wound, Time+Tide, WatchTime, Teddy Baldassarre, Revolution, Robb Report, GQ, WatchPro and Europa Star. |
 | **Video reviews** | Shows YouTube reviews in the app when you add a YouTube Data API key; otherwise it links to YouTube searches. Trusted channels are listed first. Videos open in the YouTube app. |
 | **News** | Launches, reviews, auctions, events and industry news from watch publications (Hodinkee, Fratello, Monochrome, aBlogtoWatch, Worn & Wound, Time+Tide, WatchTime and Teddy Baldassarre), tagged by category. Supports bookmarks and your own RSS/Atom feeds. Alerts cover launches and stories that mention brands you own or want, or your keywords. |
+| **Google backup** | *Sign in with Google* in Settings backs up your collection, Wanted list, wear days, price tracking (targets, pinned shop pages and price history), watches you added, saved stories and settings to a hidden Watch-Watcher folder in your own Google Drive. It backs up when you leave the app and once a day, and restores automatically when you sign in after reinstalling or on a new phone or Googlebook. If the backup and the device hold different watches, it asks which to keep instead of overwriting either. API keys and photos from your gallery aren't included. Needs a one-time setup with Google (see below). |
 | **Notifications** | Local alerts from price checks and background news syncs (WorkManager) on separate channels: price alerts, sales, news, reminders and push. Optional Firebase Cloud Messaging for server-sent push. Tapping a notification opens the right screen. |
 
 ## Screenshots
@@ -30,6 +31,22 @@ Recorded by `AppScreenshotTest` (Robolectric + Roborazzi), which drives the real
 | ![Where to buy](docs/screenshots/phone-08-where-to-buy.png) | ![Collection](docs/screenshots/googlebook-01-collection.png) |
 
 More screenshots are in [`docs/screenshots`](docs/screenshots).
+
+## Back up with Google (one-time setup)
+
+Google only lets an app use Google sign-in once the app is registered in a Google Cloud project. Registering is free and takes about 10 minutes at [console.cloud.google.com](https://console.cloud.google.com/), signed in with your Google account:
+
+1. **Create a project**, for example "Watch-Watcher".
+2. **APIs & Services → Library**: search for **Google Drive API** and click **Enable**.
+3. **Google Auth Platform → Branding** (the OAuth consent screen): click **Get started**, name the app "Watch-Watcher", pick your email as the support email, choose **External** as the audience, add your contact email and finish.
+4. **Data Access → Add or remove scopes**: add `https://www.googleapis.com/auth/drive.appdata` ("See, create, and delete its own configuration data in your Google Drive"), then **Update** and **Save**. This is the only access the app asks for: its own hidden folder, not your files.
+5. **Clients → Create client**: choose **Android**, then enter
+   - Package name: `com.watchwatcher.app.debug` (the test build installed from an APK; use `com.watchwatcher.app` for a release build)
+   - SHA-1 certificate fingerprint: `35:DA:9A:6F:EB:CE:23:33:F6:14:90:B7:23:AD:50:55:49:4B:A9:C3`
+6. **Audience**: click **Publish app**. While an app is in *Testing*, Google ends its access after 7 days, and only accounts listed under *Test users* can sign in. The app only asks for its own folder, which Google lists as a non-sensitive scope.
+7. In Watch-Watcher, open **Settings → Sign in with Google**.
+
+The SHA-1 belongs to the key that signed the APK (`keytool -list -v -keystore ~/.android/debug.keystore -storepass android` shows it). If the app is ever signed with a different key, add another Android client with the new fingerprint. Until the app is registered, signing in shows "Google sign-in isn't set up for this copy of Watch-Watcher yet."
 
 ## Android 17
 
@@ -133,8 +150,9 @@ app/src/main/java/com/watchwatcher/app/
   data/news          RSS/Atom parsing, feeds, classification
   data/reviews       publication reviews (Google News + WordPress APIs)
   data/video         YouTube
+  data/backup        Google sign-in and the backup in the app's Google Drive folder
   notifications      channels, deep links, FCM
-  work               periodic price/news/catalog/reminder workers
+  work               periodic price/news/catalog/reminder/backup workers
   ui/…               Compose screens (Material 3 Expressive), adaptive navigation, Wanted tab
 ```
 
