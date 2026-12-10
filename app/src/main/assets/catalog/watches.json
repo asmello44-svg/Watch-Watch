@@ -1,5 +1,5 @@
 {
- "version": 4,
+ "version": 5,
  "updatedAt": "2026-12-10",
  "watches": [
   {
@@ -821,7 +821,8 @@
    "bracelet": "Steel with QuickSwitch",
    "complications": [],
    "description": "Square-cased Santos with tool-free strap change system.",
-   "id": "cartier-santos-de-cartier-large-wssa0018"
+   "id": "cartier-santos-de-cartier-large-wssa0018",
+   "imageUrl": "https://www.cartier.com/dam/rcq/car/20/59/12/5/2059125.jpeg.transform.carprodcard.png"
   },
   {
    "brand": "Cartier",
@@ -22389,7 +22390,8 @@
    "complications": [
     "Chronograph"
    ],
-   "reference": ""
+   "reference": "",
+   "imageUrl": "https://albishorn-watches.ch/content/2e1e08677a182e377dc89ab9dfc2c262/alb-gallery-10.jpg"
   },
   {
    "brand": "Albishorn",

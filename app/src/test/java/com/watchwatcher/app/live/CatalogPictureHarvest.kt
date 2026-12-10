@@ -23,6 +23,8 @@ import java.io.File
  * Used to fill in the database's pictures; needs the internet, so it only runs when asked:
  *
  *     WATCHWATCHER_LIVE=1 ./gradlew :app:testDebugUnitTest --tests '*CatalogPictureHarvest'
+ *
+ * WATCHWATCHER_BRANDS=Tudor,Omega limits it to some brands; WATCHWATCHER_MISSING_ONLY=1 to watches without a picture.
  */
 @RunWith(AndroidJUnit4::class)
 @Config(sdk = [37])
@@ -40,7 +42,10 @@ class CatalogPictureHarvest {
         val only = System.getenv("WATCHWATCHER_BRANDS")?.split(',')?.map { it.trim().lowercase() }?.toSet()
         val out = File("build/catalog-pictures.tsv")
         out.writeText("")
-        db.catalogDao().all().filter { only == null || it.brand.lowercase() in only }.sortedBy { it.brand }.forEach { watch ->
+        val missingOnly = System.getenv("WATCHWATCHER_MISSING_ONLY") == "1"
+        db.catalogDao().all()
+            .filter { (only == null || it.brand.lowercase() in only) && (!missingOnly || it.imageUrl.isNullOrBlank()) }
+            .sortedBy { it.brand }.forEach { watch ->
             val line = runCatching { withTimeout(240_000) { specs.findImage(watch, searchSitemaps = true) } }.fold(
                 { found -> if (found == null) "${watch.id}\t-\tnot found" else "${watch.id}\t${found.imageUrl}\t${found.pageUrl}" },
                 { e -> "${watch.id}\t-\t${e::class.simpleName}: ${e.message?.take(160)}" },
