@@ -1,5 +1,6 @@
 package com.watchwatcher.app.data.catalog
 
+import com.watchwatcher.app.data.price.Shops
 import com.watchwatcher.app.data.collection.CollectionRepository
 import com.watchwatcher.app.data.db.CollectionItemEntity
 import com.watchwatcher.app.data.db.OwnershipStatus
@@ -36,12 +37,34 @@ class CatalogTest {
 
         val ids = catalog.watches.map { it.toEntity("bundled").id }
         assertEquals("duplicate ids: ${ids.groupBy { it }.filter { it.value.size > 1 }.keys}", ids.size, ids.toSet().size)
+        // Without a reference, the name is all that tells two watches apart.
+        val unreferenced = catalog.watches.filter { it.reference.isBlank() }.map { "${it.brand} ${it.model}" }
+        assertEquals("duplicate names: ${unreferenced.groupBy { it }.filter { it.value.size > 1 }.keys}", unreferenced.size, unreferenced.toSet().size)
         catalog.watches.forEach { w ->
-            assertTrue("${w.brand} ${w.model} has no reference", w.reference.isNotBlank())
+            // Microbrands that sell direct don't all publish reference numbers; everyone else does.
+            if (Shops.brandStore(w.brand) == null) assertTrue("${w.brand} ${w.model} has no reference", w.reference.isNotBlank())
+            w.imageUrl?.let { assertTrue("${w.model} picture $it", it.startsWith("https://")) }
             assertNotNull("No official site known for ${w.brand}", Manufacturers.forBrand(w.brand))
             w.caseDiameterMm?.let { assertTrue("${w.model} diameter $it", it in 20.0..60.0) }
             w.waterResistanceM?.let { assertTrue("${w.model} WR $it", it in 0..12_000) }
         }
+    }
+
+    @Test
+    fun `the catalog covers Grand Seiko and the microbrands, with pictures from the brands`() {
+        val catalog = json.decodeFromString(CatalogFile.serializer(), File("src/main/assets/catalog/watches.json").readText())
+        assertTrue(catalog.version >= 3)
+        val byBrand = catalog.watches.groupBy { it.brand }
+        assertTrue("Grand Seiko lineup", byBrand.getValue("Grand Seiko").size >= 100)
+        listOf("Trafford Watch Co.", "Wren", "Studio Underd0g", "Monta", "Kuoe Kyoto", "Kiwame Tokyo", "Oak & Oscar").forEach { brand ->
+            val watches = byBrand[brand].orEmpty()
+            assertTrue("$brand has watches", watches.size >= 10)
+            assertTrue("$brand watches all have pictures", watches.all { !it.imageUrl.isNullOrBlank() })
+            assertNotNull("$brand sells from its own store", Shops.brandStore(brand))
+            assertEquals(brand, Manufacturers.forBrand(brand)?.brand)
+        }
+        assertTrue(byBrand.getValue("Grand Seiko").count { it.imageUrl?.contains("grand-seiko.com") == true } >= 100)
+        assertTrue("most watches have a picture", catalog.watches.count { !it.imageUrl.isNullOrBlank() } * 10 >= catalog.watches.size * 9)
     }
 
     @Test

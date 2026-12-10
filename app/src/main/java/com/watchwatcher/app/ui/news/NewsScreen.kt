@@ -62,6 +62,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
+import com.watchwatcher.app.ui.common.colorfulTopBarColors
+import com.watchwatcher.app.ui.common.headerBrush
 import com.watchwatcher.app.data.db.NewsArticleEntity
 import com.watchwatcher.app.data.db.NewsCategory
 import com.watchwatcher.app.di.AppContainer
@@ -168,6 +170,8 @@ fun NewsScreen(onOpenSettings: () -> Unit) {
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             LargeFlexibleTopAppBar(
+                colors = colorfulTopBarColors(),
+                modifier = Modifier.background(headerBrush()),
                 title = { Text("Watch news") },
                 subtitle = { Text("${state.feedCount} sources · updated ${Fmt.relative(state.lastFetched)}") },
                 actions = {

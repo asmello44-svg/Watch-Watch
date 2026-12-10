@@ -1,6 +1,7 @@
 package com.watchwatcher.app.ui.wanted
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -78,6 +79,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.watchwatcher.app.ui.common.colorfulTopBarColors
+import com.watchwatcher.app.ui.common.headerBrush
 import com.watchwatcher.app.data.price.Money
 import com.watchwatcher.app.ui.common.DealBadge
 import com.watchwatcher.app.ui.common.EmptyState
@@ -125,6 +128,8 @@ fun WantedScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             LargeFlexibleTopAppBar(
+                colors = colorfulTopBarColors(),
+                modifier = Modifier.background(headerBrush()),
                 title = { Text("Wanted") },
                 subtitle = {
                     Text(

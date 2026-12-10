@@ -8,6 +8,7 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -81,6 +82,8 @@ import com.watchwatcher.app.data.news.NewsFeed
 import com.watchwatcher.app.data.price.ShopType
 import com.watchwatcher.app.data.price.Shops
 import com.watchwatcher.app.data.settings.AppSettings
+import com.watchwatcher.app.data.settings.AppPalette
+import com.watchwatcher.app.data.settings.ColorStyle
 import com.watchwatcher.app.data.settings.ThemeMode
 import com.watchwatcher.app.di.AppContainer
 import com.watchwatcher.app.notifications.PushManager
@@ -124,7 +127,8 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel(), GoogleAccoun
     private val current get() = state.value.settings
 
     fun theme(m: ThemeMode) = io { s.setThemeMode(m) }
-    fun dynamic(v: Boolean) = io { s.setDynamicColor(v) }
+    fun palette(v: AppPalette) = io { s.setPalette(v) }
+    fun colorStyle(v: ColorStyle) = io { s.setColorStyle(v) }
     fun currency(v: String) = io { s.setCurrency(v) }
     fun priceInterval(h: Int) = io { s.setPriceInterval(h) }
     fun newsInterval(h: Int) = io { s.setNewsInterval(h) }
@@ -322,7 +326,12 @@ fun SettingsScreen(notificationsAllowed: Boolean, onRequestNotifications: () -> 
                         onSelect = vm::theme,
                         modifier = Modifier.fillMaxWidth(),
                     )
-                    Toggle("Dynamic color", "Match your wallpaper (Android 12+)", s.dynamicColor, vm::dynamic)
+                    val dark = when (s.themeMode) {
+                        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                        ThemeMode.LIGHT -> false
+                        ThemeMode.DARK -> true
+                    }
+                    ColorPickers(s.palette, s.colorStyle, dark, vm::palette, vm::colorStyle)
                     Text("Currency", style = MaterialTheme.typography.labelLarge)
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         CURRENCIES.forEach { cur -> FilterChip(selected = s.currency == cur, onClick = { vm.currency(cur) }, label = { Text(cur) }) }

@@ -1,5 +1,6 @@
 package com.watchwatcher.app.ui.discover
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -89,6 +90,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
+import com.watchwatcher.app.ui.common.pageWashBrush
 import com.watchwatcher.app.data.catalog.SearchOptions
 import com.watchwatcher.app.data.catalog.SearchSuggestion
 import com.watchwatcher.app.data.catalog.SizeRange
@@ -145,7 +147,7 @@ fun DiscoverScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = padding.calculateBottomPadding() + 32.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().background(pageWashBrush()),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }, key = "search") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {

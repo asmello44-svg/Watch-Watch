@@ -71,6 +71,30 @@ object Shops {
         aliases = listOf("Teddy Baldassarre Watches"),
     )
 
+    /** Independent brands that sell direct from their own stores, so their own price is the real one. */
+    val BRAND_STORES: List<Shop> = listOf(
+        brandStore("Trafford Watch Co.", "traffordwatchco.com", shopify = true),
+        brandStore("Wren", "wrenwatches.com", shopify = true),
+        brandStore("Studio Underd0g", "underd0g.com", shopify = true, currency = "GBP"),
+        brandStore("Monta", "montawatch.com", shopify = true),
+        brandStore("Kiwame Tokyo", "kiwametokyo.com", shopify = true, currency = "JPY"),
+        brandStore("Oak & Oscar", "oakandoscar.com", shopify = true),
+        brandStore("Kuoe Kyoto", "kuoe-en.com", shopify = false),
+    )
+
+    private fun brandStore(brand: String, domain: String, shopify: Boolean, currency: String = "USD") = Shop(
+        name = brand,
+        domains = listOf(domain),
+        type = ShopType.BOUTIQUE,
+        authorizedBrands = listOf(brand),
+        searchUrl = if (shopify) "https://www.$domain/search?q={q}" else null,
+        shopify = shopify,
+        currency = currency,
+    )
+
+    /** The brand's own store, when it sells direct. */
+    fun brandStore(brand: String): Shop? = BRAND_STORES.firstOrNull { it.isAuthorizedFor(brand) }
+
     val all: List<Shop> = listOf(
         HENNE,
         TEDDY_BALDASSARRE,
@@ -101,7 +125,7 @@ object Shops {
         Shop("DavidSW", listOf("davidsw.com"), ShopType.PRE_OWNED, aliases = listOf("David & Sons")),
         Shop("Jomashop", listOf("jomashop.com"), ShopType.RETAILER),
         Shop("Ashford", listOf("ashford.com"), ShopType.RETAILER),
-    )
+    ) + BRAND_STORES
 
     /** Default reputable-shop list stored in settings (the user can remove or add names). */
     val DEFAULT_NAMES: Set<String> = all.map { it.name }.toSet()
@@ -150,7 +174,7 @@ object Shops {
 
     /** Shops to show for a watch: the featured shop first, then dealers confirmed for the brand, then the rest. */
     fun forBrand(brand: String, trusted: Set<String>): List<Shop> =
-        all.filter { isTrusted(it, trusted) }
+        all.filter { isTrusted(it, trusted) && (it.type != ShopType.BOUTIQUE || it.isAuthorizedFor(brand)) }
             .sortedWith(compareByDescending<Shop> { it.featured }.thenByDescending { it.isAuthorizedFor(brand) }.thenBy { it.type.ordinal })
 
     fun isTrusted(shop: Shop, trusted: Set<String>): Boolean {

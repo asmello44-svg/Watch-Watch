@@ -19,9 +19,29 @@ import kotlinx.coroutines.flow.map
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+/** The app's color palettes, each grown from one seed color. [WALLPAPER] follows the phone's wallpaper (Android 12+). */
+enum class AppPalette(val label: String, val seed: Long) {
+    HOROLOGY("Horology teal", 0xFF0F6B5C),
+    OCEAN("Ocean blue", 0xFF1559C7),
+    RACING_GREEN("Racing green", 0xFF1E6B2E),
+    BURGUNDY("Burgundy", 0xFF8C1D40),
+    CHAMPAGNE("Champagne gold", 0xFFB8892E),
+    SUNBURST("Sunburst orange", 0xFFE5600B),
+    SALMON("Salmon dial", 0xFFE47A62),
+    AMETHYST("Amethyst", 0xFF6B3FC0),
+    ICE_BLUE("Ice blue", 0xFF4FA8D8),
+    MINT("Mint", 0xFF2FB58A),
+    STEEL("Steel", 0xFF5A6B78),
+    WALLPAPER("Your wallpaper", 0xFF0F6B5C),
+}
+
+/** How strongly the palette colors the app. */
+enum class ColorStyle(val label: String) { CALM("Calm"), VIBRANT("Vibrant"), EXPRESSIVE("Expressive") }
+
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val dynamicColor: Boolean = true,
+    val palette: AppPalette = AppPalette.HOROLOGY,
+    val colorStyle: ColorStyle = ColorStyle.VIBRANT,
     val currency: String = "USD",
     val priceCheckIntervalHours: Int = 6,
     val newsCheckIntervalHours: Int = 3,
@@ -68,7 +88,8 @@ class SettingsRepository(private val context: Context) {
 
     private object Keys {
         val themeMode = stringPreferencesKey("theme_mode")
-        val dynamicColor = booleanPreferencesKey("dynamic_color")
+        val palette = stringPreferencesKey("palette")
+        val colorStyle = stringPreferencesKey("color_style")
         val currency = stringPreferencesKey("currency")
         val priceInterval = intPreferencesKey("price_interval_h")
         val newsInterval = intPreferencesKey("news_interval_h")
@@ -105,7 +126,8 @@ class SettingsRepository(private val context: Context) {
         val d = AppSettings()
         AppSettings(
             themeMode = p[Keys.themeMode]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: d.themeMode,
-            dynamicColor = p[Keys.dynamicColor] ?: d.dynamicColor,
+            palette = p[Keys.palette]?.let { runCatching { AppPalette.valueOf(it) }.getOrNull() } ?: d.palette,
+            colorStyle = p[Keys.colorStyle]?.let { runCatching { ColorStyle.valueOf(it) }.getOrNull() } ?: d.colorStyle,
             currency = p[Keys.currency] ?: d.currency,
             priceCheckIntervalHours = p[Keys.priceInterval] ?: d.priceCheckIntervalHours,
             newsCheckIntervalHours = p[Keys.newsInterval] ?: d.newsCheckIntervalHours,
@@ -141,7 +163,8 @@ class SettingsRepository(private val context: Context) {
     suspend fun current(): AppSettings = settings.first()
 
     suspend fun setThemeMode(mode: ThemeMode) = edit { it[Keys.themeMode] = mode.name }
-    suspend fun setDynamicColor(enabled: Boolean) = edit { it[Keys.dynamicColor] = enabled }
+    suspend fun setPalette(palette: AppPalette) = edit { it[Keys.palette] = palette.name }
+    suspend fun setColorStyle(style: ColorStyle) = edit { it[Keys.colorStyle] = style.name }
     suspend fun setCurrency(currency: String) = edit { it[Keys.currency] = currency }
     suspend fun setPriceInterval(hours: Int) = edit { it[Keys.priceInterval] = hours }
     suspend fun setNewsInterval(hours: Int) = edit { it[Keys.newsInterval] = hours }
@@ -195,7 +218,8 @@ class SettingsRepository(private val context: Context) {
         val s = current()
         return BackupSettings(
             themeMode = s.themeMode.name,
-            dynamicColor = s.dynamicColor,
+            palette = s.palette.name,
+            colorStyle = s.colorStyle.name,
             currency = s.currency,
             priceCheckIntervalHours = s.priceCheckIntervalHours,
             newsCheckIntervalHours = s.newsCheckIntervalHours,
@@ -217,7 +241,8 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun restoreSettings(b: BackupSettings) = edit { p ->
         runCatching { ThemeMode.valueOf(b.themeMode) }.getOrNull()?.let { p[Keys.themeMode] = it.name }
-        p[Keys.dynamicColor] = b.dynamicColor
+        runCatching { AppPalette.valueOf(b.palette) }.getOrNull()?.let { p[Keys.palette] = it.name }
+        runCatching { ColorStyle.valueOf(b.colorStyle) }.getOrNull()?.let { p[Keys.colorStyle] = it.name }
         p[Keys.currency] = b.currency
         p[Keys.priceInterval] = b.priceCheckIntervalHours
         p[Keys.newsInterval] = b.newsCheckIntervalHours

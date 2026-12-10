@@ -6,7 +6,10 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class BackupSettings(
     val themeMode: String = ThemeMode.SYSTEM.name,
+    /** Kept so backups made before color palettes still load; no longer used. */
     val dynamicColor: Boolean = true,
+    val palette: String = AppPalette.HOROLOGY.name,
+    val colorStyle: String = ColorStyle.VIBRANT.name,
     val currency: String = "USD",
     val priceCheckIntervalHours: Int = 6,
     val newsCheckIntervalHours: Int = 3,

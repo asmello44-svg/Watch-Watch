@@ -176,7 +176,7 @@ private fun Notice(icon: androidx.compose.ui.graphics.vector.ImageVector, text: 
 
 /** The standard "Sign in with Google" button: Google's colors and logo, in light or dark to match the app. */
 @Composable
-fun GoogleSignInButton(onClick: () -> Unit, enabled: Boolean = true, modifier: Modifier = Modifier) {
+fun GoogleSignInButton(onClick: () -> Unit, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
     val container = if (dark) Color(0xFF131314) else Color.White
     val content = if (dark) Color(0xFFE3E3E3) else Color(0xFF1F1F1F)

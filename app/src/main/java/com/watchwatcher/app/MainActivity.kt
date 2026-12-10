@@ -46,7 +46,7 @@ class MainActivity : ComponentActivity() {
                 settingsLoaded = true
                 backingUp = s.googleEmail.isNotBlank()
             }
-            WatchWatcherTheme(themeMode = s.themeMode, dynamicColor = s.dynamicColor) {
+            WatchWatcherTheme(themeMode = s.themeMode, palette = s.palette, colorStyle = s.colorStyle) {
                 WatchWatcherAppUi(commands.receiveAsFlow())
             }
         }

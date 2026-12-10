@@ -32,13 +32,17 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.toShape
+import androidx.compose.material3.TopAppBarColors
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.Role
@@ -72,6 +76,9 @@ fun brandShape(brand: String): Shape =
 /**
  * Watch picture: a photo when we have one, otherwise an expressive "bezel" shape carrying
  * the brand's initials.
+ *
+ * Product photos from brand and dealer sites are shot on white, so they are shown whole on a
+ * white plate (no cropped crowns or straps); the owner's own photos fill the frame.
  */
 @Composable
 fun WatchArt(
@@ -81,34 +88,89 @@ fun WatchArt(
     shape: Shape = MaterialTheme.shapes.large,
     contentScale: ContentScale = ContentScale.Crop,
 ) {
-    Box(modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
+    val productPhoto = isProductPhoto(imageUrl)
+    val plate = if (productPhoto) Modifier.background(Color.White) else Modifier.background(brandGradient(brand))
+    Box(modifier.clip(shape).then(plate), contentAlignment = Alignment.Center) {
         if (imageUrl.isNullOrBlank()) {
             BrandMark(brand, Modifier.fillMaxSize(0.72f))
         } else {
             SubcomposeAsyncImage(
                 model = imageUrl,
                 contentDescription = brand,
-                contentScale = contentScale,
-                modifier = Modifier.fillMaxSize(),
-                loading = { BrandMark(brand, Modifier.fillMaxSize(0.72f)) },
-                error = { BrandMark(brand, Modifier.fillMaxSize(0.72f)) },
+                contentScale = if (productPhoto) ContentScale.Fit else contentScale,
+                modifier = if (productPhoto) Modifier.fillMaxSize().padding(productPhotoInset(shape)) else Modifier.fillMaxSize(),
+                loading = { Box(Modifier.fillMaxSize().background(brandGradient(brand)), Alignment.Center) { BrandMark(brand, Modifier.fillMaxSize(0.72f)) } },
+                error = { Box(Modifier.fillMaxSize().background(brandGradient(brand)), Alignment.Center) { BrandMark(brand, Modifier.fillMaxSize(0.72f)) } },
             )
         }
     }
 }
 
+/** A photo from the web (brand or dealer product shot) rather than one the owner took. */
+fun isProductPhoto(url: String?): Boolean =
+    url != null && (url.startsWith("https://", ignoreCase = true) || url.startsWith("http://", ignoreCase = true))
+
+private fun productPhotoInset(shape: Shape): Dp = if (shape == CircleShape) 4.dp else 6.dp
+
+/** Three-color pairs a brand is assigned to, so each brand keeps its own colors. */
+@Composable
+private fun brandColors(brand: String): Triple<Color, Color, Color> {
+    val c = MaterialTheme.colorScheme
+    val sets = listOf(
+        Triple(c.primaryContainer, c.tertiaryContainer, c.onPrimaryContainer),
+        Triple(c.tertiaryContainer, c.secondaryContainer, c.onTertiaryContainer),
+        Triple(c.secondaryContainer, c.primaryContainer, c.onSecondaryContainer),
+        Triple(c.primaryFixedDim, c.tertiaryFixed, c.onPrimaryFixed),
+        Triple(c.tertiaryFixedDim, c.primaryFixed, c.onTertiaryFixed),
+    )
+    return sets[(brand.lowercase().hashCode() and Int.MAX_VALUE) % sets.size]
+}
+
+@Composable
+fun brandGradient(brand: String): Brush {
+    val (a, b, _) = brandColors(brand)
+    return Brush.linearGradient(listOf(a.copy(alpha = 0.55f), b.copy(alpha = 0.35f)))
+}
+
 @Composable
 fun BrandMark(brand: String, modifier: Modifier = Modifier) {
-    val palette = listOf(
-        MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer,
-        MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer,
-        MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer,
-    )
-    val (container, content) = palette[(brand.hashCode() and Int.MAX_VALUE) % palette.size]
-    val initials = brand.split(' ', '-', '.').filter { it.isNotBlank() && it.first().isLetter() }.take(2).joinToString("") { it.first().uppercase() }
-    Box(modifier.clip(brandShape(brand)).background(container), contentAlignment = Alignment.Center) {
+    val (from, to, content) = brandColors(brand)
+    val initials = brand.split(' ', '-', '.').filter { it.isNotBlank() && it.first().isLetterOrDigit() }.take(2).joinToString("") { it.first().uppercase() }
+    Box(modifier.clip(brandShape(brand)).background(Brush.linearGradient(listOf(from, to))), contentAlignment = Alignment.Center) {
         Text(initials, color = content, style = MaterialTheme.typography.headlineMediumEmphasized, fontWeight = FontWeight.Black)
     }
+}
+
+/** Color wash behind the large headers on the main tabs: the palette's container colors fading into the page. */
+@Composable
+fun headerBrush(): Brush {
+    val c = MaterialTheme.colorScheme
+    return Brush.verticalGradient(listOf(c.primaryContainer, lerp(c.primaryContainer, c.tertiaryContainer, 0.55f), c.surface))
+}
+
+/** The same wash for screens without a large header: color at the top of the page, fading out a third of the way down. */
+@Composable
+fun pageWashBrush(): Brush {
+    val c = MaterialTheme.colorScheme
+    return Brush.verticalGradient(
+        0f to c.primaryContainer,
+        0.16f to lerp(c.primaryContainer, c.tertiaryContainer, 0.5f).copy(alpha = 0.7f),
+        0.38f to c.surface,
+    )
+}
+
+/** Top-bar colors that let [headerBrush] show through, turning solid once content scrolls under the bar. */
+@Composable
+fun colorfulTopBarColors(): TopAppBarColors {
+    val c = MaterialTheme.colorScheme
+    return TopAppBarDefaults.topAppBarColors(
+        containerColor = Color.Transparent,
+        scrolledContainerColor = c.primaryContainer,
+        titleContentColor = c.onPrimaryContainer,
+        actionIconContentColor = c.onPrimaryContainer,
+        navigationIconContentColor = c.onPrimaryContainer,
+        subtitleContentColor = c.onPrimaryContainer.copy(alpha = 0.8f),
+    )
 }
 
 @Composable
