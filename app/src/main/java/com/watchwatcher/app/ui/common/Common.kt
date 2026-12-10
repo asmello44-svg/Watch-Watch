@@ -3,7 +3,7 @@ package com.watchwatcher.app.ui.common
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import android.text.format.DateUtils
 import androidx.browser.customtabs.CustomTabColorSchemeParams
 import androidx.browser.customtabs.CustomTabsIntent
@@ -11,6 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import com.watchwatcher.app.WatchWatcherApp
+import com.watchwatcher.app.data.net.Urls
 import com.watchwatcher.app.di.AppContainer
 import java.text.DateFormat
 import java.util.Date
@@ -20,9 +21,9 @@ fun appContainer(): AppContainer = (LocalContext.current.applicationContext as W
 
 /** Opens web pages in a Custom Tab; YouTube links go to the YouTube app when installed. */
 fun Context.openUrl(url: String, toolbarColor: androidx.compose.ui.graphics.Color? = null) {
-    val uri = Uri.parse(url)
+    val uri = url.toUri()
     val host = uri.host.orEmpty()
-    if (host.contains("youtube.com") || host.contains("youtu.be")) {
+    if (Urls.isOnSite(host, "youtube.com") || Urls.isOnSite(host, "youtu.be")) {
         try {
             startActivity(Intent(Intent.ACTION_VIEW, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
             return

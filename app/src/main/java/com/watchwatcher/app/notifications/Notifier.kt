@@ -69,7 +69,6 @@ class Notifier(private val context: Context) {
     private val manager = NotificationManagerCompat.from(context)
 
     fun createChannels() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
         val nm = context.getSystemService(NotificationManager::class.java)
         nm.createNotificationChannelGroups(
             listOf(

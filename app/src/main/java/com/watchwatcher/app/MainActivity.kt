@@ -70,9 +70,10 @@ class MainActivity : ComponentActivity() {
     }
 
     // Hardware keyboard support for Googlebook / ChromeOS, tablets with keyboards and DeX-style desktops.
-    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+    // Android offers Ctrl shortcuts here once no view (a text field, say) has used the key.
+    override fun onKeyShortcut(keyCode: Int, event: KeyEvent): Boolean {
         if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0 && event.isCtrlPressed && !event.isAltPressed) {
-            val command = when (event.keyCode) {
+            val command = when (keyCode) {
                 KeyEvent.KEYCODE_1 -> AppCommand.Go(TopLevel.Collection)
                 KeyEvent.KEYCODE_2 -> AppCommand.Go(TopLevel.Wanted)
                 KeyEvent.KEYCODE_3 -> AppCommand.Go(TopLevel.Discover)
@@ -89,7 +90,7 @@ class MainActivity : ComponentActivity() {
                 return true
             }
         }
-        return super.dispatchKeyEvent(event)
+        return super.onKeyShortcut(keyCode, event)
     }
 
     /** Lists the shortcuts in the system keyboard-shortcut helper (Search + / on ChromeOS, Meta + / on Android). */

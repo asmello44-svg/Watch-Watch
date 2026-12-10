@@ -1,5 +1,6 @@
 package com.watchwatcher.app.ui
 
+import android.view.KeyEvent
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -31,6 +32,7 @@ import com.watchwatcher.app.data.db.PriceOfferEntity
 import com.watchwatcher.app.data.db.PricePointEntity
 import com.watchwatcher.app.data.db.WearEntity
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -149,6 +151,29 @@ class AppScreenshotTest {
     fun googlebook() {
         RuntimeEnvironment.setQualifiers("w1280dp-h800dp-land-mdpi")
         tour("googlebook", wide = true)
+    }
+
+    @Test
+    fun `keyboard shortcuts move between tabs`() {
+        RuntimeEnvironment.setQualifiers("w1280dp-h800dp-land-mdpi")
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            fun ctrl(key: Int) {
+                var handled = false
+                scenario.onActivity { handled = it.dispatchKeyShortcutEvent(KeyEvent(0, 0, KeyEvent.ACTION_DOWN, key, 0, KeyEvent.META_CTRL_ON)) }
+                assertTrue("Ctrl + ${KeyEvent.keyCodeToString(key)} was not handled", handled)
+                compose.waitForIdle()
+            }
+            compose.waitForText("Speedmaster")
+            ctrl(KeyEvent.KEYCODE_2)
+            compose.waitForText("Deals now")
+            ctrl(KeyEvent.KEYCODE_5)
+            compose.waitForText("Grand Seiko's new Evolution 9")
+            ctrl(KeyEvent.KEYCODE_3)
+            compose.waitForText("Browse by brand")
+            var unhandled = true
+            scenario.onActivity { unhandled = !it.dispatchKeyShortcutEvent(KeyEvent(0, 0, KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_Q, 0, KeyEvent.META_CTRL_ON)) }
+            assertTrue("Ctrl + Q is not a Watch-Watcher shortcut", unhandled)
+        }
     }
 
     private fun tour(prefix: String, wide: Boolean) {
