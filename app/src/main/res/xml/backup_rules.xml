@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <include domain="database" path="watchwatcher.db" />
+    <!-- Recent changes live in the write-ahead log until SQLite checkpoints them. -->
+    <include domain="database" path="watchwatcher.db-wal" />
+    <!-- Only the database is listed, so settings (and the API keys in them) stay on this device. -->
+</full-backup-content>

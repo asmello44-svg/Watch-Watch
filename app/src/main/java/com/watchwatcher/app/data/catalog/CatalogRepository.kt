@@ -1,0 +1,256 @@
+package com.watchwatcher.app.data.catalog
+
+import android.content.Context
+import com.watchwatcher.app.data.db.CatalogDao
+import com.watchwatcher.app.data.db.CatalogWatchEntity
+import com.watchwatcher.app.data.net.Http
+import com.watchwatcher.app.data.net.HttpException
+import com.watchwatcher.app.data.settings.SettingsRepository
+import com.watchwatcher.app.data.specs.ExtractedProduct
+import com.watchwatcher.app.data.specs.Manufacturers
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.withContext
+
+data class CatalogSyncResult(val added: Int, val updated: Int, val version: Int)
+
+/** An online update that failed, with a message written for the user rather than the network log. */
+class CatalogSyncException(message: String, cause: Throwable) : Exception(message, cause)
+
+data class CatalogFilters(
+    val brand: String? = null,
+    val movementType: String? = null,
+    val minDiameter: Double? = null,
+    val maxDiameter: Double? = null,
+    /** Case material keyword, e.g. "Steel" also matches "Oystersteel". */
+    val material: String? = null,
+    /** A complication such as "Chronograph" or "GMT"; "Diver" means 200 m+ water resistance. */
+    val feature: String? = null,
+) {
+    fun matches(w: CatalogWatchEntity): Boolean =
+        (brand == null || w.brand.equals(brand, ignoreCase = true)) &&
+            (movementType == null || w.movementType.equals(movementType, ignoreCase = true)) &&
+            (minDiameter == null || (w.caseDiameterMm ?: 0.0) >= minDiameter) &&
+            (maxDiameter == null || (w.caseDiameterMm ?: Double.MAX_VALUE) <= maxDiameter) &&
+            (material == null || w.caseMaterial.orEmpty().contains(material, ignoreCase = true)) &&
+            (
+                feature == null ||
+                    if (feature == "Diver") (w.waterResistanceM ?: 0) >= 200 else w.complications.any { it.contains(feature, ignoreCase = true) }
+                )
+}
+
+class CatalogRepository(
+    private val context: Context,
+    private val dao: CatalogDao,
+    private val http: Http,
+    private val settings: SettingsRepository,
+) {
+    val all: Flow<List<CatalogWatchEntity>> = dao.observeAll()
+    val brands: Flow<List<String>> = dao.observeBrands()
+    val count: Flow<Int> = dao.observeCount()
+    fun recentlyUpdated(limit: Int = 12) = dao.observeRecentlyUpdated(limit)
+    fun observe(id: String) = dao.observe(id)
+    fun observeByBrand(brand: String) = dao.observeByBrand(brand)
+    suspend fun get(id: String) = dao.get(id)
+
+    /** Loads the bundled seed catalog on first launch (and when the bundled file is newer). */
+    suspend fun ensureSeeded() = withContext(Dispatchers.IO) {
+        val bundled = runCatching {
+            context.assets.open(BUNDLED_ASSET).bufferedReader().use { it.readText() }
+        }.getOrNull() ?: return@withContext
+        val file = Http.json.decodeFromString(CatalogFile.serializer(), bundled)
+        val current = settings.current()
+        if (dao.count() == 0 || file.version > current.catalogVersion) {
+            merge(file, CatalogWatchEntity.SOURCE_BUNDLED)
+            if (file.version > current.catalogVersion) {
+                settings.setCatalogSynced(current.lastCatalogSync, file.version)
+            }
+        }
+    }
+
+    /**
+     * Pulls the community catalog from the configured URL and merges any new or updated watches.
+     * @throws CatalogSyncException with a message to show the user.
+     */
+    suspend fun syncRemote(): CatalogSyncResult {
+        val s = settings.current()
+        val file = try {
+            Http.json.decodeFromString(CatalogFile.serializer(), http.get(s.catalogUrl, asBrowser = false))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw CatalogSyncException(syncErrorMessage(e, dao.count()), e)
+        }
+        val (added, updated) = merge(file, CatalogWatchEntity.SOURCE_REMOTE)
+        settings.setCatalogSynced(System.currentTimeMillis(), maxOf(file.version, s.catalogVersion))
+        return CatalogSyncResult(added, updated, file.version)
+    }
+
+    private suspend fun merge(file: CatalogFile, source: String): Pair<Int, Int> {
+        val protectedIds = dao.locallyEnrichedIds().toSet()
+        var added = 0
+        var updated = 0
+        val toWrite = file.watches.mapNotNull { dto ->
+            val entity = dto.toEntity(source)
+            val existing = dao.get(entity.id)
+            when {
+                existing == null -> { added++; entity }
+                entity.id in protectedIds -> null // keep manufacturer/user enriched data
+                else -> {
+                    val merged = entity.copy(
+                        imageUrl = entity.imageUrl ?: existing.imageUrl,
+                        manufacturerUrl = entity.manufacturerUrl ?: existing.manufacturerUrl,
+                        extraSpecs = existing.extraSpecs + entity.extraSpecs,
+                        specsFetchedAt = existing.specsFetchedAt,
+                        imageCheckedAt = existing.imageCheckedAt,
+                    )
+                    // Where the entry came from (bundled or remote) is bookkeeping, not a change to the watch.
+                    if (merged.sameWatchAs(existing)) null else merged.also { updated++ }
+                }
+            }
+        }
+        if (toWrite.isNotEmpty()) dao.upsertAll(toWrite)
+        return added to updated
+    }
+
+    suspend fun search(query: String, filters: CatalogFilters = CatalogFilters(), limit: Int = 60): List<CatalogWatchEntity> =
+        withContext(Dispatchers.Default) {
+            // Collector nicknames ("Pepsi", "BB58") resolve to exact references.
+            WatchNicknames.find(query)?.let { nick ->
+                val rest = SearchNormalizer.tokens(nick.rest).filterNot { SearchNormalizer.normalize(nick.brand).contains(it) }
+                val hits = nick.references.flatMap { dao.searchByToken(it) }
+                    .filter { SearchNormalizer.compact(it.reference) in nick.references }
+                    .filter { w -> rest.all { t -> w.searchText.contains(t) } }
+                    .filter(filters::matches)
+                    .distinctBy { it.id }
+                if (hits.isNotEmpty()) return@withContext hits.take(limit)
+            }
+            val tokens = SearchNormalizer.tokens(query)
+            val candidates = if (tokens.isEmpty()) {
+                if (filters == CatalogFilters()) return@withContext emptyList()
+                dao.all()
+            } else {
+                // "126610-LN" and "126610LN" are the same reference: look up the compact form too.
+                val longest = tokens.maxBy { it.length }
+                val compactLongest = SearchNormalizer.compact(longest)
+                val byToken = dao.searchByToken(longest)
+                if (compactLongest.length >= 4 && compactLongest != longest) (byToken + dao.searchByToken(compactLongest)).distinctBy { it.id } else byToken
+            }
+            val compactQuery = SearchNormalizer.compact(query)
+            candidates
+                .filter { w ->
+                    tokens.all { t -> w.searchText.contains(t) || SearchNormalizer.compact(t).let { c -> c.isNotEmpty() && w.searchText.contains(c) } } ||
+                        (compactQuery.length >= 4 && SearchNormalizer.compact(w.reference).contains(compactQuery))
+                }
+                .filter(filters::matches)
+                .sortedWith(
+                    compareByDescending<CatalogWatchEntity> { score(it, tokens, compactQuery) }
+                        .thenBy { it.brand }
+                        .thenBy { it.model },
+                )
+                .take(limit)
+        }
+
+    /** Brands, collections and nicknames that match what the user is typing. */
+    suspend fun suggestions(query: String, limit: Int = 8): List<SearchSuggestion> = withContext(Dispatchers.Default) {
+        val q = SearchNormalizer.normalize(query)
+        if (q.length < 2) return@withContext emptyList()
+        fun starts(text: String) = SearchNormalizer.normalize(text).let { t -> t.startsWith(q) || t.split(' ').any { it.startsWith(q) } }
+        val pairs = dao.brandFamilies()
+        val brands = pairs.map { it.brand }.distinct()
+            .filter { b -> starts(b) || Manufacturers.forBrand(b)?.aliases.orEmpty().any(::starts) }
+            .map { SearchSuggestion(SuggestionKind.BRAND, it, it, "") }
+        val collections = pairs.filter { it.family != null && (starts(it.family) || SearchNormalizer.normalize("${it.brand} ${it.family}").startsWith(q)) }
+            .map { SearchSuggestion(SuggestionKind.COLLECTION, "${it.brand} ${it.family}", it.brand, it.family!!) }
+        val nicknames = WatchNicknames.startingWith(q)
+            .map { (nick, brand) -> SearchSuggestion(SuggestionKind.NICKNAME, "\u201c${nick.replaceFirstChar(Char::uppercase)}\u201d · $brand", brand, nick) }
+        (brands + collections + nicknames).distinctBy { it.label }.take(limit)
+    }
+
+    private fun syncErrorMessage(e: Exception, watches: Int): String {
+        val kept = if (watches == 1) "The watch already in the app still works." else "The $watches watches already in the app still work."
+        return when {
+            e is HttpException && e.code in setOf(401, 403, 404) ->
+                "The online watch database isn't available at its address yet. $kept"
+            e is HttpException -> "The watch database server had a problem (error ${e.code}). Try again later. $kept"
+            e is kotlinx.serialization.SerializationException || e is IllegalArgumentException ->
+                "The online watch database couldn't be read. $kept"
+            else -> "Couldn't reach the online watch database. Check your internet connection. $kept"
+        }
+    }
+
+    private fun score(w: CatalogWatchEntity, tokens: List<String>, compactQuery: String): Int {
+        var s = 0
+        val ref = SearchNormalizer.compact(w.reference)
+        if (compactQuery.isNotEmpty() && ref == compactQuery) s += 100
+        if (compactQuery.length >= 4 && ref.startsWith(compactQuery)) s += 40
+        val brand = SearchNormalizer.normalize(w.brand)
+        val model = SearchNormalizer.normalize(w.model)
+        tokens.forEach { t ->
+            if (brand.startsWith(t)) s += 10
+            if (model.startsWith(t)) s += 8
+            if (model.split(' ').any { it == t }) s += 6
+        }
+        return s
+    }
+
+    suspend fun upsert(entity: CatalogWatchEntity) = dao.upsert(entity.withSearchText())
+
+    /**
+     * Adds a user-created watch to the local database and returns its id. When the database already has
+     * this watch, its entry is kept (only a missing image is filled in), so its specs and updates survive.
+     */
+    suspend fun addCustom(dto: CatalogWatchDto): String {
+        val entity = dto.toEntity(CatalogWatchEntity.SOURCE_USER)
+        val existing = dao.get(entity.id)
+        if (existing != null) {
+            if (existing.imageUrl == null && entity.imageUrl != null) dao.upsert(existing.copy(imageUrl = entity.imageUrl))
+            return existing.id
+        }
+        dao.upsert(entity)
+        return entity.id
+    }
+
+    /**
+     * Merges data extracted from the manufacturer's product page into a catalog entry.
+     * Values found on the official page win over seed data.
+     */
+    suspend fun applyManufacturerData(id: String, product: ExtractedProduct, pageUrl: String): CatalogWatchEntity? {
+        val existing = dao.get(id) ?: return null
+        val n = product.normalized
+        val merged = existing.copy(
+            caseDiameterMm = n.caseDiameterMm ?: existing.caseDiameterMm,
+            caseThicknessMm = n.caseThicknessMm ?: existing.caseThicknessMm,
+            lugWidthMm = n.lugWidthMm ?: existing.lugWidthMm,
+            caseMaterial = n.caseMaterial ?: existing.caseMaterial,
+            dialColor = n.dialColor ?: existing.dialColor,
+            crystal = n.crystal ?: existing.crystal,
+            waterResistanceM = n.waterResistanceM ?: existing.waterResistanceM,
+            movement = n.movement ?: existing.movement,
+            movementType = n.movementType ?: existing.movementType,
+            powerReserveHours = n.powerReserveHours ?: existing.powerReserveHours,
+            frequencyVph = n.frequencyVph ?: existing.frequencyVph,
+            bracelet = n.bracelet ?: existing.bracelet,
+            msrp = product.price ?: existing.msrp,
+            msrpCurrency = product.currency ?: existing.msrpCurrency,
+            imageUrl = product.imageUrl ?: existing.imageUrl,
+            description = product.description ?: existing.description,
+            manufacturerUrl = pageUrl,
+            extraSpecs = existing.extraSpecs + product.specs,
+            source = CatalogWatchEntity.SOURCE_MANUFACTURER,
+            updatedAt = System.currentTimeMillis(),
+            specsFetchedAt = System.currentTimeMillis(),
+        ).withSearchText()
+        dao.upsert(merged)
+        return merged
+    }
+
+    companion object {
+        const val BUNDLED_ASSET = "catalog/watches.json"
+    }
+}
+
+/** Same watch data, ignoring bookkeeping (where the entry came from, when it was written, the search index). */
+internal fun CatalogWatchEntity.sameWatchAs(other: CatalogWatchEntity): Boolean =
+    copy(source = "", updatedAt = 0, searchText = "", imageCheckedAt = null) ==
+        other.copy(source = "", updatedAt = 0, searchText = "", imageCheckedAt = null)

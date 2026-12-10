@@ -1,1 +1,141 @@
-# Watch-Watch
+# Watch-Watcher
+
+An Android app for wristwatch collectors, built with Jetpack Compose and **Material 3 Expressive**.
+It adapts to phones, foldables, tablets and **Googlebook / ChromeOS** windows.
+
+| Area | What it does |
+| --- | --- |
+| **Collection** | Track owned and sold watches: purchase price and date, shop, serial, box and papers, service history, photos and notes. Log the days you wear each watch and see stats: value vs. cost, brand mix, most-worn watch and service due dates. Export and import as JSON. |
+| **Wanted** | Its own tab for the watches you want. Each one gets a price tracker automatically and shows the best price at a reputable shop, your target with a progress bar, sale badges and a link to buy. Henne Jewelers is featured on every card. *I bought it* moves the watch into your collection with the price and shop filled in. |
+| **Search** | Find specific models by brand, collection, model name, reference (`126610LN`, `126610-ln` and `126610 LN` all match) or collector nickname ("Pepsi", "BB58", "Snowflake", "Glassbox"). Suggestions appear as you type. Filter by size, movement, case material and features (chronograph, GMT, date, diver). When a model isn't in the database, the matching watches your shops list (Henne Jewelers, Teddy Baldassarre and any you add) are shown with prices and a pre-owned label where it applies, and you can search the brand's own website and share the page back to add it with official specs. |
+| **Watch database** | A bundled catalog of 78 references (including more Rolex, Tudor and TAG Heuer), updatable from a JSON catalog you host. |
+| **Watch pictures** | Pictures come from each brand's own product page (its schema.org product image, or the picture it shares to social media). They're looked up when you open a watch or add one to your collection or Wanted list, and in a daily background pass on Wi-Fi, which can also search the brand's sitemaps for the page. Pictures are shown from the brand's site and cached, not copied into the app; your own photo of a watch always comes first. |
+| **Manufacturer specs** | *Refresh specs* finds the watch on the brand's own website (about 46 official domains, found through their sitemaps) and reads its schema.org/OpenGraph data and spec tables: case size, thickness, lug width, water resistance, calibre, power reserve, frequency, materials and price. You can also paste any product link. |
+| **Price tracker** | **Reputable businesses only.** Prices come from the brand's official site, Henne Jewelers and other authorized and pre-owned dealers (searched directly when their site offers Shopify's product search; otherwise *Where to buy* opens the shop's own search), Google Shopping limited to your shop list (optional SerpApi key) and shop pages you pin. eBay, Chrono24, Amazon, Walmart and other marketplaces are blocked everywhere, even if you add them yourself. Accessories, replicas and outliers are filtered out, and price history is charted. |
+| **Shops** | A directory of boutiques and authorized dealers, with **Henne Jewelers** (Pittsburgh; authorized Rolex, Tudor and TAG Heuer dealer) featured and **Teddy Baldassarre** (authorized dealer for Tudor, Omega, IWC, Grand Seiko, Breitling, Zenith, Oris, NOMOS and more) next. Turn shops on or off and add your own local jeweler by name or website in Settings. Shops added in app updates are switched on even if you've customised your list. Each watch has a *Where to buy* list: the brand boutique, then Henne Jewelers, then dealers for that brand. |
+| **Deal alerts** | Notifies you when a price hits your target, drops by your chosen percentage, reaches a new low, or a reputable shop marks the watch on sale. Each deal is announced once, whether it was found by a background check or while you had the app open, and a new sale after the price recovers is announced again. Prices are only compared in your currency (Settings → Currency). |
+| **Overview & reviews** | An *At a glance* summary written from the watch's record in the watch database (size, case, movement, functions, water resistance), plus links to WatchBase and WatchCharts. Reviews come from Hodinkee, Fratello, Monochrome, aBlogtoWatch, Worn & Wound, Time+Tide, WatchTime, Teddy Baldassarre, Revolution, Robb Report, GQ, WatchPro and Europa Star. |
+| **Video reviews** | Shows YouTube reviews in the app when you add a YouTube Data API key; otherwise it links to YouTube searches. Trusted channels are listed first. Videos open in the YouTube app. |
+| **News** | Launches, reviews, auctions, events and industry news from watch publications (Hodinkee, Fratello, Monochrome, aBlogtoWatch, Worn & Wound, Time+Tide, WatchTime and Teddy Baldassarre), tagged by category. Supports bookmarks and your own RSS/Atom feeds. Alerts cover launches and stories that mention brands you own or want, or your keywords. |
+| **Notifications** | Local alerts from price checks and background news syncs (WorkManager) on separate channels: price alerts, sales, news, reminders and push. Optional Firebase Cloud Messaging for server-sent push. Tapping a notification opens the right screen. |
+
+## Screenshots
+
+Recorded by `AppScreenshotTest` (Robolectric + Roborazzi), which drives the real app on the Android 17 (API 37) runtime, on a phone and on a 1280×800 dp Googlebook window:
+
+| Phone | Googlebook |
+| --- | --- |
+| ![Wanted](docs/screenshots/phone-02-wanted.png) | ![Wanted](docs/screenshots/googlebook-02-wanted.png) |
+| ![Search suggestions](docs/screenshots/phone-04-search-suggestions.png) | ![Search by nickname](docs/screenshots/googlebook-05-search-nickname.png) |
+| ![Where to buy](docs/screenshots/phone-08-where-to-buy.png) | ![Collection](docs/screenshots/googlebook-01-collection.png) |
+
+More screenshots are in [`docs/screenshots`](docs/screenshots).
+
+## Android 17
+
+The app targets and compiles against Android 17 (`targetSdk 37`, `compileSdk 37.2`), with a minimum of Android 8.0. It was checked against the Android 17 behavior changes:
+
+- **Adaptive layouts.** Android 17 ignores orientation and resizability restrictions on large screens. The app sets none: it uses a bottom bar, navigation rail or expanded rail depending on window size, and resizes freely in desktop windows.
+- **Predictive back and edge-to-edge** are on (`enableOnBackInvokedCallback`, `enableEdgeToEdge`).
+- **Network.** All traffic is HTTPS (cleartext is off by default). Certificate Transparency, on by default for apps targeting 17, is met by the sites the app uses. The app doesn't use the local network, so it doesn't need `ACCESS_LOCAL_NETWORK`.
+- **Code.** No reflection on `static final` fields, no dynamically loaded native code and no `MessageQueue` internals. Notification `PendingIntent`s are immutable.
+- **16 KB pages.** The APK passes `zipalign -c -P 16`.
+- **Tests.** `Android17SmokeTest` starts the app on the API 37 runtime and opens every tab, and the screenshot tour runs on API 37 too.
+
+## Building
+
+Requirements: JDK 17+ and the Android SDK with platform `android-37.2` (Android 17 QPR) and build-tools 36+.
+
+```bash
+echo "sdk.dir=/path/to/Android/Sdk" > local.properties
+./gradlew :app:assembleDebug           # app/build/outputs/apk/debug/app-debug.apk
+./gradlew :app:testDebugUnitTest       # unit tests + UI tour on the JVM
+./gradlew :app:recordRoborazziDebug    # re-record screenshots
+```
+
+To check the real online sources (watch database, news feeds, reviews, brand sites, shop search and shop prices), run the live check. It needs internet access and writes its findings to `app/build/live-data-check.txt`:
+
+```bash
+WATCHWATCHER_LIVE=1 ./gradlew :app:testDebugUnitTest --tests '*LiveDataSourcesCheck' --rerun
+```
+
+To install on a Googlebook or Chromebook, turn on Linux and ADB debugging, or sideload the APK with Developer Mode on. The app runs in resizable windows and is built for keyboard and mouse:
+
+| Shortcut | Action |
+| --- | --- |
+| Ctrl + 1 … 5 | Collection, Wanted, Search, Prices, News |
+| Ctrl + F / Ctrl + K | Search for a model |
+| Ctrl + N | Add a watch manually |
+| Ctrl + L | Import from a link |
+| Ctrl + , | Settings |
+
+The system shortcut helper (Search + / on ChromeOS, Meta + / on Android) lists all of them. You can also share a product page from a browser to Watch-Watcher to import it.
+
+Stack: Kotlin 2.4, AGP 9.5, Compose BOM 2026.12 (Material 3 1.5 Expressive, adaptive navigation suite), Navigation (type-safe routes), Room, DataStore, WorkManager, OkHttp, kotlinx.serialization, Jsoup, Coil 3 and Firebase Messaging. Minimum Android 8.0, target Android 17.
+
+## Connecting price, video and push sources
+
+The app works without any keys. Manufacturer specs, official brand prices, shop websites (including Henne Jewelers), pinned shop pages, news and reviews need none. Optional keys go in **Settings**. They stay on the device and are excluded from cloud backup.
+
+| Source | Where to get it | Unlocks |
+| --- | --- | --- |
+| SerpApi | [serpapi.com](https://serpapi.com/) (free tier available) | Google Shopping results, limited to the reputable shops on your list (marketplace sellers are dropped) |
+| YouTube Data API v3 | [Google Cloud console](https://console.cloud.google.com/apis/library/youtube.googleapis.com) | Video reviews inside the app |
+
+### Firebase Cloud Messaging (optional)
+
+Background checks already create notifications on the device. For server-sent push:
+
+1. Create a Firebase project and add an Android app with package `com.watchwatcher.app` (and `com.watchwatcher.app.debug` for debug builds).
+2. Download `google-services.json` into `app/`. The build turns on FCM automatically when that file exists; it is git-ignored.
+3. The app subscribes to the topics `watch-news` and `catalog-updates`. The device token appears in Settings → Push notifications.
+
+Send **data** messages with these keys:
+
+| Key | Values |
+| --- | --- |
+| `type` | `price_drop`, `sale`, `target`, `news`, `launch`, `catalog_update`, `message` |
+| `title`, `body` | Notification text. A `catalog_update` without a title updates silently. |
+| `url` | Optional `https://` page to open |
+| `tracker_id` / `catalog_id` | Optional screen to open in the app |
+
+## The updatable watch database
+
+`catalog/watches.json` is the catalog's source. The same file is bundled in `app/src/main/assets/catalog/`, and a unit test keeps the two copies identical. The app checks the catalog address in Settings every three days on unmetered networks, and whenever a `catalog_update` push arrives. New references are added and existing ones updated. Watches you enriched from a manufacturer page or created yourself are never overwritten.
+
+The default address is `catalog/watches.json` on this repository's `main` branch, read through raw GitHub. **While the repository is private, or before the file is on `main`, the app can't download it**: "Update now" says so, and the app keeps using the bundled catalog. To use your own catalog, host the file anywhere public (a public repo, GitHub Pages or a gist) and paste its URL in Settings → Watch database.
+
+```json
+{
+  "version": 2,
+  "updatedAt": "2026-12-10",
+  "watches": [
+    {
+      "id": "tudor-black-bay-fifty-eight-m79030n-0001",
+      "brand": "Tudor", "family": "Black Bay", "model": "Black Bay Fifty-Eight", "reference": "M79030N-0001",
+      "year": 2018, "caseDiameterMm": 39.0, "lugWidthMm": 20, "waterResistanceM": 200,
+      "movement": "MT5402", "movementType": "Automatic", "powerReserveHours": 70,
+      "manufacturerUrl": "https://www.tudorwatch.com/..."
+    }
+  ]
+}
+```
+
+All fields except `brand` and `model` are optional. Raise `version` when you publish changes.
+
+## Project layout
+
+```
+app/src/main/java/com/watchwatcher/app/
+  data/catalog       bundled + remote catalog, search, nicknames, suggestions, At a glance summaries
+  data/specs         manufacturer sites, sitemap discovery, structured-data + spec-table extraction
+  data/price         shop directory (Henne Jewelers), marketplace blocking, price sources, deal detection
+  data/news          RSS/Atom parsing, feeds, classification
+  data/reviews       publication reviews (Google News + WordPress APIs)
+  data/video         YouTube
+  notifications      channels, deep links, FCM
+  work               periodic price/news/catalog/reminder workers
+  ui/…               Compose screens (Material 3 Expressive), adaptive navigation, Wanted tab
+```
+
+Prices, reviews, news and videos belong to their publishers. The app links to the original source. Check each site's terms before using its data commercially.
