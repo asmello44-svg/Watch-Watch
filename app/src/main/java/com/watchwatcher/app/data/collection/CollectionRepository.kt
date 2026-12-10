@@ -90,6 +90,11 @@ class CollectionRepository(private val dao: CollectionDao, private val priceDao:
         ),
     )
 
+    /** Logs the watch as worn today; does nothing if it already is. */
+    suspend fun wearToday(itemId: Long) {
+        dao.insertWear(WearEntity(itemId = itemId, day = today()))
+    }
+
     suspend fun toggleWornToday(itemId: Long): Boolean {
         val day = today()
         val inserted = dao.insertWear(WearEntity(itemId = itemId, day = day))

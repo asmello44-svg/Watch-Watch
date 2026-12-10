@@ -2,4 +2,6 @@
 <resources>
     <string name="app_name">Watch-Watcher</string>
     <string name="share_import_label">Import to Watch-Watcher</string>
+    <string name="widget_name">Watch-Watcher</string>
+    <string name="widget_description">What you\'re wearing today, a watch to wear next, and the best deal on your Wanted list</string>
 </resources>
