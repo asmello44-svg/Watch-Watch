@@ -93,6 +93,28 @@ class NewsTest {
     }
 
     @Test
+    fun `skips Google News items that have no headline`() {
+        val xml = """
+            <rss version="2.0"><channel><title>Google News</title>
+              <item>
+                <title>- aBlogtoWatch</title>
+                <link>https://news.google.com/rss/articles/empty</link>
+                <pubDate>Thu, 10 Dec 2026 08:00:00 GMT</pubDate>
+                <source url="https://www.ablogtowatch.com">aBlogtoWatch</source>
+              </item>
+              <item>
+                <title>New Release: Bulova Surveyor Watches - aBlogtoWatch</title>
+                <link>https://news.google.com/rss/articles/bulova</link>
+                <pubDate>Tue, 8 Dec 2026 02:49:11 GMT</pubDate>
+                <source url="https://www.ablogtowatch.com">aBlogtoWatch</source>
+              </item>
+            </channel></rss>
+        """.trimIndent()
+        val items = FeedParser.parse(xml, "https://news.google.com/rss/search?q=site:ablogtowatch.com").items
+        assertEquals(listOf("New Release: Bulova Surveyor Watches"), items.map { it.title })
+    }
+
+    @Test
     fun `parses an Atom feed`() {
         val xml = """
             <?xml version="1.0" encoding="utf-8"?>

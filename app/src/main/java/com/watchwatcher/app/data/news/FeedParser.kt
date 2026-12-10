@@ -42,7 +42,9 @@ object FeedParser {
             ?: return null
         val source = item.child("source")
         val sourceName = source?.text()?.takeIf { it.isNotBlank() }
-        val title = if (sourceName != null && rawTitle.endsWith(" - $sourceName")) rawTitle.removeSuffix(" - $sourceName") else rawTitle
+        // Google News appends " - Publication"; an item that is only that suffix has no headline and is skipped.
+        val title = (if (sourceName != null) rawTitle.replace(Regex("\\s*-\\s*${Regex.escape(sourceName)}\\s*$"), "") else rawTitle)
+            .takeIf { it.isNotBlank() } ?: return null
         val descriptionHtml = item.child("description")?.text()
         val contentHtml = item.firstByTag("content:encoded")?.text()
         val image = item.firstByTag("media:content")?.attr("url")?.takeIf { it.isNotBlank() && !it.endsWith(".mp4") }
@@ -61,7 +63,7 @@ object FeedParser {
     }
 
     private fun atomEntry(entry: Element): FeedItem? {
-        val title = entry.child("title")?.text()?.let(::decode) ?: return null
+        val title = entry.child("title")?.text()?.let(::decode)?.takeIf { it.isNotBlank() } ?: return null
         val links = entry.select("link")
         val link = (links.firstOrNull { it.attr("rel") == "alternate" } ?: links.firstOrNull { it.attr("rel").isEmpty() } ?: links.firstOrNull())
             ?.attr("href")?.takeIf { it.isNotBlank() } ?: return null
