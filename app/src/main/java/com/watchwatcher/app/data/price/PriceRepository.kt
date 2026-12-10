@@ -159,7 +159,7 @@ class PriceRepository(
                 runCatching { src.search(query, ctx) }
                     .onFailure { errors += "${src.displayName}: ${it.message ?: it::class.simpleName}" }
                     .getOrDefault(emptyList())
-                    .let { offers -> if (src.id == "listings" || src.id == "official") offers else offers.filter { OfferFilter.isRelevant(it.title, query) } }
+                    .let { offers -> if (src.id == "listings" || src.id == "official") offers else offers.filter { OfferFilter.isRelevant(it.title, query, it.matchText) } }
             }
         }.flatMap { it.await() }
 

@@ -53,6 +53,12 @@ echo "sdk.dir=/path/to/Android/Sdk" > local.properties
 ./gradlew :app:recordRoborazziDebug    # re-record screenshots
 ```
 
+To check the real online sources (watch database, Wikipedia, news feeds, reviews, brand sites and shop prices), run the live check. It needs internet access and writes its findings to `app/build/live-data-check.txt`:
+
+```bash
+WATCHWATCHER_LIVE=1 ./gradlew :app:testDebugUnitTest --tests '*LiveDataSourcesCheck' --rerun
+```
+
 To install on a Googlebook or Chromebook, turn on Linux and ADB debugging, or sideload the APK with Developer Mode on. The app runs in resizable windows and is built for keyboard and mouse:
 
 | Shortcut | Action |

@@ -46,11 +46,14 @@ class ReviewRepository(private val http: Http) {
     private suspend fun googleNews(subject: String): List<Review> {
         val sites = PUBLICATIONS.joinToString(" OR ") { "site:${it.domain.removePrefix("www.")}" }
         val url = NewsFeeds.searchFeed("\"$subject\" ($sites)")
-        return FeedParser.parse(http.get(url), url).items.map { item ->
+        return FeedParser.parse(http.get(url), url).items.mapNotNull { item ->
+            // Google News also lists the publications' online shops (shop.hodinkee.com): product pages, not reviews.
+            if (isShop(item.sourceUrl, item.sourceName)) return@mapNotNull null
             Review(
                 title = item.title,
                 url = item.link,
-                publication = item.sourceName ?: publicationFor(item.sourceUrl) ?: "Watch press",
+                // Use one name per publication ("Fratello", not "Fratello Watches" from Google News).
+                publication = publicationFor(item.sourceUrl) ?: item.sourceName ?: "Watch press",
                 publishedAt = item.publishedAt,
                 excerpt = item.summary,
                 imageUrl = item.imageUrl,
@@ -74,6 +77,11 @@ class ReviewRepository(private val http: Http) {
         }
     }
 
+    private fun isShop(sourceUrl: String?, sourceName: String?): Boolean {
+        val host = sourceUrl?.let { Urls.host(it) }.orEmpty()
+        return SHOP_HOST.containsMatchIn(host) || SHOP_NAME.containsMatchIn(sourceName.orEmpty())
+    }
+
     private fun publicationFor(url: String?): String? {
         val host = url?.let { Urls.host(it) } ?: return null
         return PUBLICATIONS.firstOrNull { Urls.isOnSite(host, it.domain) }?.name
@@ -91,6 +99,9 @@ class ReviewRepository(private val http: Http) {
     )
 
     companion object {
+        private val SHOP_HOST = Regex("^(shop|store)\\.", RegexOption.IGNORE_CASE)
+        private val SHOP_NAME = Regex("\\b(shop|store)$", RegexOption.IGNORE_CASE)
+
         val PUBLICATIONS = listOf(
             Publication("Hodinkee", "www.hodinkee.com", wordpress = false),
             Publication("Fratello", "www.fratellowatches.com", wordpress = true),

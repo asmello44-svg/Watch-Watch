@@ -15,10 +15,11 @@ object OfferFilter {
         "hands only", "movement only", "spare", "aftermarket", "mod kit", "watch stand",
     )
 
-    fun isRelevant(title: String, query: PriceQuery): Boolean {
+    /** [matchText] is extra product text from the shop (see [FoundOffer.matchText]); only the title is checked for accessories. */
+    fun isRelevant(title: String, query: PriceQuery, matchText: String = ""): Boolean {
         val t = title.lowercase()
         if (EXCLUDED_PHRASES.any { t.contains(it) }) return false
-        val compactTitle = SearchNormalizer.compact(title)
+        val compactTitle = SearchNormalizer.compact("$title $matchText")
         return query.requiredTerms.all { term ->
             val key = SearchNormalizer.compact(term)
             key.isEmpty() || compactTitle.contains(key)

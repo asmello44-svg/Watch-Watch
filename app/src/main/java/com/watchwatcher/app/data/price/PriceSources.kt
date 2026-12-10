@@ -104,9 +104,16 @@ class ShopSiteSource(private val http: Http) : PriceSource {
     private suspend fun searchShop(site: ShopSite, query: PriceQuery): List<FoundOffer> {
         val domain = site.domain.trim().removePrefix("https://").removePrefix("http://").trimEnd('/')
         val host = if (domain.count { it == '.' } == 1) "www.$domain" else domain
-        val url = "https://$host/search/suggest.json?q=${Urls.encode(query.text)}&resources%5Btype%5D=product&resources%5Blimit%5D=10"
-        val root = Http.json.parseToJsonElement(http.get(url)) as? JsonObject ?: return emptyList()
-        val products = (((root["resources"] as? JsonObject)?.get("results") as? JsonObject)?.get("products") as? JsonArray).orEmpty()
+        // The reference alone finds the exact watch at most shops. Some shops only store it in a form their
+        // search can't match (Omega's "310.30.42.50.01.001" kept as "O31030425001001"), so if nothing comes
+        // back, search by brand and model; the relevance check still requires the reference.
+        val byModel = listOf(query.brand, query.model).filter { it.isNotBlank() }.joinToString(" ").ifBlank { query.text }
+        val searches = listOf(query.reference.ifBlank { query.text }, byModel).distinct()
+        var products = emptyList<kotlinx.serialization.json.JsonElement>()
+        for (term in searches) {
+            products = suggest(host, term)
+            if (products.isNotEmpty()) break
+        }
         if (products.isEmpty()) return emptyList()
         // A shop the user added could price in any currency; if the shop won't say, assume the one the user shops in.
         val currency = site.currency ?: storeCurrency(host) ?: query.currency
@@ -118,11 +125,20 @@ class ShopSiteSource(private val http: Http) : PriceSource {
             val path = p.string("url") ?: return@mapNotNull null
             val image = (p["image"] as? JsonPrimitive)?.contentOrNull
                 ?: ((p["featured_image"] as? JsonObject)?.string("url"))
+            val title = p.string("title") ?: return@mapNotNull null
+            val vendor = p.string("vendor").orEmpty()
+            val tags = (p["tags"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+            val skus = (p["variants"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.string("sku") }
             FoundOffer(
                 sourceId = id,
                 sourceName = site.name,
                 seller = site.name,
-                title = p.string("title") ?: return@mapNotNull null,
+                // Shops often drop the brand from the title ("Black Bay 58 GMT").
+                title = when {
+                    vendor.isBlank() || title.contains(vendor, ignoreCase = true) -> title
+                    vendor.equals(query.brand, ignoreCase = true) -> "${query.brand} $title"
+                    else -> "$vendor $title"
+                },
                 price = price,
                 originalPrice = compareAt,
                 currency = currency,
@@ -131,8 +147,15 @@ class ShopSiteSource(private val http: Http) : PriceSource {
                 imageUrl = image?.let { if (it.startsWith("//")) "https:$it" else it },
                 trustedBySource = site.userAdded,
                 trustNote = if (site.userAdded) "Your shop" else null,
+                matchText = (listOf(vendor, p.string("handle").orEmpty()) + tags + skus).joinToString(" "),
             )
         }
+    }
+
+    private suspend fun suggest(host: String, term: String): List<kotlinx.serialization.json.JsonElement> {
+        val url = "https://$host/search/suggest.json?q=${Urls.encode(term)}&resources%5Btype%5D=product&resources%5Blimit%5D=10"
+        val root = Http.json.parseToJsonElement(http.get(url)) as? JsonObject ?: return emptyList()
+        return (((root["resources"] as? JsonObject)?.get("results") as? JsonObject)?.get("products") as? JsonArray).orEmpty()
     }
 
     private suspend fun storeCurrency(host: String): String? {

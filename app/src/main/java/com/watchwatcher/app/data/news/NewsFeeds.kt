@@ -21,10 +21,11 @@ object NewsFeeds {
         NewsFeed("hodinkee", "Hodinkee", googleNews("site:hodinkee.com when:14d"), "Hodinkee stories via Google News"),
         NewsFeed("fratello", "Fratello", "https://www.fratellowatches.com/feed/", "Reviews, launches and collector stories"),
         NewsFeed("monochrome", "Monochrome", "https://monochrome-watches.com/feed/", "In-depth reviews and novelties"),
-        NewsFeed("ablogtowatch", "aBlogtoWatch", "https://www.ablogtowatch.com/feed/", "Hands-on reviews and industry news"),
+        // aBlogtoWatch and WatchTime refuse apps that read their feeds directly, so their stories come via Google News.
+        NewsFeed("ablogtowatch", "aBlogtoWatch", googleNews("site:ablogtowatch.com when:14d"), "Hands-on reviews and industry news, via Google News"),
         NewsFeed("wornandwound", "Worn & Wound", "https://wornandwound.com/feed/", "Independent and value-focused watches"),
         NewsFeed("timeandtide", "Time+Tide", "https://timeandtidewatches.com/feed/", "News, launches and video"),
-        NewsFeed("watchtime", "WatchTime", "https://www.watchtime.com/feed/", "Launches, tests and industry reporting"),
+        NewsFeed("watchtime", "WatchTime", googleNews("site:watchtime.com when:14d"), "Launches, tests and industry reporting, via Google News"),
         NewsFeed("teddybaldassarre", "Teddy Baldassarre", "https://teddybaldassarre.com/blogs/watches.atom", "Buying guides, reviews and new releases"),
         NewsFeed(
             "launches", "New releases",

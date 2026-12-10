@@ -34,6 +34,11 @@ data class FoundOffer(
     /** The source itself vouches for the seller (official brand site, a shop page the user pinned or added). */
     val trustedBySource: Boolean = false,
     val trustNote: String? = null,
+    /**
+     * Other text the shop publishes for this product (brand, product handle, tags). Shops often leave the
+     * reference out of the title but put it here, so it counts when deciding whether it is the same watch.
+     */
+    val matchText: String = "",
 )
 
 interface PriceSource {
