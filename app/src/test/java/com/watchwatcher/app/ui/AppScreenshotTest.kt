@@ -1,6 +1,10 @@
 package com.watchwatcher.app.ui
 
 import android.view.KeyEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -38,6 +42,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.util.concurrent.TimeUnit
@@ -175,6 +180,34 @@ class AppScreenshotTest {
             assertTrue("Ctrl + Q is not a Watch-Watcher shortcut", unhandled)
         }
     }
+
+    @Test
+    fun `tapping the search field opens the on-screen keyboard`() {
+        RuntimeEnvironment.setQualifiers("w411dp-h891dp-port-xhdpi")
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            compose.waitForText("Speedmaster")
+            compose.clickText("Search", exact = true)
+            compose.waitForText("Browse by brand")
+            val field = compose.onAllNodes(hasSetTextAction()).onFirst()
+            field.performClick() // a finger tap, so the app is in touch mode as on a phone
+            compose.mainClock.advanceTimeBy(1_000)
+            compose.waitForIdle()
+            field.assertIsFocused()
+            var editing = false
+            var keyboardShown = false
+            scenario.onActivity { activity ->
+                editing = activity.window.decorView.anyView { it.onCheckIsTextEditor() }
+                keyboardShown = shadowOf(activity.getSystemService(InputMethodManager::class.java)).isSoftInputVisible
+            }
+            assertTrue("The search field took focus but didn't start typing", editing)
+            assertTrue("The on-screen keyboard didn't open", keyboardShown)
+            field.performTextInput("sub")
+            compose.waitForText("126610LV")
+        }
+    }
+
+    private fun View.anyView(test: (View) -> Boolean): Boolean =
+        test(this) || (this is ViewGroup && (0 until childCount).any { getChildAt(it).anyView(test) })
 
     private fun tour(prefix: String, wide: Boolean) {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
