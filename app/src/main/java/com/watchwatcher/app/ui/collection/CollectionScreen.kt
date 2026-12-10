@@ -174,7 +174,7 @@ fun CollectionScreen(
         ) {
             if (state.stats.ownedCount > 0) {
                 item(span = { GridItemSpan(maxLineSpan) }, key = "stats") {
-                    StatsHeader(state.stats, state.currency, onOpenItem)
+                    StatsHeader(state.stats, state.currency, state::imageFor, onOpenItem)
                 }
             }
             item(span = { GridItemSpan(maxLineSpan) }, key = "filter") {
@@ -217,6 +217,7 @@ fun CollectionScreen(
             items(state.items, key = { it.id }) { item ->
                 WatchCard(
                     item = item,
+                    imageUrl = state.imageFor(item),
                     currency = state.currency,
                     wearCount = state.stats.wearCounts[item.id] ?: 0,
                     wornToday = item.id in state.stats.wornToday,
@@ -253,7 +254,7 @@ private fun SortMenu(current: CollectionSort, onSelect: (CollectionSort) -> Unit
 }
 
 @Composable
-private fun StatsHeader(stats: CollectionStats, currency: String, onOpenItem: (Long) -> Unit) {
+private fun StatsHeader(stats: CollectionStats, currency: String, imageFor: (CollectionItemEntity) -> String?, onOpenItem: (Long) -> Unit) {
     val ext = WatchTheme.extended
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp), maxItemsInEachRow = 4) {
@@ -288,7 +289,7 @@ private fun StatsHeader(stats: CollectionStats, currency: String, onOpenItem: (L
                 color = MaterialTheme.colorScheme.surfaceContainerLow,
             ) {
                 Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    WatchArt(item.brand, item.imageUri, Modifier.size(48.dp), shape = CircleShape)
+                    WatchArt(item.brand, imageFor(item), Modifier.size(48.dp), shape = CircleShape)
                     Column(Modifier.weight(1f)) {
                         Text("Most worn this month", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text(item.displayName, style = MaterialTheme.typography.titleMediumEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -342,6 +343,7 @@ private fun BrandBar(stats: CollectionStats) {
 @Composable
 fun WatchCard(
     item: CollectionItemEntity,
+    imageUrl: String?,
     currency: String,
     wearCount: Int,
     wornToday: Boolean,
@@ -356,7 +358,7 @@ fun WatchCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Box {
-            WatchArt(item.brand, item.imageUri, Modifier.fillMaxWidth().aspectRatio(1f).padding(8.dp), shape = MaterialTheme.shapes.medium)
+            WatchArt(item.brand, imageUrl, Modifier.fillMaxWidth().aspectRatio(1f).padding(8.dp), shape = MaterialTheme.shapes.medium)
             if (item.status == OwnershipStatus.OWNED) {
                 FilledIconToggleButton(
                     checked = wornToday,

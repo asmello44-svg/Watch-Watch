@@ -139,7 +139,7 @@ class DiscoverViewModel(private val c: AppContainer, initialQuery: String) : Vie
     /** Adds a watch to the Wanted list; its price is tracked automatically. */
     fun addToWanted(watch: CatalogWatchEntity) = viewModelScope.launch {
         val id = c.collection.addFromCatalog(watch, OwnershipStatus.WISHLIST)
-        c.trackWanted(id)
+        c.trackWanted(id) // also fetches the watch's picture
         _events.emit(DiscoverEvent.AddedToWanted("${watch.brand} ${watch.model}"))
     }
 

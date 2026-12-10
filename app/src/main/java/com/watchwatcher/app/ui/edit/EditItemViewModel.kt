@@ -102,6 +102,7 @@ class EditItemViewModel(
         if (linkedCatalog == null) {
             linkedCatalog = c.catalog.addCustom(CatalogWatchDto(brand = f.brand.trim(), model = f.model.trim(), reference = f.reference.trim()))
         }
+        if (f.imageUri.isNullOrBlank()) c.lookUpPicture(linkedCatalog)
         val base = existing ?: CollectionItemEntity(brand = f.brand, model = f.model)
         val entity = base.copy(
             catalogId = linkedCatalog,

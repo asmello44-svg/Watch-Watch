@@ -94,6 +94,11 @@ class Http(val client: OkHttpClient) {
             .readTimeout(25, TimeUnit.SECONDS)
             .callTimeout(45, TimeUnit.SECONDS)
             .followRedirects(true)
+            // Picture downloads (Coil) don't set their own User-Agent; some brand sites refuse unknown apps.
+            .addInterceptor { chain ->
+                val request = chain.request()
+                chain.proceed(if (request.header("User-Agent") == null) request.newBuilder().header("User-Agent", BROWSER_UA).build() else request)
+            }
             .apply { if (cacheDir != null) cache(Cache(File(cacheDir, "http"), 25L * 1024 * 1024)) }
             .build()
     }

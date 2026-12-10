@@ -135,6 +135,8 @@ class WatchDetailViewModel(
             // Load the overview once we know what watch this is.
             val s = state.filterNotNullLoaded()
             if (s.brand.isNotBlank()) loadOverview(s)
+            // No picture yet: fetch one from the brand's website (unless the user has their own photo).
+            if (s.item?.imageUri == null && s.catalog?.imageUrl.isNullOrBlank()) c.lookUpPicture(s.catalog?.id)
         }
     }
 

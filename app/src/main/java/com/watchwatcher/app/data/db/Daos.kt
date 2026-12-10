@@ -55,6 +55,28 @@ interface CatalogDao {
 
     @Query("SELECT id FROM catalog_watches WHERE source IN ('manufacturer', 'user')")
     suspend fun locallyEnrichedIds(): List<String>
+
+    /**
+     * Watches without a picture whose brand site hasn't been searched since [checkedBefore]: watches in the
+     * collection or on the Wanted list first.
+     */
+    @Query(
+        """SELECT * FROM catalog_watches
+        WHERE (imageUrl IS NULL OR imageUrl = '') AND (imageCheckedAt IS NULL OR imageCheckedAt < :checkedBefore)
+        ORDER BY (id IN (SELECT catalogId FROM collection_items WHERE catalogId IS NOT NULL)) DESC, brand, model
+        LIMIT :limit""",
+    )
+    suspend fun missingImages(checkedBefore: Long, limit: Int): List<CatalogWatchEntity>
+
+    /** Stores a picture found on the brand's site, and the page it came from if none was linked yet. */
+    @Query(
+        """UPDATE catalog_watches SET imageUrl = :imageUrl, imageCheckedAt = :at,
+        manufacturerUrl = COALESCE(manufacturerUrl, :pageUrl) WHERE id = :id""",
+    )
+    suspend fun setManufacturerImage(id: String, imageUrl: String, pageUrl: String, at: Long)
+
+    @Query("UPDATE catalog_watches SET imageCheckedAt = :at WHERE id = :id")
+    suspend fun markImageChecked(id: String, at: Long)
 }
 
 @Dao

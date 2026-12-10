@@ -1,6 +1,7 @@
 package com.watchwatcher.app.data.db
 
 import android.content.Context
+import androidx.room.AutoMigration
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
@@ -41,8 +42,11 @@ class Converters {
         PricePointEntity::class,
         NewsArticleEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = true,
+    autoMigrations = [
+        AutoMigration(from = 1, to = 2), // catalog_watches.imageCheckedAt
+    ],
 )
 @TypeConverters(Converters::class)
 abstract class WatchDatabase : RoomDatabase() {

@@ -54,6 +54,14 @@ class CatalogSyncWorker(context: Context, params: WorkerParameters) : CoroutineW
             .fold({ Result.success() }, { if (runAttemptCount < 3) Result.retry() else Result.failure() })
 }
 
+/** Fills in missing watch pictures from the brands' websites, a batch at a time, on Wi-Fi. */
+class WatchImageWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        runCatching { applicationContext.container.watchImages.fillMissing() }
+        return Result.success()
+    }
+}
+
 /** Weekly look at the collection for service intervals that are coming due. */
 class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
@@ -68,6 +76,7 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
 class WorkScheduler(private val context: Context) {
     private val wm get() = WorkManager.getInstance(context)
     private val network = Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build()
+    private val wifi = Constraints.Builder().setRequiredNetworkType(NetworkType.UNMETERED).setRequiresBatteryNotLow(true).build()
 
     fun schedule(s: AppSettings) {
         wm.enqueueUniquePeriodicWork(
@@ -95,6 +104,14 @@ class WorkScheduler(private val context: Context) {
                 .build(),
         )
         wm.enqueueUniquePeriodicWork(
+            IMAGE_WORK,
+            ExistingPeriodicWorkPolicy.KEEP,
+            PeriodicWorkRequestBuilder<WatchImageWorker>(1, TimeUnit.DAYS)
+                .setConstraints(wifi)
+                .setInitialDelay(2, TimeUnit.MINUTES)
+                .build(),
+        )
+        wm.enqueueUniquePeriodicWork(
             REMINDER_WORK,
             ExistingPeriodicWorkPolicy.KEEP,
             PeriodicWorkRequestBuilder<ReminderWorker>(7, TimeUnit.DAYS).setInitialDelay(1, TimeUnit.DAYS).build(),
@@ -107,6 +124,13 @@ class WorkScheduler(private val context: Context) {
         OneTimeWorkRequestBuilder<CatalogSyncWorker>()
             .setConstraints(network)
             .build(),
+    )
+
+    /** Looks for missing pictures as soon as the phone is on Wi-Fi. */
+    fun findPicturesOnWifi() = wm.enqueueUniqueWork(
+        "images-on-wifi",
+        ExistingWorkPolicy.KEEP,
+        OneTimeWorkRequestBuilder<WatchImageWorker>().setConstraints(wifi).build(),
     )
 
     fun checkPricesNow() = wm.enqueueUniqueWork(
@@ -122,5 +146,6 @@ class WorkScheduler(private val context: Context) {
         const val NEWS_WORK = "news-sync"
         const val CATALOG_WORK = "catalog-sync"
         const val REMINDER_WORK = "service-reminders"
+        const val IMAGE_WORK = "watch-images"
     }
 }

@@ -102,6 +102,7 @@ class CatalogRepository(
                         manufacturerUrl = entity.manufacturerUrl ?: existing.manufacturerUrl,
                         extraSpecs = existing.extraSpecs + entity.extraSpecs,
                         specsFetchedAt = existing.specsFetchedAt,
+                        imageCheckedAt = existing.imageCheckedAt,
                     )
                     // Where the entry came from (bundled or remote) is bookkeeping, not a change to the watch.
                     if (merged.sameWatchAs(existing)) null else merged.also { updated++ }
@@ -251,4 +252,5 @@ class CatalogRepository(
 
 /** Same watch data, ignoring bookkeeping (where the entry came from, when it was written, the search index). */
 internal fun CatalogWatchEntity.sameWatchAs(other: CatalogWatchEntity): Boolean =
-    copy(source = "", updatedAt = 0, searchText = "") == other.copy(source = "", updatedAt = 0, searchText = "")
+    copy(source = "", updatedAt = 0, searchText = "", imageCheckedAt = null) ==
+        other.copy(source = "", updatedAt = 0, searchText = "", imageCheckedAt = null)

@@ -43,6 +43,8 @@ data class CatalogWatchEntity(
     val searchText: String = "",
     val updatedAt: Long = System.currentTimeMillis(),
     val specsFetchedAt: Long? = null,
+    /** When the brand's website was last searched for a picture of this watch (found or not). */
+    val imageCheckedAt: Long? = null,
 ) {
     val displayName: String get() = "$brand $model"
 
