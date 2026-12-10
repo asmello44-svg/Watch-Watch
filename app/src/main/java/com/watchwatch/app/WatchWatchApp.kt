@@ -1,0 +1,37 @@
+package com.watchwatch.app
+
+import android.app.Application
+import coil3.ImageLoader
+import coil3.PlatformContext
+import coil3.SingletonImageLoader
+import coil3.network.okhttp.OkHttpNetworkFetcherFactory
+import coil3.request.crossfade
+import com.watchwatch.app.di.AppContainer
+import kotlinx.coroutines.flow.distinctUntilChangedBy
+import kotlinx.coroutines.launch
+
+class WatchWatchApp : Application(), SingletonImageLoader.Factory {
+
+    lateinit var container: AppContainer
+        private set
+
+    override fun onCreate() {
+        super.onCreate()
+        container = AppContainer(this)
+        container.notifier.createChannels()
+        container.appScope.launch { container.catalog.ensureSeeded() }
+        container.appScope.launch {
+            // Reschedule background checks whenever their intervals change.
+            container.settings.settings
+                .distinctUntilChangedBy { it.priceCheckIntervalHours to it.newsCheckIntervalHours }
+                .collect { container.scheduler.schedule(it) }
+        }
+        container.push.start(container.appScope)
+    }
+
+    override fun newImageLoader(context: PlatformContext): ImageLoader =
+        ImageLoader.Builder(context)
+            .components { add(OkHttpNetworkFetcherFactory(callFactory = { container.http.client })) }
+            .crossfade(true)
+            .build()
+}

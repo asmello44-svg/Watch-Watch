@@ -1,0 +1,278 @@
+package com.watchwatch.app.ui.common
+
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Verified
+import androidx.compose.material3.ButtonGroupDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.ToggleButton
+import androidx.compose.material3.toShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import coil3.compose.SubcomposeAsyncImage
+import com.watchwatch.app.ui.theme.WatchTheme
+
+private val artShapes = listOf(
+    MaterialShapes.Cookie9Sided,
+    MaterialShapes.Cookie12Sided,
+    MaterialShapes.Sunny,
+    MaterialShapes.Cookie7Sided,
+    MaterialShapes.SoftBurst,
+    MaterialShapes.Flower,
+    MaterialShapes.Clover8Leaf,
+    MaterialShapes.Cookie6Sided,
+)
+
+/** Expressive shape used to frame a brand when no photo is available. */
+@Composable
+fun brandShape(brand: String): Shape =
+    artShapes[(brand.lowercase().hashCode() and Int.MAX_VALUE) % artShapes.size].toShape()
+
+/**
+ * Watch picture: a photo when we have one, otherwise an expressive "bezel" shape carrying
+ * the brand's initials.
+ */
+@Composable
+fun WatchArt(
+    brand: String,
+    imageUrl: String?,
+    modifier: Modifier = Modifier,
+    shape: Shape = MaterialTheme.shapes.large,
+    contentScale: ContentScale = ContentScale.Crop,
+) {
+    Box(modifier.clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHigh), contentAlignment = Alignment.Center) {
+        if (imageUrl.isNullOrBlank()) {
+            BrandMark(brand, Modifier.fillMaxSize(0.72f))
+        } else {
+            SubcomposeAsyncImage(
+                model = imageUrl,
+                contentDescription = brand,
+                contentScale = contentScale,
+                modifier = Modifier.fillMaxSize(),
+                loading = { BrandMark(brand, Modifier.fillMaxSize(0.72f)) },
+                error = { BrandMark(brand, Modifier.fillMaxSize(0.72f)) },
+            )
+        }
+    }
+}
+
+@Composable
+fun BrandMark(brand: String, modifier: Modifier = Modifier) {
+    val palette = listOf(
+        MaterialTheme.colorScheme.primaryContainer to MaterialTheme.colorScheme.onPrimaryContainer,
+        MaterialTheme.colorScheme.tertiaryContainer to MaterialTheme.colorScheme.onTertiaryContainer,
+        MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer,
+    )
+    val (container, content) = palette[(brand.hashCode() and Int.MAX_VALUE) % palette.size]
+    val initials = brand.split(' ', '-', '.').filter { it.isNotBlank() && it.first().isLetter() }.take(2).joinToString("") { it.first().uppercase() }
+    Box(modifier.clip(brandShape(brand)).background(container), contentAlignment = Alignment.Center) {
+        Text(initials, color = content, style = MaterialTheme.typography.headlineMediumEmphasized, fontWeight = FontWeight.Black)
+    }
+}
+
+@Composable
+fun SectionHeader(
+    title: String,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    action: (@Composable RowScope.() -> Unit)? = null,
+) {
+    Row(modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.titleLargeEmphasized)
+            subtitle?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
+        action?.invoke(this)
+    }
+}
+
+@Composable
+fun StatTile(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    supporting: String? = null,
+    supportingColor: Color = MaterialTheme.colorScheme.onSurfaceVariant,
+    container: Color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    shape: Shape = MaterialTheme.shapes.large,
+) {
+    Surface(modifier, shape = shape, color = container) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.headlineSmallEmphasized, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            supporting?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = supportingColor) }
+        }
+    }
+}
+
+@Composable
+fun EmptyState(
+    icon: ImageVector,
+    title: String,
+    message: String,
+    modifier: Modifier = Modifier,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+) {
+    Column(
+        modifier.fillMaxWidth().padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            Modifier.size(112.dp).clip(MaterialShapes.Cookie9Sided.toShape()).background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+        }
+        Text(title, style = MaterialTheme.typography.titleLargeEmphasized, textAlign = TextAlign.Center)
+        Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center, modifier = Modifier.widthIn(max = 420.dp))
+        if (actionLabel != null && onAction != null) {
+            FilledTonalButton(onClick = onAction, shapes = androidx.compose.material3.ButtonDefaults.shapes()) { Text(actionLabel) }
+        }
+    }
+}
+
+@Composable
+fun LoadingBlock(modifier: Modifier = Modifier, label: String? = null) {
+    Column(modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        ContainedLoadingIndicator()
+        label?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+    }
+}
+
+@Composable
+fun MessageCard(
+    text: String,
+    modifier: Modifier = Modifier,
+    icon: ImageVector = Icons.Outlined.ErrorOutline,
+    container: Color = MaterialTheme.colorScheme.secondaryContainer,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null,
+) {
+    Card(modifier.fillMaxWidth(), colors = CardDefaults.cardColors(containerColor = container), shape = MaterialTheme.shapes.large) {
+        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(icon, null)
+            Text(text, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+            if (actionLabel != null && onAction != null) TextButton(onClick = onAction) { Text(actionLabel) }
+        }
+    }
+}
+
+@Composable
+fun ReputableBadge(note: String?, modifier: Modifier = Modifier) {
+    Surface(modifier, shape = CircleShape, color = WatchTheme.extended.gainContainer) {
+        Row(Modifier.padding(horizontal = 8.dp, vertical = 2.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            Icon(Icons.Outlined.Verified, null, Modifier.size(14.dp), tint = MaterialTheme.colorScheme.onSurface)
+            Text(note ?: "Reputable", style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+@Composable
+fun DealBadge(text: String, modifier: Modifier = Modifier) {
+    Surface(modifier, shape = MaterialShapes.Pill.toShape(), color = WatchTheme.extended.deal, contentColor = WatchTheme.extended.onDeal) {
+        Text(text, Modifier.padding(horizontal = 10.dp, vertical = 3.dp), style = MaterialTheme.typography.labelMediumEmphasized, fontSize = 12.sp)
+    }
+}
+
+/** Expressive connected button group acting as a single-choice segmented control. */
+@Composable
+fun <T> ConnectedChoice(
+    options: List<T>,
+    selected: T,
+    label: (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    icon: ((T) -> ImageVector)? = null,
+) {
+    Row(modifier, horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+        options.forEachIndexed { index, option ->
+            ToggleButton(
+                checked = option == selected,
+                onCheckedChange = { onSelect(option) },
+                shapes = when (index) {
+                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                    options.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                },
+                // Compact padding, and only the selected segment shows its icon, so labels fit on phones.
+                contentPadding = PaddingValues(horizontal = 10.dp),
+                modifier = Modifier.weight(1f).semantics { role = Role.RadioButton },
+            ) {
+                if (option == selected) icon?.let { Icon(it(option), null, Modifier.size(18.dp)); Spacer(Modifier.size(6.dp)) }
+                Text(label(option), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@Composable
+fun SpecRow(label: String, value: String?, modifier: Modifier = Modifier) {
+    if (value.isNullOrBlank()) return
+    Row(modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(0.42f))
+        Text(value, style = MaterialTheme.typography.bodyLargeEmphasized, modifier = Modifier.weight(0.58f))
+    }
+}
+
+@Composable
+fun ContentCard(
+    modifier: Modifier = Modifier,
+    container: Color = MaterialTheme.colorScheme.surfaceContainerLow,
+    padding: PaddingValues = PaddingValues(16.dp),
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = container) {
+        Column(Modifier.padding(padding), content = content)
+    }
+}
+
+@Composable
+fun Expandable(visible: Boolean, content: @Composable () -> Unit) {
+    AnimatedVisibility(visible) { content() }
+}
+
+/** Constrains page content to a readable width on laptops and large tablets. */
+fun Modifier.readableWidth(max: Dp = 1100.dp): Modifier = this.widthIn(max = max)
