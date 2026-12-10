@@ -68,6 +68,16 @@ class CatalogTest {
     }
 
     @Test
+    fun `featured watches are one per brand, newest first, with pictures`() {
+        val catalog = json.decodeFromString(CatalogFile.serializer(), File("src/main/assets/catalog/watches.json").readText())
+        val featured = CatalogRepository.featuredFrom(catalog.watches.map { it.toEntity("bundled") }, 12)
+        assertEquals(12, featured.size)
+        assertEquals(featured.size, featured.map { it.brand }.toSet().size)
+        assertTrue(featured.all { !it.imageUrl.isNullOrBlank() })
+        assertEquals(featured.mapNotNull { it.year }.sortedDescending(), featured.mapNotNull { it.year })
+    }
+
+    @Test
     fun `nicknames point at watches in the bundled catalog`() {
         val catalog = json.decodeFromString(CatalogFile.serializer(), File("src/main/assets/catalog/watches.json").readText())
         val refs = catalog.watches.map { SearchNormalizer.compact(it.reference) }.toSet()

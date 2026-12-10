@@ -9,7 +9,7 @@ data class BackupSettings(
     /** Kept so backups made before color palettes still load; no longer used. */
     val dynamicColor: Boolean = true,
     val palette: String = AppPalette.HOROLOGY.name,
-    val colorStyle: String = ColorStyle.VIBRANT.name,
+    val colorStyle: String = ColorStyle.EXPRESSIVE.name,
     val currency: String = "USD",
     val priceCheckIntervalHours: Int = 6,
     val newsCheckIntervalHours: Int = 3,

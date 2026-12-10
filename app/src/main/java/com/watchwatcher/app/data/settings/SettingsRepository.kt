@@ -41,7 +41,7 @@ enum class ColorStyle(val label: String) { CALM("Calm"), VIBRANT("Vibrant"), EXP
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val palette: AppPalette = AppPalette.HOROLOGY,
-    val colorStyle: ColorStyle = ColorStyle.VIBRANT,
+    val colorStyle: ColorStyle = ColorStyle.EXPRESSIVE,
     val currency: String = "USD",
     val priceCheckIntervalHours: Int = 6,
     val newsCheckIntervalHours: Int = 3,

@@ -10,6 +10,7 @@ import com.watchwatcher.app.data.specs.ExtractedProduct
 import com.watchwatcher.app.data.specs.Manufacturers
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 data class CatalogSyncResult(val added: Int, val updated: Int, val version: Int)
@@ -48,7 +49,8 @@ class CatalogRepository(
     val all: Flow<List<CatalogWatchEntity>> = dao.observeAll()
     val brands: Flow<List<String>> = dao.observeBrands()
     val count: Flow<Int> = dao.observeCount()
-    fun recentlyUpdated(limit: Int = 12) = dao.observeRecentlyUpdated(limit)
+    /** One watch per brand, newest releases first, only watches with a picture. */
+    fun featured(limit: Int = 12): Flow<List<CatalogWatchEntity>> = all.map { featuredFrom(it, limit) }
     fun observe(id: String) = dao.observe(id)
     fun observeByBrand(brand: String) = dao.observeByBrand(brand)
     suspend fun get(id: String) = dao.get(id)
@@ -246,6 +248,12 @@ class CatalogRepository(
     }
 
     companion object {
+        fun featuredFrom(watches: List<CatalogWatchEntity>, limit: Int): List<CatalogWatchEntity> =
+            watches.filter { !it.imageUrl.isNullOrBlank() }
+                .sortedWith(compareByDescending<CatalogWatchEntity> { it.year ?: 0 }.thenByDescending { it.updatedAt })
+                .distinctBy { it.brand }
+                .take(limit)
+
         const val BUNDLED_ASSET = "catalog/watches.json"
     }
 }

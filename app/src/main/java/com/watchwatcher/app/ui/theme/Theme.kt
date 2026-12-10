@@ -97,7 +97,7 @@ val wallpaperColorsAvailable: Boolean get() = Build.VERSION.SDK_INT >= Build.VER
 fun WatchWatcherTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
     palette: AppPalette = AppPalette.HOROLOGY,
-    colorStyle: ColorStyle = ColorStyle.VIBRANT,
+    colorStyle: ColorStyle = ColorStyle.EXPRESSIVE,
     content: @Composable () -> Unit,
 ) {
     val dark = when (themeMode) {

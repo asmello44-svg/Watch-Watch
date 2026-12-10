@@ -19,9 +19,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.AutoAwesome
-import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -115,7 +112,8 @@ fun ColumnScope.ColorPickers(
                     textAlign = TextAlign.Center,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 4.dp),
+                    // Inset so a two-word name wraps instead of touching the clipped edge.
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp, start = 4.dp, end = 4.dp),
                 )
             }
         }
@@ -126,7 +124,6 @@ fun ColumnScope.ColorPickers(
             options = ColorStyle.entries,
             selected = style,
             label = { it.label },
-            icon = { when (it) { ColorStyle.CALM -> Icons.Outlined.Spa; ColorStyle.VIBRANT -> Icons.Outlined.Palette; ColorStyle.EXPRESSIVE -> Icons.Outlined.AutoAwesome } },
             onSelect = onStyle,
             modifier = Modifier.fillMaxWidth(),
         )

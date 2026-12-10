@@ -30,6 +30,7 @@ Recorded by `AppScreenshotTest` (Robolectric + Roborazzi), which drives the real
 | ![Wanted](docs/screenshots/phone-02-wanted.png) | ![Wanted](docs/screenshots/googlebook-02-wanted.png) |
 | ![Search suggestions](docs/screenshots/phone-04-search-suggestions.png) | ![Search by nickname](docs/screenshots/googlebook-05-search-nickname.png) |
 | ![Where to buy](docs/screenshots/phone-08-where-to-buy.png) | ![Collection](docs/screenshots/googlebook-01-collection.png) |
+| ![Colors and palettes](docs/screenshots/phone-16-colors.png) | ![Search](docs/screenshots/googlebook-03-search.png) |
 
 More screenshots are in [`docs/screenshots`](docs/screenshots).
 
