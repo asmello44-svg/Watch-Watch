@@ -69,6 +69,7 @@ class SettingsRepository(private val context: Context) {
         val saleThreshold = intPreferencesKey("sale_threshold")
         val trustedSellers = stringSetPreferencesKey("trusted_sellers")
         val shopSites = stringSetPreferencesKey("shop_sites")
+        val knownShops = stringSetPreferencesKey("known_shops")
         val disabledFeeds = stringSetPreferencesKey("disabled_feeds")
         val customFeeds = stringSetPreferencesKey("custom_feeds")
         val newsKeywords = stringSetPreferencesKey("news_keywords")
@@ -96,7 +97,7 @@ class SettingsRepository(private val context: Context) {
             notifyLaunchesOnlyForMyBrands = p[Keys.notifyMyBrandsOnly] ?: d.notifyLaunchesOnlyForMyBrands,
             notifyServiceReminders = p[Keys.notifyService] ?: d.notifyServiceReminders,
             saleThresholdPercent = p[Keys.saleThreshold] ?: d.saleThresholdPercent,
-            trustedSellers = p[Keys.trustedSellers] ?: d.trustedSellers,
+            trustedSellers = p[Keys.trustedSellers]?.let { Shops.withNewShops(it, p[Keys.knownShops]) } ?: d.trustedSellers,
             shopSites = p[Keys.shopSites] ?: d.shopSites,
             disabledFeedIds = p[Keys.disabledFeeds] ?: d.disabledFeedIds,
             customFeeds = p[Keys.customFeeds] ?: d.customFeeds,
@@ -125,7 +126,10 @@ class SettingsRepository(private val context: Context) {
     suspend fun setNotifyMyBrandsOnly(v: Boolean) = edit { it[Keys.notifyMyBrandsOnly] = v }
     suspend fun setNotifyService(v: Boolean) = edit { it[Keys.notifyService] = v }
     suspend fun setSaleThreshold(percent: Int) = edit { it[Keys.saleThreshold] = percent }
-    suspend fun setTrustedSellers(sellers: Set<String>) = edit { it[Keys.trustedSellers] = sellers }
+    suspend fun setTrustedSellers(sellers: Set<String>) = edit {
+        it[Keys.trustedSellers] = sellers
+        it[Keys.knownShops] = Shops.DEFAULT_NAMES
+    }
     suspend fun setShopSites(domains: Set<String>) = edit { it[Keys.shopSites] = domains }
     suspend fun dismissShopsHint() = edit { it[Keys.shopsHintDismissed] = true }
     suspend fun setNewsKeywords(keywords: Set<String>) = edit { it[Keys.newsKeywords] = keywords }

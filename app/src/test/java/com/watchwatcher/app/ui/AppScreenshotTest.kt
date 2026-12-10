@@ -124,6 +124,7 @@ class AppScreenshotTest {
             Triple("Introducing: Grand Seiko's new Evolution 9 hi-beat in Mount Iwate blue", NewsCategory.LAUNCH, "Hodinkee"),
             Triple("Tudor unveils the Black Bay 58 in 18k gold for 2027", NewsCategory.LAUNCH, "Fratello"),
             Triple("Hands-on review: the Omega Speedmaster Moonwatch, two years later", NewsCategory.REVIEW, "Monochrome"),
+            Triple("The best dive watches under $5,000, from Tudor to Oris", NewsCategory.REVIEW, "Teddy Baldassarre"),
             Triple("Phillips Geneva: a Patek Philippe 2499 sells for CHF 9.1 million", NewsCategory.AUCTION, "Time+Tide"),
             Triple("Swiss watch exports rise 4% in November", NewsCategory.INDUSTRY, "WatchPro"),
             Triple("Everything we expect from Watches and Wonders 2027", NewsCategory.EVENT, "aBlogtoWatch"),
@@ -200,7 +201,7 @@ class AppScreenshotTest {
             back()
 
             compose.clickText("News", exact = true)
-            compose.waitForText("Swiss watch exports")
+            compose.waitForText("Grand Seiko's new Evolution 9")
             compose.shot("$prefix-11-news")
 
             compose.onAllNodes(hasContentDescription("Settings")).onFirst().performClick()

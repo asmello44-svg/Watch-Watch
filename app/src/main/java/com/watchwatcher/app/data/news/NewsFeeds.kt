@@ -25,6 +25,7 @@ object NewsFeeds {
         NewsFeed("wornandwound", "Worn & Wound", "https://wornandwound.com/feed/", "Independent and value-focused watches"),
         NewsFeed("timeandtide", "Time+Tide", "https://timeandtidewatches.com/feed/", "News, launches and video"),
         NewsFeed("watchtime", "WatchTime", "https://www.watchtime.com/feed/", "Launches, tests and industry reporting"),
+        NewsFeed("teddybaldassarre", "Teddy Baldassarre", "https://teddybaldassarre.com/blogs/watches.atom", "Buying guides, reviews and new releases"),
         NewsFeed(
             "launches", "New releases",
             googleNews("(watch OR watches) (unveils OR launches OR introduces OR \"new release\") (Rolex OR Omega OR Tudor OR \"Patek Philippe\" OR \"Audemars Piguet\" OR Seiko OR \"Grand Seiko\" OR Cartier OR IWC OR Breitling) when:7d"),

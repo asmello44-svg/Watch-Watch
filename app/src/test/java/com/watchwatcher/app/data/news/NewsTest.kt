@@ -10,6 +10,39 @@ import org.junit.Test
 class NewsTest {
 
     @Test
+    fun `parses a Shopify blog Atom feed like Teddy Baldassarre's`() {
+        val xml = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <feed xml:lang="en-US" xmlns="http://www.w3.org/2005/Atom" xmlns:opensearch="http://a9.com/-/spec/opensearch/1.1/" xmlns:s="http://jadedpixel.com/-/spec/shopify">
+              <id>https://teddybaldassarre.com/blogs/watches.atom</id>
+              <link rel="alternate" type="text/html" href="https://teddybaldassarre.com/blogs/watches"/>
+              <link rel="self" type="application/atom+xml" href="https://teddybaldassarre.com/blogs/watches.atom"/>
+              <title>Teddy Baldassarre - Watches</title>
+              <updated>2026-12-08T10:05:00-05:00</updated>
+              <entry>
+                <id>https://teddybaldassarre.com/blogs/watches/123</id>
+                <published>2026-12-08T10:00:00-05:00</published>
+                <updated>2026-12-08T10:05:00-05:00</updated>
+                <link rel="alternate" type="text/html" href="https://teddybaldassarre.com/blogs/watches/best-dive-watches"/>
+                <title>The Best Dive Watches Under ${'$'}5,000</title>
+                <author><name>Mark Bernardo</name></author>
+                <content type="html">&lt;p&gt;&lt;img src="https://cdn.shopify.com/s/files/dive.jpg"&gt;&lt;/p&gt;&lt;p&gt;Our favorite divers, from Tudor to Oris.&lt;/p&gt;</content>
+                <summary type="html">&lt;p&gt;Our favorite divers, from Tudor to Oris.&lt;/p&gt;</summary>
+              </entry>
+            </feed>
+        """.trimIndent()
+
+        val feed = FeedParser.parse(xml, "https://teddybaldassarre.com/blogs/watches.atom")
+        assertEquals("Teddy Baldassarre - Watches", feed.title)
+        val item = feed.items.single()
+        assertEquals("The Best Dive Watches Under ${'$'}5,000", item.title)
+        assertEquals("https://teddybaldassarre.com/blogs/watches/best-dive-watches", item.link)
+        assertEquals(java.time.Instant.parse("2026-12-08T15:00:00Z").toEpochMilli(), item.publishedAt)
+        assertEquals("Our favorite divers, from Tudor to Oris.", item.summary)
+        assertNotNull(NewsFeeds.defaults.firstOrNull { it.id == "teddybaldassarre" })
+    }
+
+    @Test
     fun `parses an RSS feed with media and content`() {
         val xml = """
             <?xml version="1.0" encoding="UTF-8"?>

@@ -115,6 +115,30 @@ class DealLogicTest {
     }
 
     @Test
+    fun `teddy baldassarre is a reputable authorized dealer`() {
+        val trusted = Shops.DEFAULT_NAMES
+        assertTrue("Teddy Baldassarre" in trusted)
+        assertTrue(ReputableSellers.evaluate(found("x", 1.0, seller = "Teddy Baldassarre"), trusted).reputable)
+        assertTrue(ReputableSellers.evaluate(found("x", 1.0, seller = null, url = "https://teddybaldassarre.com/products/tudor-black-bay-58"), trusted).reputable)
+        assertTrue(Shops.TEDDY_BALDASSARRE.isAuthorizedFor("Tudor"))
+        assertTrue(Shops.TEDDY_BALDASSARRE.isAuthorizedFor("Nomos Glashutte"))
+        // Henne stays the featured shop; Teddy Baldassarre comes next for brands it carries.
+        assertEquals(listOf(Shops.HENNE, Shops.TEDDY_BALDASSARRE), Shops.forBrand("Tudor", trusted).take(2))
+        assertEquals(Shops.TEDDY_BALDASSARRE, Shops.forBrand("Omega", trusted)[1])
+    }
+
+    @Test
+    fun `shops added in an update are switched on for customised lists`() {
+        val oldDirectory = Shops.DEFAULT_NAMES - "Teddy Baldassarre"
+        val customised = oldDirectory - "Jomashop" + "My Local Jeweler"
+        val merged = Shops.withNewShops(customised, known = oldDirectory)
+        assertTrue("Teddy Baldassarre" in merged)
+        assertFalse("a shop the user removed stays removed", "Jomashop" in merged)
+        assertTrue("My Local Jeweler" in merged)
+        assertEquals(customised, Shops.withNewShops(customised, known = Shops.DEFAULT_NAMES))
+    }
+
+    @Test
     fun `marketplaces are never reputable`() {
         val trusted = Shops.DEFAULT_NAMES + "eBay"
         listOf(

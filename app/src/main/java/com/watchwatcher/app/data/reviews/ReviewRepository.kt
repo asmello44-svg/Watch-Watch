@@ -104,6 +104,7 @@ class ReviewRepository(private val http: Http) {
             Publication("GQ", "www.gq.com", wordpress = false),
             Publication("WatchPro", "www.watchpro.com", wordpress = false),
             Publication("Europa Star", "www.europastar.com", wordpress = false),
+            Publication("Teddy Baldassarre", "teddybaldassarre.com", wordpress = false),
         )
     }
 }

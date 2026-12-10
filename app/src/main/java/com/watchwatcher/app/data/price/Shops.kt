@@ -55,8 +55,23 @@ object Shops {
         aliases = listOf("Henne", "Henne Jewelers Pittsburgh"),
     )
 
+    val TEDDY_BALDASSARRE = Shop(
+        name = "Teddy Baldassarre",
+        domains = listOf("teddybaldassarre.com"),
+        type = ShopType.AUTHORIZED,
+        // The store states it is a full authorized dealer of every brand it carries; these are brands it names.
+        authorizedBrands = listOf(
+            "Tudor", "Omega", "IWC", "Grand Seiko", "Breitling", "Blancpain", "Glashütte Original", "Zenith",
+            "Longines", "Oris", "Mido", "Tissot", "Hamilton", "NOMOS Glashütte",
+        ),
+        searchUrl = "https://teddybaldassarre.com/search?q={q}",
+        shopify = true,
+        aliases = listOf("Teddy Baldassarre Watches"),
+    )
+
     val all: List<Shop> = listOf(
         HENNE,
+        TEDDY_BALDASSARRE,
         Shop("Watches of Switzerland", listOf("watchesofswitzerland.com", "watches-of-switzerland.co.uk"), ShopType.AUTHORIZED),
         Shop("Mayors", listOf("mayors.com"), ShopType.AUTHORIZED, aliases = listOf("Mayors Jewelers")),
         Shop("Bucherer", listOf("bucherer.com", "tourneau.com"), ShopType.AUTHORIZED, aliases = listOf("Tourneau", "Bucherer Tourneau")),
@@ -88,6 +103,13 @@ object Shops {
 
     /** Default reputable-shop list stored in settings (the user can remove or add names). */
     val DEFAULT_NAMES: Set<String> = all.map { it.name }.toSet()
+
+    /**
+     * The user's shop list with directory shops added in app updates switched on.
+     * [known] is the directory as it was when the user last edited their list.
+     */
+    fun withNewShops(stored: Set<String>, known: Set<String>?): Set<String> =
+        stored + (DEFAULT_NAMES - known.orEmpty())
 
     /** Sites where third parties list watches. Never trusted, never queried, never linked. */
     private val MARKETPLACE_DOMAINS = listOf(
