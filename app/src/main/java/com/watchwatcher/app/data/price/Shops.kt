@@ -80,6 +80,19 @@ object Shops {
         brandStore("Kiwame Tokyo", "kiwametokyo.com", shopify = true, currency = "JPY"),
         brandStore("Oak & Oscar", "oakandoscar.com", shopify = true),
         brandStore("Kuoe Kyoto", "kuoe-en.com", shopify = false),
+        brandStore("Lorier", "lorierwatches.com", shopify = true),
+        brandStore("Halios", "halioswatches.com", shopify = true),
+        brandStore("Farer", "farer.com", shopify = true, currency = "GBP"),
+        brandStore("Brew", "brew-watches.com", shopify = true),
+        brandStore("Zelos", "zeloswatches.com", shopify = true),
+        brandStore("Serica", "serica-watches.com", shopify = true, currency = "EUR"),
+        brandStore("Vaer", "vaerwatches.com", shopify = true),
+        brandStore("anOrdain", "anordain.com", shopify = true, currency = "GBP"),
+        brandStore("Unimatic", "unimaticwatches.com", shopify = true, currency = "EUR"),
+        // These stores don't offer Shopify's product search, so Where to buy opens their own site.
+        brandStore("Baltic", "baltic-watches.com", shopify = false, currency = "EUR"),
+        brandStore("Nodus", "noduswatches.com", shopify = false),
+        brandStore("Furlan Marri", "furlanmarri.com", shopify = false),
     )
 
     private fun brandStore(brand: String, domain: String, shopify: Boolean, currency: String = "USD") = Shop(

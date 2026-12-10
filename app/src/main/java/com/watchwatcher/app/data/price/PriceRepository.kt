@@ -136,7 +136,10 @@ class PriceRepository(
     suspend fun browseShops(term: String): List<FoundOffer> {
         val s = settings.current()
         val shops = sources.filterIsInstance<ShopSiteSource>().firstOrNull() ?: return emptyList()
-        return shops.browse(term, shopSites(s), fallbackCurrency = s.currency)
+        // A brand's own store is only asked when the search names that brand.
+        val brand = Manufacturers.detect(term)?.brand
+        val sites = shopSites(s).filter { it.brand == null || it.brand == brand }
+        return shops.browse(term, sites, fallbackCurrency = s.currency)
     }
 
     suspend fun refreshAll(): List<RefreshOutcome> = dao.enabledTrackers().mapNotNull { refresh(it) }

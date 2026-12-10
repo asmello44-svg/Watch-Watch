@@ -64,6 +64,12 @@ class CatalogTest {
             assertEquals(brand, Manufacturers.forBrand(brand)?.brand)
         }
         assertTrue(byBrand.getValue("Grand Seiko").count { it.imageUrl?.contains("grand-seiko.com") == true } >= 100)
+        assertTrue("NOMOS lineup", byBrand.getValue("NOMOS Glashütte").size >= 150)
+        listOf("Baltic", "Lorier", "Halios", "Farer", "Brew", "Zelos", "Serica", "Vaer", "anOrdain", "Unimatic", "Nodus", "Furlan Marri").forEach { brand ->
+            assertTrue("$brand has watches", byBrand[brand].orEmpty().size >= 4)
+            assertEquals(brand, Manufacturers.forBrand(brand)?.brand)
+            assertNotNull("$brand sells from its own store", Shops.brandStore(brand))
+        }
         assertTrue("most watches have a picture", catalog.watches.count { !it.imageUrl.isNullOrBlank() } * 10 >= catalog.watches.size * 9)
     }
 
