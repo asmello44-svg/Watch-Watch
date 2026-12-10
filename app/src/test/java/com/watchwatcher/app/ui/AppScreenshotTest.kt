@@ -176,6 +176,7 @@ class AppScreenshotTest {
             compose.onAllNodes(hasSetTextAction()).onFirst().performTextClearance()
             compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("pepsi")
             compose.waitForText("126710BLRO")
+            compose.waitForText("1 watch") // the count updates last; earlier the screen can still show the "sub" search
             compose.shot("$prefix-05-search-nickname")
 
             compose.clickText("GMT-Master II")

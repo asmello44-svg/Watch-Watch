@@ -136,7 +136,7 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
         s.setTrustedSellers(current.trustedSellers - entry)
         s.setShopSites(current.shopSites - entry)
     }
-    fun resetShops() = io { s.setTrustedSellers(Shops.DEFAULT_NAMES) }
+    fun resetShops() = io { s.resetShops() }
     fun addKeyword(k: String) = io { if (k.isNotBlank()) s.setNewsKeywords(current.newsKeywords + k.trim()) }
     fun removeKeyword(k: String) = io { s.setNewsKeywords(current.newsKeywords - k) }
     fun saveSerp(key: String) = io { s.setSerpApiKey(key); _messages.emit("SerpApi key saved") }

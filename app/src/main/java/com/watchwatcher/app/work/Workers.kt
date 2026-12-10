@@ -13,7 +13,6 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.watchwatcher.app.WatchWatcherApp
 import com.watchwatcher.app.data.news.NewsRepository
-import com.watchwatcher.app.data.price.DealEvent
 import com.watchwatcher.app.data.settings.AppSettings
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.first
@@ -23,26 +22,9 @@ private val Context.container get() = (applicationContext as WatchWatcherApp).co
 /** Re-checks prices for every tracked watch and pushes alerts for drops, sales and targets. */
 class PriceCheckWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
-        val c = applicationContext.container
-        val s = c.settings.current()
-        val outcomes = runCatching { c.prices.refreshAll() }.getOrElse { return Result.retry() }
-        outcomes.forEach { outcome ->
-            val event = outcome.events.sortedBy { priority(it) }.firstOrNull { allowed(it, s) } ?: return@forEach
-            c.notifier.priceEvent(outcome.tracker, event)
-        }
+        // Each check posts its own alert (see PriceRepository.refresh), so nothing is announced twice.
+        runCatching { applicationContext.container.prices.refreshAll() }.getOrElse { return Result.retry() }
         return Result.success()
-    }
-
-    private fun priority(e: DealEvent) = when (e) {
-        is DealEvent.BelowTarget -> 0
-        is DealEvent.OnSale -> 1
-        is DealEvent.PriceDrop -> 2
-        is DealEvent.NewLow -> 3
-    }
-
-    private fun allowed(e: DealEvent, s: AppSettings) = when (e) {
-        is DealEvent.OnSale -> s.notifySales
-        else -> s.notifyPriceDrops
     }
 }
 
@@ -55,9 +37,8 @@ class NewsSyncWorker(context: Context, params: WorkerParameters) : CoroutineWork
         if (s.notifyNews && result.newArticles.isNotEmpty()) {
             val items = c.collection.items.first()
             val interests = items.flatMap { listOf(it.brand, "${it.brand} ${it.model}".trim()) }.toSet()
-            val firstSync = result.newArticles.size > 40 // initial import: don't flood the shade
             val picks = NewsRepository.selectForNotification(result.newArticles, interests, s.newsKeywords, s.notifyLaunchesOnlyForMyBrands)
-            if (!firstSync && picks.isNotEmpty()) {
+            if (!result.firstSync && picks.isNotEmpty()) {
                 c.notifier.newsDigest(picks.sortedByDescending { it.publishedAt })
                 c.news.markNotified(picks.map { it.id })
             }

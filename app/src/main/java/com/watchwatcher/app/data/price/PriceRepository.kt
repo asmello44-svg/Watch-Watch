@@ -23,7 +23,14 @@ data class RefreshOutcome(
     val offers: List<PriceOfferEntity>,
     val events: List<DealEvent>,
     val errors: List<String>,
+    /** The event a notification was shown for, if any. */
+    val alerted: DealEvent? = null,
 )
+
+/** Shows a price alert. Returns true only when the notification was actually posted. */
+fun interface PriceAlertPoster {
+    fun post(tracker: PriceTrackerEntity, event: DealEvent): Boolean
+}
 
 data class QuickLink(val name: String, val url: String, val subtitle: String? = null, val featured: Boolean = false)
 
@@ -33,15 +40,15 @@ class PriceRepository(
     private val collectionDao: CollectionDao,
     private val catalogDao: CatalogDao,
     private val settings: SettingsRepository,
-) {
+    private val alerts: PriceAlertPoster = PriceAlertPoster { _, _ -> false },
     /** Only businesses: brand boutiques, shop websites, shop pages and Google Shopping filtered to reputable shops. */
     private val sources: List<PriceSource> = listOf(
         OfficialBoutiqueSource(http),
         ShopSiteSource(http),
         SerpApiShoppingSource(http),
         ListingPageSource(http),
-    )
-
+    ),
+) {
     val trackers: Flow<List<PriceTrackerEntity>> = dao.observeTrackers()
     val allOffers: Flow<List<PriceOfferEntity>> = dao.observeAllOffers()
     val allHistory: Flow<List<PricePointEntity>> = dao.observeAllHistory()
@@ -77,6 +84,17 @@ class PriceRepository(
         condition: ConditionFilter = ConditionFilter.ANY,
         trackedUrls: List<String> = emptyList(),
     ): Long {
+        // One tracker per catalog watch, so the same deal is never announced twice.
+        catalogId?.let { dao.trackerForCatalog(it) }?.let { existing ->
+            val merged = existing.copy(
+                enabled = true,
+                collectionItemId = existing.collectionItemId ?: collectionItemId,
+                targetPrice = targetPrice ?: existing.targetPrice,
+                trackedUrls = (existing.trackedUrls + trackedUrls).distinct(),
+            )
+            if (merged != existing) dao.upsertTracker(merged)
+            return existing.id
+        }
         val s = settings.current()
         val query = listOf(brand, reference.ifBlank { model }).joinToString(" ").trim()
         return dao.insertTracker(
@@ -101,11 +119,6 @@ class PriceRepository(
      */
     suspend fun trackWanted(item: CollectionItemEntity): Long {
         dao.trackerForItem(item.id)?.let { return it.id }
-        item.catalogId?.let { dao.trackerForCatalog(it) }?.let { t ->
-            if (t.collectionItemId == null) dao.upsertTracker(t.copy(collectionItemId = item.id))
-            if (!t.enabled) dao.upsertTracker(t.copy(collectionItemId = t.collectionItemId ?: item.id, enabled = true))
-            return t.id
-        }
         return createTracker(item.brand, item.model, item.reference, catalogId = item.catalogId, collectionItemId = item.id)
     }
 
@@ -119,12 +132,16 @@ class PriceRepository(
         if (url !in t.trackedUrls) dao.upsertTracker(t.copy(trackedUrls = t.trackedUrls + url))
     }
 
-    suspend fun refreshAll(): List<RefreshOutcome> = dao.enabledTrackers().map { refresh(it) }
+    suspend fun refreshAll(): List<RefreshOutcome> = dao.enabledTrackers().mapNotNull { refresh(it) }
 
     suspend fun refresh(trackerId: Long): RefreshOutcome? = dao.getTracker(trackerId)?.let { refresh(it) }
 
-    /** Queries every configured source, stores offers + history, and returns alert-worthy events. */
-    suspend fun refresh(tracker: PriceTrackerEntity): RefreshOutcome = coroutineScope {
+    /**
+     * Queries every configured source, stores offers and history, and posts a notification for the most
+     * important deal. Every check does this, whether the user or the background job asked, so a deal found
+     * while the app is open is still announced once. Returns null if the tracker was deleted meanwhile.
+     */
+    private suspend fun refresh(tracker: PriceTrackerEntity): RefreshOutcome? = coroutineScope {
         val s = settings.current()
         val officialUrl = tracker.catalogId?.let { catalogDao.get(it) }?.manufacturerUrl
         val ctx = context(s, tracker.trackedUrls, officialUrl)
@@ -147,7 +164,10 @@ class PriceRepository(
         }.flatMap { it.await() }
 
         // Only reputable businesses are kept: marketplace and unknown sellers are dropped entirely.
-        val cleaned = OfferFilter.withoutOutliers(results)
+        // Prices in another currency can't be compared with the rest, so they are left out too.
+        val (sameCurrency, foreign) = results.partition { it.currency.equals(tracker.currency, ignoreCase = true) }
+        val otherCurrencies = foreign.map { it.currency.uppercase() }.toSortedSet()
+        val cleaned = OfferFilter.withoutOutliers(sameCurrency)
             .distinctBy { it.url }
             .mapNotNull { offer ->
                 val verdict = ReputableSellers.evaluate(offer, s.trustedSellers + s.shopSites)
@@ -172,39 +192,49 @@ class PriceRepository(
             .take(60)
 
         val now = System.currentTimeMillis()
-        val considered = cleaned
-        val best = considered.minByOrNull { it.price }
-        val median = OfferFilter.median(considered.map { it.price })
-        val events = DealAnalyzer.analyze(tracker, best, considered, s.saleThresholdPercent)
+        val best = cleaned.minByOrNull { it.price }
+        val median = OfferFilter.median(cleaned.map { it.price })
+        val point = best?.let { PricePointEntity(trackerId = tracker.id, timestamp = now, bestPrice = it.price, medianPrice = median, offerCount = cleaned.size) }
 
-        dao.replaceOffers(tracker.id, cleaned)
-        if (best != null) {
-            dao.insertPricePoint(PricePointEntity(trackerId = tracker.id, timestamp = now, bestPrice = best.price, medianPrice = median, offerCount = considered.size))
+        // Saved against the tracker as it is now: a target or alert setting changed during the check is kept.
+        val (before, updated) = dao.recordCheck(tracker.id, cleaned, point) { current ->
+            current.copy(
+                lastBestPrice = best?.price ?: current.lastBestPrice,
+                lastBestSource = best?.let { it.seller ?: it.sourceName } ?: current.lastBestSource,
+                lastBestUrl = best?.url ?: current.lastBestUrl,
+                lastMedianPrice = median ?: current.lastMedianPrice,
+                lowestEverPrice = listOfNotNull(current.lowestEverPrice, best?.price).minOrNull(),
+                lastNotifiedPrice = DealAnalyzer.notifiedPriceAfterCheck(current.lastNotifiedPrice, best?.price, s.saleThresholdPercent),
+                lastCheckedAt = now,
+                lastError = when {
+                    errors.isNotEmpty() && cleaned.isEmpty() -> errors.joinToString("\n")
+                    cleaned.isEmpty() && otherCurrencies.isNotEmpty() ->
+                        "Shops only listed this watch in ${otherCurrencies.joinToString()}, and this tracker compares prices in ${current.currency}."
+                    sources.none { it.isConfigured(ctx) } -> NO_SOURCES
+                    else -> null
+                },
+            )
+        } ?: return@coroutineScope null
+
+        // Announce the most important deal, and remember it only once the notification is really shown.
+        val events = DealAnalyzer.analyze(before, best, cleaned, s.saleThresholdPercent)
+        val pick = DealAnalyzer.pick(events, s.notifySales, s.notifyPriceDrops)
+        val shown = pick != null && best != null && alerts.post(updated, pick)
+        val alert = pick.takeIf { shown }
+        val result = if (shown && best != null) {
+            dao.markNotified(updated.id, best.price)
+            updated.copy(lastNotifiedPrice = best.price)
+        } else {
+            updated
         }
-        val notified = events.isNotEmpty()
-        val updated = tracker.copy(
-            lastBestPrice = best?.price ?: tracker.lastBestPrice,
-            lastBestSource = best?.let { it.seller ?: it.sourceName } ?: tracker.lastBestSource,
-            lastBestUrl = best?.url ?: tracker.lastBestUrl,
-            lastMedianPrice = median ?: tracker.lastMedianPrice,
-            lowestEverPrice = listOfNotNull(tracker.lowestEverPrice, best?.price).minOrNull(),
-            lastNotifiedPrice = if (notified) best?.price else tracker.lastNotifiedPrice,
-            lastCheckedAt = now,
-            lastError = when {
-                errors.isNotEmpty() && cleaned.isEmpty() -> errors.joinToString("\n")
-                sources.none { it.isConfigured(ctx) } -> NO_SOURCES
-                else -> null
-            },
-        )
-        dao.upsertTracker(updated)
 
         // Keep the collection's estimated value in sync with the market.
-        val itemId = tracker.collectionItemId
+        val itemId = updated.collectionItemId
         if (itemId != null && median != null) {
             val item = collectionDao.get(itemId)
             if (item != null && item.status == OwnershipStatus.OWNED) collectionDao.updateEstimatedValue(itemId, median, now)
         }
-        RefreshOutcome(updated, cleaned, events, errors)
+        RefreshOutcome(result, cleaned, events, errors, alert)
     }
 
     private fun context(s: AppSettings, urls: List<String>, officialUrl: String?) = PriceSourceContext(
@@ -215,7 +245,7 @@ class PriceRepository(
     )
 
     private fun shopSites(s: AppSettings): List<ShopSite> =
-        Shops.all.filter { it.shopify && Shops.isTrusted(it, s.trustedSellers) }.map { ShopSite(it.name, it.domains.first(), userAdded = false) } +
+        Shops.all.filter { it.shopify && Shops.isTrusted(it, s.trustedSellers) }.map { ShopSite(it.name, it.domains.first(), userAdded = false, currency = it.currency) } +
             s.shopSites.map { domain -> ShopSite(Urls.host("https://$domain") ?: domain, domain, userAdded = true) }
 
     companion object {

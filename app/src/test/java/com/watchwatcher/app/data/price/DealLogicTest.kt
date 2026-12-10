@@ -90,6 +90,52 @@ class DealLogicTest {
     }
 
     @Test
+    fun `an alert at a price is forgotten once the price has clearly gone back up`() {
+        assertEquals(4000.0, DealAnalyzer.notifiedPriceAfterCheck(4000.0, 4100.0, thresholdPercent = 5)!!, 0.001)
+        assertEquals(null, DealAnalyzer.notifiedPriceAfterCheck(4000.0, 4200.0, thresholdPercent = 5))
+        assertEquals(4000.0, DealAnalyzer.notifiedPriceAfterCheck(4000.0, null, thresholdPercent = 5)!!, 0.001)
+        assertEquals(null, DealAnalyzer.notifiedPriceAfterCheck(null, 4000.0, thresholdPercent = 5))
+    }
+
+    @Test
+    fun `a cheaper deal after an alert is still news`() {
+        val t = tracker.copy(lastNotifiedPrice = 4000.0, lastBestPrice = 4000.0, lowestEverPrice = 4000.0)
+        val best = offer(3700.0, original = 4300.0)
+        val events = DealAnalyzer.analyze(t, best, listOf(best), thresholdPercent = 5)
+        assertTrue(events.any { it is DealEvent.OnSale } && events.any { it is DealEvent.PriceDrop })
+    }
+
+    @Test
+    fun `the alert shown is the most important kind the user switched on`() {
+        val best = offer(3700.0, original = 4300.0)
+        val events = listOf(DealEvent.PriceDrop(best, 4000.0, 7), DealEvent.OnSale(best, 13), DealEvent.BelowTarget(best, 3800.0))
+        assertTrue(DealAnalyzer.pick(events, notifySales = true, notifyPriceDrops = true) is DealEvent.BelowTarget)
+        assertTrue(DealAnalyzer.pick(events, notifySales = true, notifyPriceDrops = false) is DealEvent.OnSale)
+        assertTrue(DealAnalyzer.pick(events, notifySales = false, notifyPriceDrops = true) is DealEvent.BelowTarget)
+        assertEquals(null, DealAnalyzer.pick(events, notifySales = false, notifyPriceDrops = false))
+    }
+
+    @Test
+    fun `lookalike websites are not the brand or the shop`() {
+        val trusted = Shops.DEFAULT_NAMES
+        assertEquals("Rolex", com.watchwatcher.app.data.specs.Manufacturers.forUrl("https://www.rolex.com/watches/submariner")?.brand)
+        assertEquals("Omega", com.watchwatcher.app.data.specs.Manufacturers.forUrl("https://boutique.omegawatches.com/x")?.brand)
+        assertEquals(null, com.watchwatcher.app.data.specs.Manufacturers.forUrl("https://cheaprolex.com/submariner"))
+        assertEquals(null, com.watchwatcher.app.data.specs.Manufacturers.forUrl("https://discountomegawatches.com/x"))
+        assertFalse(ReputableSellers.evaluate(found("Rolex Submariner", 9000.0, seller = "Cheap Watches", url = "https://cheaprolex.com/sub"), trusted).reputable)
+        assertEquals(null, Shops.match(null, "https://nothennejewelers.com/rolex"))
+        assertEquals(Shops.HENNE, Shops.match(null, "https://www.hennejewelers.com/rolex"))
+    }
+
+    @Test
+    fun `google shopping is searched in the country of the tracker's currency`() {
+        assertEquals("us" to "USD", SerpApiShoppingSource.countryFor("USD"))
+        assertEquals("uk" to "GBP", SerpApiShoppingSource.countryFor("gbp"))
+        assertEquals("de" to "EUR", SerpApiShoppingSource.countryFor("EUR"))
+        assertEquals("us" to "USD", SerpApiShoppingSource.countryFor("XYZ"))
+    }
+
+    @Test
     fun `reputable seller detection`() {
         val trusted = Shops.DEFAULT_NAMES
         assertTrue(ReputableSellers.evaluate(found("x", 1.0, seller = "Jomashop.com"), trusted).reputable)

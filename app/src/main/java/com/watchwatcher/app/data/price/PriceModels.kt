@@ -52,6 +52,7 @@ data class PriceSourceContext(
     val officialUrl: String?,
 )
 
-data class ShopSite(val name: String, val domain: String, val userAdded: Boolean)
+/** A shop website to query. [currency] is null when unknown; the shop is then asked for it. */
+data class ShopSite(val name: String, val domain: String, val userAdded: Boolean, val currency: String? = null)
 
 data class SourceStatus(val id: String, val name: String, val configured: Boolean, val description: String)

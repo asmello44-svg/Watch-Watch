@@ -131,6 +131,13 @@ class SettingsRepository(private val context: Context) {
         it[Keys.knownShops] = Shops.DEFAULT_NAMES
     }
     suspend fun setShopSites(domains: Set<String>) = edit { it[Keys.shopSites] = domains }
+
+    /** Back to the built-in shop directory: every directory shop on, and shops the user added removed. */
+    suspend fun resetShops() = edit {
+        it[Keys.trustedSellers] = Shops.DEFAULT_NAMES
+        it[Keys.knownShops] = Shops.DEFAULT_NAMES
+        it[Keys.shopSites] = emptySet()
+    }
     suspend fun dismissShopsHint() = edit { it[Keys.shopsHintDismissed] = true }
     suspend fun setNewsKeywords(keywords: Set<String>) = edit { it[Keys.newsKeywords] = keywords }
     suspend fun setCustomFeeds(urls: Set<String>) = edit { it[Keys.customFeeds] = urls }

@@ -10,7 +10,12 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import java.security.MessageDigest
 
-data class NewsSyncResult(val newArticles: List<NewsArticleEntity>, val failedFeeds: List<String>)
+data class NewsSyncResult(
+    val newArticles: List<NewsArticleEntity>,
+    val failedFeeds: List<String>,
+    /** Nothing was stored before this sync: the initial import, which shouldn't flood the notification shade. */
+    val firstSync: Boolean = false,
+)
 
 class NewsRepository(
     private val http: Http,
@@ -18,6 +23,7 @@ class NewsRepository(
     private val settings: SettingsRepository,
 ) {
     val articles: Flow<List<NewsArticleEntity>> = dao.observeLatest()
+    val bookmarked: Flow<List<NewsArticleEntity>> = dao.observeBookmarked()
 
     fun feeds(s: AppSettings): List<Pair<NewsFeed, Boolean>> =
         (NewsFeeds.defaults + s.customFeeds.map(NewsFeeds::custom)).map { it to (it.id !in s.disabledFeedIds) }
@@ -40,13 +46,11 @@ class NewsRepository(
             }
         }.flatMap { it.await() }
 
-        val fresh = fetched
-            .distinctBy { it.id }
-            .distinctBy { it.title.lowercase().take(80) }
-            .filter { it.id !in known }
+        val now = System.currentTimeMillis()
+        val fresh = newArticles(fetched, known, now)
         if (fresh.isNotEmpty()) dao.insertAll(fresh)
-        dao.pruneOlderThan(System.currentTimeMillis() - RETENTION_MS)
-        NewsSyncResult(fresh, failed.toList())
+        dao.pruneOlderThan(now - RETENTION_MS)
+        NewsSyncResult(fresh, failed.toList(), firstSync = known.isEmpty())
     }
 
     suspend fun fetchFeed(feed: NewsFeed): List<NewsArticleEntity> {
@@ -75,22 +79,36 @@ class NewsRepository(
 
     companion object {
         private const val RETENTION_MS = 60L * 24 * 60 * 60 * 1000
+        private const val NOTIFY_WINDOW_MS = 3L * 24 * 60 * 60 * 1000
+
+        /**
+         * Fetched articles not stored yet. Stories older than the retention window are skipped: they would be
+         * pruned straight away and then come back as "new" on every sync.
+         */
+        fun newArticles(fetched: List<NewsArticleEntity>, known: Set<String>, now: Long): List<NewsArticleEntity> =
+            fetched
+                .filter { it.publishedAt >= now - RETENTION_MS }
+                .distinctBy { it.id }
+                .distinctBy { it.title.lowercase().take(80) }
+                .filter { it.id !in known }
 
         fun idFor(url: String): String =
             MessageDigest.getInstance("SHA-1").digest(url.toByteArray()).joinToString("") { "%02x".format(it) }.take(24)
 
         /**
-         * Picks the articles worth a push notification: launches/news that mention a brand or model the
-         * user owns or wants, plus anything matching their custom keywords.
+         * Picks the articles worth a push notification: recent launches/news that mention a brand or model
+         * the user owns or wants, plus anything matching their custom keywords. Stories more than a few days
+         * old (such as a newly added feed's back catalogue) aren't news any more.
          */
         fun selectForNotification(
             articles: List<NewsArticleEntity>,
             interests: Set<String>,
             keywords: Set<String>,
             onlyMyBrands: Boolean,
+            now: Long = System.currentTimeMillis(),
         ): List<NewsArticleEntity> {
             val terms = (interests + keywords).map { it.lowercase().trim() }.filter { it.length >= 3 }
-            return articles.filter { a ->
+            return articles.filter { a -> a.publishedAt >= now - NOTIFY_WINDOW_MS }.filter { a ->
                 val text = (a.title + " " + (a.summary ?: "")).lowercase()
                 val mentionsInterest = terms.any { text.contains(it) }
                 mentionsInterest || (!onlyMyBrands && a.category == com.watchwatcher.app.data.db.NewsCategory.LAUNCH)

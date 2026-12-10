@@ -140,6 +140,36 @@ interface PriceDao {
     @Delete
     suspend fun deleteTracker(tracker: PriceTrackerEntity)
 
+    @Query("DELETE FROM price_trackers WHERE collectionItemId = :itemId")
+    suspend fun deleteTrackersForItem(itemId: Long)
+
+    @Query("UPDATE price_trackers SET collectionItemId = NULL WHERE collectionItemId = :itemId")
+    suspend fun unlinkTrackersForItem(itemId: Long)
+
+    /** Remembers the price a notification was actually shown for. */
+    @Query("UPDATE price_trackers SET lastNotifiedPrice = :price WHERE id = :id")
+    suspend fun markNotified(id: Long, price: Double)
+
+    /**
+     * Stores the result of a price check against the tracker as it is now, not as it was when the check
+     * started, so edits made meanwhile (target, alerts, condition) are kept. Returns the tracker before and
+     * after, or null if it was deleted during the check.
+     */
+    @Transaction
+    suspend fun recordCheck(
+        trackerId: Long,
+        offers: List<PriceOfferEntity>,
+        point: PricePointEntity?,
+        update: (PriceTrackerEntity) -> PriceTrackerEntity,
+    ): Pair<PriceTrackerEntity, PriceTrackerEntity>? {
+        val current = getTracker(trackerId) ?: return null
+        replaceOffers(trackerId, offers)
+        point?.let { insertPricePoint(it) }
+        val updated = update(current)
+        upsertTracker(updated)
+        return current to updated
+    }
+
     @Query("SELECT * FROM price_offers WHERE trackerId = :trackerId ORDER BY reputable DESC, price ASC")
     fun observeOffers(trackerId: Long): Flow<List<PriceOfferEntity>>
 
@@ -172,6 +202,10 @@ interface PriceDao {
 interface NewsDao {
     @Query("SELECT * FROM news_articles ORDER BY publishedAt DESC LIMIT :limit")
     fun observeLatest(limit: Int = 300): Flow<List<NewsArticleEntity>>
+
+    /** Every saved story, however old: bookmarks are kept out of [observeLatest]'s window and pruning. */
+    @Query("SELECT * FROM news_articles WHERE isBookmarked = 1 ORDER BY publishedAt DESC")
+    fun observeBookmarked(): Flow<List<NewsArticleEntity>>
 
     @Query("SELECT id FROM news_articles")
     suspend fun allIds(): List<String>

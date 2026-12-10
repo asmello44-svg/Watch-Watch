@@ -63,9 +63,10 @@ object DealAnalyzer {
         thresholdPercent: Int,
     ): List<DealEvent> {
         if (best == null) return emptyList()
-        val events = mutableListOf<DealEvent>()
+        // Already alerted at (about) this price or lower: nothing here is news.
         val lastNotified = tracker.lastNotifiedPrice
-        val alreadyNotified = lastNotified != null && best.price >= lastNotified * 0.995
+        if (lastNotified != null && best.price >= lastNotified * 0.995) return emptyList()
+        val events = mutableListOf<DealEvent>()
 
         tracker.targetPrice?.let { target ->
             if (best.price <= target) events += DealEvent.BelowTarget(best, target)
@@ -83,8 +84,29 @@ object DealAnalyzer {
                 .minByOrNull { it.first.price }
                 ?.let { (o, pct) -> events += DealEvent.OnSale(o, pct) }
         }
-        // Already alerted at (about) this price: only a cheaper sale is still news.
-        return if (lastNotified != null && alreadyNotified) events.filter { it is DealEvent.OnSale && it.offer.price < lastNotified * 0.995 } else events
+        return events
+    }
+
+    /**
+     * The price to remember as already alerted once a check finds [bestPrice]. When the price has climbed back up
+     * by at least the sale threshold, the old alert is forgotten, so the next sale or drop is news again.
+     */
+    fun notifiedPriceAfterCheck(lastNotified: Double?, bestPrice: Double?, thresholdPercent: Int): Double? {
+        if (lastNotified == null || bestPrice == null) return lastNotified
+        return if (bestPrice >= lastNotified * (1 + thresholdPercent.coerceAtLeast(1) / 100.0)) null else lastNotified
+    }
+
+    /** The one event worth a notification, by importance, among the kinds the user has switched on. */
+    fun pick(events: List<DealEvent>, notifySales: Boolean, notifyPriceDrops: Boolean): DealEvent? =
+        events
+            .filter { if (it is DealEvent.OnSale) notifySales else notifyPriceDrops }
+            .minByOrNull { priority(it) }
+
+    private fun priority(e: DealEvent) = when (e) {
+        is DealEvent.BelowTarget -> 0
+        is DealEvent.OnSale -> 1
+        is DealEvent.PriceDrop -> 2
+        is DealEvent.NewLow -> 3
     }
 
     fun headline(event: DealEvent, name: String, currency: String): Pair<String, String> {

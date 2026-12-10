@@ -109,7 +109,8 @@ class Notifier(private val context: Context) {
         return permitted && manager.areNotificationsEnabled()
     }
 
-    fun priceEvent(tracker: PriceTrackerEntity, event: DealEvent) {
+    /** Returns true only if the alert was posted (notifications allowed and its channel switched on). */
+    fun priceEvent(tracker: PriceTrackerEntity, event: DealEvent): Boolean {
         val (title, text) = DealAnalyzer.headline(event, tracker.displayName, event.offer.currency)
         val channel = if (event is DealEvent.OnSale) CHANNEL_SALE else CHANNEL_PRICE
         val builder = base(channel, title, text, DeepLink.Tracker(tracker.id))
@@ -118,8 +119,12 @@ class Notifier(private val context: Context) {
             .setGroup(GROUP_KEY_PRICES)
             .addAction(0, "View deal", pendingIntent(DeepLink.Url(event.offer.url), event.offer.url.hashCode()))
             .addAction(0, "Open tracker", pendingIntent(DeepLink.Tracker(tracker.id), tracker.id.toInt()))
-        post(NOTIF_PRICE_BASE + tracker.id.toInt(), builder)
+        if (!channelEnabled(channel)) return false
+        return post(NOTIF_PRICE_BASE + tracker.id.toInt(), builder)
     }
+
+    private fun channelEnabled(id: String): Boolean =
+        manager.getNotificationChannelCompat(id)?.importance != NotificationManagerCompat.IMPORTANCE_NONE
 
     fun newsDigest(articles: List<NewsArticleEntity>) {
         if (articles.isEmpty()) return
@@ -182,9 +187,9 @@ class Notifier(private val context: Context) {
     }
 
     @android.annotation.SuppressLint("MissingPermission")
-    private fun post(id: Int, builder: NotificationCompat.Builder) {
-        if (!canPost()) return
-        runCatching { manager.notify(id, builder.build()) }
+    private fun post(id: Int, builder: NotificationCompat.Builder): Boolean {
+        if (!canPost()) return false
+        return runCatching { manager.notify(id, builder.build()) }.isSuccess
     }
 
     companion object {

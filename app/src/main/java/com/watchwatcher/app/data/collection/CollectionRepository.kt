@@ -4,6 +4,7 @@ import com.watchwatcher.app.data.db.CatalogWatchEntity
 import com.watchwatcher.app.data.db.CollectionDao
 import com.watchwatcher.app.data.db.CollectionItemEntity
 import com.watchwatcher.app.data.db.OwnershipStatus
+import com.watchwatcher.app.data.db.PriceDao
 import com.watchwatcher.app.data.db.WearEntity
 import java.time.LocalDate
 import java.time.ZoneId
@@ -33,7 +34,7 @@ data class CollectionStats(
 
 data class CollectionSnapshot(val items: List<CollectionItemEntity>, val stats: CollectionStats)
 
-class CollectionRepository(private val dao: CollectionDao) {
+class CollectionRepository(private val dao: CollectionDao, private val priceDao: PriceDao) {
 
     val items: Flow<List<CollectionItemEntity>> = dao.observeAll()
 
@@ -49,7 +50,14 @@ class CollectionRepository(private val dao: CollectionDao) {
     suspend fun save(item: CollectionItemEntity): Long =
         if (item.id == 0L) dao.insert(item) else dao.upsert(item).let { item.id }
 
-    suspend fun delete(item: CollectionItemEntity) = dao.delete(item)
+    /**
+     * Removes a watch. A Wanted watch's price tracking stops with it, so no more sale alerts arrive for a
+     * watch the user no longer wants; a tracker linked to an owned or sold watch is kept but unlinked.
+     */
+    suspend fun delete(item: CollectionItemEntity) {
+        if (item.status == OwnershipStatus.WISHLIST) priceDao.deleteTrackersForItem(item.id) else priceDao.unlinkTrackersForItem(item.id)
+        dao.delete(item)
+    }
 
     /** Moves a watch from the Wanted list into the collection, keeping what is known about the purchase. */
     suspend fun markBought(itemId: Long, price: Double?, shop: String?): Long {

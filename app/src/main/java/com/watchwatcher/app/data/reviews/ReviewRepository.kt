@@ -76,7 +76,7 @@ class ReviewRepository(private val http: Http) {
 
     private fun publicationFor(url: String?): String? {
         val host = url?.let { Urls.host(it) } ?: return null
-        return PUBLICATIONS.firstOrNull { host.endsWith(it.domain.removePrefix("www.")) }?.name
+        return PUBLICATIONS.firstOrNull { Urls.isOnSite(host, it.domain) }?.name
     }
 
     @Serializable private data class Rendered(val rendered: String? = null)

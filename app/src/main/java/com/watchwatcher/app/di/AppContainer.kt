@@ -35,8 +35,10 @@ class AppContainer(context: Context) {
     val settings = SettingsRepository(context)
 
     val catalog by lazy { CatalogRepository(context, database.catalogDao(), http, settings) }
-    val collection by lazy { CollectionRepository(database.collectionDao()) }
-    val prices by lazy { PriceRepository(http, database.priceDao(), database.collectionDao(), database.catalogDao(), settings) }
+    val collection by lazy { CollectionRepository(database.collectionDao(), database.priceDao()) }
+    val prices by lazy {
+        PriceRepository(http, database.priceDao(), database.collectionDao(), database.catalogDao(), settings, alerts = notifier::priceEvent)
+    }
     val news by lazy { NewsRepository(http, database.newsDao(), settings) }
     val reviews by lazy { ReviewRepository(http) }
     val videos by lazy { VideoRepository(http) }

@@ -28,7 +28,9 @@ class SerpApiShoppingSource(private val http: Http) : PriceSource {
             append(query.text)
             if (query.condition == ConditionFilter.PRE_OWNED) append(" pre-owned")
         }
-        val url = "https://serpapi.com/search.json?engine=google_shopping&gl=us&hl=en&num=60" +
+        // Google Shopping prices in the country's currency, so search the country that uses the tracker's currency.
+        val (country, currency) = countryFor(query.currency)
+        val url = "https://serpapi.com/search.json?engine=google_shopping&gl=$country&hl=en&num=60" +
             "&q=${Urls.encode(q)}&api_key=${Urls.encode(ctx.serpApiKey)}"
         val response = Http.json.decodeFromString(SerpResponse.serializer(), http.get(url, asBrowser = false))
         response.error?.let { throw IllegalStateException(it) }
@@ -45,12 +47,23 @@ class SerpApiShoppingSource(private val http: Http) : PriceSource {
                 title = r.title ?: return@mapNotNull null,
                 price = price,
                 originalPrice = r.extracted_old_price ?: StructuredDataExtractor.parsePrice(r.old_price),
-                currency = query.currency,
+                currency = currency,
                 condition = condition ?: "New",
                 url = link,
                 imageUrl = r.thumbnail,
             )
         }
+    }
+
+    companion object {
+        private val COUNTRIES = mapOf(
+            "USD" to "us", "EUR" to "de", "GBP" to "uk", "CHF" to "ch", "JPY" to "jp",
+            "AUD" to "au", "CAD" to "ca", "HKD" to "hk", "SGD" to "sg",
+        )
+
+        /** Google Shopping country for a currency, and the currency its prices are in. Unknown currencies search the US. */
+        fun countryFor(currency: String): Pair<String, String> =
+            COUNTRIES[currency.uppercase()]?.let { it to currency.uppercase() } ?: ("us" to "USD")
     }
 
     @Serializable private data class SerpResponse(val shopping_results: List<SerpResult>? = null, val error: String? = null)
@@ -77,6 +90,9 @@ class ShopSiteSource(private val http: Http) : PriceSource {
     override val id = "shops"
     override val displayName = "Shop websites"
 
+    /** Store currency by host, read once from Shopify's cart endpoint. */
+    private val currencies = java.util.concurrent.ConcurrentHashMap<String, String>()
+
     override fun isConfigured(ctx: PriceSourceContext) = ctx.shopSites.isNotEmpty()
 
     override suspend fun search(query: PriceQuery, ctx: PriceSourceContext): List<FoundOffer> = coroutineScope {
@@ -91,6 +107,9 @@ class ShopSiteSource(private val http: Http) : PriceSource {
         val url = "https://$host/search/suggest.json?q=${Urls.encode(query.text)}&resources%5Btype%5D=product&resources%5Blimit%5D=10"
         val root = Http.json.parseToJsonElement(http.get(url)) as? JsonObject ?: return emptyList()
         val products = (((root["resources"] as? JsonObject)?.get("results") as? JsonObject)?.get("products") as? JsonArray).orEmpty()
+        if (products.isEmpty()) return emptyList()
+        // A shop the user added could price in any currency; if the shop won't say, assume the one the user shops in.
+        val currency = site.currency ?: storeCurrency(host) ?: query.currency
         return products.mapNotNull { el ->
             val p = el as? JsonObject ?: return@mapNotNull null
             if (p.string("available") == "false") return@mapNotNull null
@@ -106,7 +125,7 @@ class ShopSiteSource(private val http: Http) : PriceSource {
                 title = p.string("title") ?: return@mapNotNull null,
                 price = price,
                 originalPrice = compareAt,
-                currency = query.currency,
+                currency = currency,
                 condition = null,
                 url = if (path.startsWith("http")) path else "https://$host${path.substringBefore('?')}",
                 imageUrl = image?.let { if (it.startsWith("//")) "https:$it" else it },
@@ -114,6 +133,14 @@ class ShopSiteSource(private val http: Http) : PriceSource {
                 trustNote = if (site.userAdded) "Your shop" else null,
             )
         }
+    }
+
+    private suspend fun storeCurrency(host: String): String? {
+        currencies[host]?.let { return it }
+        val cart = runCatching { Http.json.parseToJsonElement(http.get("https://$host/cart.js")) as? JsonObject }.getOrNull()
+        val code = cart?.string("currency")?.uppercase()?.takeIf { it.length == 3 && it.all(Char::isLetter) } ?: return null
+        currencies[host] = code
+        return code
     }
 
     private fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull

@@ -106,10 +106,10 @@ class NewsViewModel(private val c: AppContainer) : ViewModel() {
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 2)
     val messages: SharedFlow<String> = _messages
 
-    val state: StateFlow<NewsUiState> = combine(c.news.articles, filter, refreshing, c.settings.settings) { all, f, r, settings ->
+    val state: StateFlow<NewsUiState> = combine(c.news.articles, c.news.bookmarked, filter, refreshing, c.settings.settings) { all, saved, f, r, settings ->
         val filtered = when (f) {
             NewsFilter.ALL -> all
-            NewsFilter.SAVED -> all.filter { it.isBookmarked }
+            NewsFilter.SAVED -> saved
             else -> all.filter { it.category == f.category }
         }
         NewsUiState(

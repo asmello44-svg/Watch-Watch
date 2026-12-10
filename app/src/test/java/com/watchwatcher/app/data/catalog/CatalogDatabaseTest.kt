@@ -1,0 +1,126 @@
+package com.watchwatcher.app.data.catalog
+
+import android.content.Context
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.watchwatcher.app.data.db.CatalogWatchEntity
+import com.watchwatcher.app.data.db.NewsArticleEntity
+import com.watchwatcher.app.data.db.WatchDatabase
+import com.watchwatcher.app.data.net.Http
+import com.watchwatcher.app.data.price.Shops
+import com.watchwatcher.app.data.settings.SettingsRepository
+import java.net.Proxy
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/** Catalog, search, saved news and shop settings against a real (in-memory) database. */
+@RunWith(AndroidJUnit4::class)
+@Config(sdk = [37])
+class CatalogDatabaseTest {
+
+    private lateinit var context: Context
+    private lateinit var db: WatchDatabase
+    private lateinit var settings: SettingsRepository
+    private lateinit var catalog: CatalogRepository
+
+    private val submariner = CatalogWatchDto(
+        brand = "Rolex", model = "Submariner Date", reference = "126610LN",
+        caseDiameterMm = 41.0, movement = "Calibre 3235", powerReserveHours = 70,
+        description = "The reference among divers' watches.",
+    )
+
+    @Before
+    fun setUp() {
+        context = ApplicationProvider.getApplicationContext()
+        db = Room.inMemoryDatabaseBuilder(context, WatchDatabase::class.java).allowMainThreadQueries().build()
+        settings = SettingsRepository(context)
+        catalog = CatalogRepository(context, db.catalogDao(), Http(OkHttpClient.Builder().proxy(Proxy.NO_PROXY).build()), settings)
+    }
+
+    @After
+    fun tearDown() = db.close()
+
+    @Test
+    fun `adding a watch by hand keeps the catalog entry it matches`() = runBlocking {
+        catalog.upsert(submariner.toEntity(CatalogWatchEntity.SOURCE_BUNDLED))
+
+        val id = catalog.addCustom(CatalogWatchDto(brand = "Rolex", model = "Submariner Date", reference = "126610LN", imageUrl = "https://example.com/sub.jpg"))
+
+        val entry = catalog.get(id)!!
+        assertEquals(41.0, entry.caseDiameterMm!!, 0.001)
+        assertEquals("Calibre 3235", entry.movement)
+        assertEquals("The reference among divers' watches.", entry.description)
+        assertEquals("still updated by the catalog", CatalogWatchEntity.SOURCE_BUNDLED, entry.source)
+        assertEquals("a missing picture is filled in", "https://example.com/sub.jpg", entry.imageUrl)
+        assertTrue(id !in db.catalogDao().locallyEnrichedIds())
+    }
+
+    @Test
+    fun `a reference typed with other punctuation is found`() = runBlocking {
+        catalog.upsert(submariner.toEntity(CatalogWatchEntity.SOURCE_BUNDLED))
+        val id = CatalogIds.idFor("Rolex", "Submariner Date", "126610LN")
+
+        listOf("126610-LN", "126610.LN", "Rolex 126610-ln", "126610LN", "126610ln").forEach { q ->
+            assertTrue("no result for '$q'", catalog.search(q).any { it.id == id })
+        }
+    }
+
+    @Test
+    fun `a remote catalog identical to the bundled one changes nothing`() = runBlocking {
+        val file = CatalogFile(version = 1, watches = listOf(submariner))
+        catalog.upsert(submariner.toEntity(CatalogWatchEntity.SOURCE_BUNDLED))
+        val before = catalog.get(CatalogIds.idFor("Rolex", "Submariner Date", "126610LN"))!!
+
+        val original = settings.current()
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setBody(Http.json.encodeToString(CatalogFile.serializer(), file)))
+            server.start()
+            try {
+                settings.setCatalogUrl(server.url("/watches.json").toString())
+                val result = catalog.syncRemote()
+                assertEquals(0, result.added)
+                assertEquals(0, result.updated)
+            } finally {
+                settings.setCatalogUrl(original.catalogUrl)
+                settings.setCatalogSynced(original.lastCatalogSync, original.catalogVersion)
+            }
+        }
+        assertEquals("entry left untouched", before, catalog.get(before.id))
+    }
+
+    @Test
+    fun `saved stories stay in Saved however many newer stories arrive`() = runBlocking {
+        val dao = db.newsDao()
+        val now = System.currentTimeMillis()
+        val old = NewsArticleEntity(id = "old", title = "A story worth keeping", url = "https://example.com/old", sourceName = "Hodinkee", feedId = "hodinkee", publishedAt = now - 50L * 86_400_000)
+        dao.insertAll(listOf(old))
+        dao.setBookmarked("old", true)
+        dao.insertAll((1..320).map { i -> old.copy(id = "n$i", title = "Story $i", url = "https://example.com/$i", publishedAt = now - i * 60_000L) })
+
+        assertTrue(dao.observeLatest().first().none { it.id == "old" })
+        assertEquals(listOf("old"), dao.observeBookmarked().first().map { it.id })
+    }
+
+    @Test
+    fun `resetting the shop list also forgets shops the user added`() = runBlocking {
+        settings.setTrustedSellers(Shops.DEFAULT_NAMES - "Jomashop" + "localjeweler.com")
+        settings.setShopSites(setOf("localjeweler.com"))
+
+        settings.resetShops()
+
+        val s = settings.current()
+        assertEquals(Shops.DEFAULT_NAMES, s.trustedSellers)
+        assertTrue(s.shopSites.isEmpty())
+    }
+}

@@ -59,7 +59,7 @@ object Manufacturers {
 
     fun forUrl(url: String): Manufacturer? {
         val host = com.watchwatcher.app.data.net.Urls.host(url) ?: return null
-        return all.firstOrNull { host.endsWith(it.domain.removePrefix("www.")) }
+        return all.firstOrNull { com.watchwatcher.app.data.net.Urls.isOnSite(host, it.domain) }
     }
 
     /** The brand named anywhere in free text, e.g. "omega speedmaster" → Omega. */

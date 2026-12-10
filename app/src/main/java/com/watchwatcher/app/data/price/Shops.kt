@@ -28,6 +28,8 @@ data class Shop(
     val shopify: Boolean = false,
     val featured: Boolean = false,
     val aliases: List<String> = emptyList(),
+    /** Currency the shop's website prices in; offers are only compared with prices in the same currency. */
+    val currency: String = "USD",
 ) {
     val homepage: String get() = "https://www.${domains.first()}/"
 
@@ -136,7 +138,7 @@ object Shops {
     /** The directory shop behind a seller name and/or URL, if any. */
     fun match(seller: String?, url: String?): Shop? {
         val host = url?.let(Urls::host)?.lowercase()
-        if (host != null) all.firstOrNull { shop -> shop.domains.any { host == it || host.endsWith(".$it") } }?.let { return it }
+        if (host != null) all.firstOrNull { shop -> shop.domains.any { Urls.isOnSite(host, it) } }?.let { return it }
         val s = seller?.let(SearchNormalizer::compact)?.takeIf { it.isNotEmpty() } ?: return null
         return all.firstOrNull { shop ->
             (listOf(shop.name) + shop.aliases + shop.domains).any { alias ->
@@ -184,7 +186,7 @@ object ReputableSellers {
         val host = Urls.host(offer.url)?.lowercase()
         trusted.firstOrNull { t ->
             val key = SearchNormalizer.compact(t)
-            key.length >= 4 && (sellerKey == key || sellerKey.startsWith(key) || (host != null && (host == t.lowercase().removePrefix("www.") || host.endsWith("." + t.lowercase().removePrefix("www.")))))
+            key.length >= 4 && (sellerKey == key || sellerKey.startsWith(key) || Urls.isOnSite(host, t))
         }?.let { return Verdict(true, "Your shop: $it") }
 
         if (offer.trustedBySource) return Verdict(true, offer.trustNote)

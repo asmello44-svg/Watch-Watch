@@ -82,7 +82,7 @@ class PricesViewModel(private val c: AppContainer) : ViewModel() {
         if (refreshing.value) return@launch
         refreshing.value = true
         val trackers = state.value.trackers.map { it.tracker }.filter { it.enabled }
-        val outcomes = trackers.map { t -> async { runCatching { c.prices.refresh(t) }.getOrNull() } }.awaitAll()
+        val outcomes = trackers.map { t -> async { runCatching { c.prices.refresh(t.id) }.getOrNull() } }.awaitAll()
         refreshing.value = false
         val deals = outcomes.filterNotNull().count { it.events.isNotEmpty() }
         _messages.emit(if (deals > 0) "$deals watches have new deals" else "Prices checked")

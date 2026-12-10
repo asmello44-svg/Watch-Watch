@@ -137,7 +137,7 @@ class NewsTest {
     @Test
     fun `notifications prefer the user's brands`() {
         fun article(title: String, category: NewsCategory) =
-            NewsArticleEntity(id = title, title = title, url = "https://x/$title", sourceName = "S", feedId = "f", publishedAt = 0, category = category)
+            NewsArticleEntity(id = title, title = title, url = "https://x/$title", sourceName = "S", feedId = "f", publishedAt = System.currentTimeMillis(), category = category)
         val articles = listOf(
             article("Omega launches a new Seamaster", NewsCategory.LAUNCH),
             article("Zenith unveils Defy Extreme", NewsCategory.LAUNCH),
@@ -148,5 +148,28 @@ class NewsTest {
         assertEquals(4, all.size)
         val mine = NewsRepository.selectForNotification(articles, interests = setOf("Omega"), keywords = emptySet(), onlyMyBrands = true)
         assertEquals(listOf("Omega launches a new Seamaster", "Omega CEO interview"), mine.map { it.title })
+    }
+
+    private fun story(id: String, daysOld: Int, now: Long, title: String = "Rolex launches a new Submariner $id") = NewsArticleEntity(
+        id = id, title = title, url = "https://example.com/$id", sourceName = "Hodinkee", feedId = "hodinkee",
+        publishedAt = now - daysOld * 86_400_000L, category = NewsCategory.LAUNCH,
+    )
+
+    @Test
+    fun `stories older than the retention window are not added again`() {
+        val now = 1_800_000_000_000L
+        val fetched = listOf(story("a", 1, now), story("b", 59, now), story("c", 120, now), story("d", 2, now))
+        val fresh = NewsRepository.newArticles(fetched, known = setOf("d"), now = now)
+        assertEquals(listOf("a", "b"), fresh.map { it.id })
+    }
+
+    @Test
+    fun `only recent stories are notified`() {
+        val now = 1_800_000_000_000L
+        val picks = NewsRepository.selectForNotification(
+            listOf(story("today", 0, now), story("lastmonth", 30, now)),
+            interests = setOf("Rolex"), keywords = emptySet(), onlyMyBrands = true, now = now,
+        )
+        assertEquals(listOf("today"), picks.map { it.id })
     }
 }

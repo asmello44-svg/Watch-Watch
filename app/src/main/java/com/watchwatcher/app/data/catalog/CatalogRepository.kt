@@ -84,15 +84,16 @@ class CatalogRepository(
             when {
                 existing == null -> { added++; entity }
                 entity.id in protectedIds -> null // keep manufacturer/user enriched data
-                existing.copy(updatedAt = 0, searchText = "") != entity.copy(updatedAt = 0, searchText = "") -> {
-                    updated++
-                    entity.copy(
+                else -> {
+                    val merged = entity.copy(
                         imageUrl = entity.imageUrl ?: existing.imageUrl,
                         manufacturerUrl = entity.manufacturerUrl ?: existing.manufacturerUrl,
                         extraSpecs = existing.extraSpecs + entity.extraSpecs,
+                        specsFetchedAt = existing.specsFetchedAt,
                     )
+                    // Where the entry came from (bundled or remote) is bookkeeping, not a change to the watch.
+                    if (merged.sameWatchAs(existing)) null else merged.also { updated++ }
                 }
-                else -> null
             }
         }
         if (toWrite.isNotEmpty()) dao.upsertAll(toWrite)
@@ -116,11 +117,18 @@ class CatalogRepository(
                 if (filters == CatalogFilters()) return@withContext emptyList()
                 dao.all()
             } else {
-                dao.searchByToken(tokens.maxBy { it.length })
+                // "126610-LN" and "126610LN" are the same reference: look up the compact form too.
+                val longest = tokens.maxBy { it.length }
+                val compactLongest = SearchNormalizer.compact(longest)
+                val byToken = dao.searchByToken(longest)
+                if (compactLongest.length >= 4 && compactLongest != longest) (byToken + dao.searchByToken(compactLongest)).distinctBy { it.id } else byToken
             }
             val compactQuery = SearchNormalizer.compact(query)
             candidates
-                .filter { w -> tokens.all { t -> w.searchText.contains(t) } || (compactQuery.length >= 4 && SearchNormalizer.compact(w.reference).contains(compactQuery)) }
+                .filter { w ->
+                    tokens.all { t -> w.searchText.contains(t) || SearchNormalizer.compact(t).let { c -> c.isNotEmpty() && w.searchText.contains(c) } } ||
+                        (compactQuery.length >= 4 && SearchNormalizer.compact(w.reference).contains(compactQuery))
+                }
                 .filter(filters::matches)
                 .sortedWith(
                     compareByDescending<CatalogWatchEntity> { score(it, tokens, compactQuery) }
@@ -163,9 +171,17 @@ class CatalogRepository(
 
     suspend fun upsert(entity: CatalogWatchEntity) = dao.upsert(entity.withSearchText())
 
-    /** Adds a user-created watch to the local database and returns its id. */
+    /**
+     * Adds a user-created watch to the local database and returns its id. When the database already has
+     * this watch, its entry is kept (only a missing image is filled in), so its specs and updates survive.
+     */
     suspend fun addCustom(dto: CatalogWatchDto): String {
         val entity = dto.toEntity(CatalogWatchEntity.SOURCE_USER)
+        val existing = dao.get(entity.id)
+        if (existing != null) {
+            if (existing.imageUrl == null && entity.imageUrl != null) dao.upsert(existing.copy(imageUrl = entity.imageUrl))
+            return existing.id
+        }
         dao.upsert(entity)
         return entity.id
     }
@@ -208,3 +224,7 @@ class CatalogRepository(
         const val BUNDLED_ASSET = "catalog/watches.json"
     }
 }
+
+/** Same watch data, ignoring bookkeeping (where the entry came from, when it was written, the search index). */
+internal fun CatalogWatchEntity.sameWatchAs(other: CatalogWatchEntity): Boolean =
+    copy(source = "", updatedAt = 0, searchText = "") == other.copy(source = "", updatedAt = 0, searchText = "")
