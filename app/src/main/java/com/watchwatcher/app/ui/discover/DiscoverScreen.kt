@@ -1,0 +1,442 @@
+package com.watchwatcher.app.ui.discover
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.outlined.AddLink
+import androidx.compose.material.icons.outlined.ArrowDropDown
+import androidx.compose.material.icons.outlined.Category
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.CloudSync
+import androidx.compose.material.icons.outlined.EditNote
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.SearchOff
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Tag
+import androidx.compose.material.icons.outlined.TravelExplore
+import androidx.compose.material.icons.outlined.Verified
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearWavyProgressIndicator
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SearchBar
+import androidx.compose.material3.SearchBarDefaults
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SuggestionChip
+import androidx.compose.material3.SuggestionChipDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
+import androidx.compose.material3.carousel.rememberCarouselState
+import androidx.compose.material3.rememberSearchBarState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.watchwatcher.app.data.catalog.SearchOptions
+import com.watchwatcher.app.data.catalog.SearchSuggestion
+import com.watchwatcher.app.data.catalog.SizeRange
+import com.watchwatcher.app.data.catalog.SuggestionKind
+import com.watchwatcher.app.data.db.CatalogWatchEntity
+import com.watchwatcher.app.ui.common.BrandMark
+import com.watchwatcher.app.ui.common.ContentCard
+import com.watchwatcher.app.ui.common.EmptyState
+import com.watchwatcher.app.ui.common.Fmt
+import com.watchwatcher.app.ui.common.SectionHeader
+import com.watchwatcher.app.ui.common.WatchArt
+import com.watchwatcher.app.ui.common.appContainer
+import com.watchwatcher.app.ui.common.openUrl
+import com.watchwatcher.app.ui.detail.Section
+
+@Composable
+fun DiscoverScreen(
+    initialQuery: String,
+    pickForTracking: Boolean,
+    pickForWanted: Boolean,
+    onPicked: () -> Unit,
+    focusSearch: Boolean,
+    onOpenWatch: (String) -> Unit,
+    onOpenTracker: (Long) -> Unit,
+    onAddCustom: (String) -> Unit,
+    onImport: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    val container = appContainer()
+    val vm: DiscoverViewModel = viewModel { DiscoverViewModel(container, initialQuery) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    val context = LocalContext.current
+    val textState = rememberTextFieldState(initialQuery)
+    val searchBarState = rememberSearchBarState()
+    val focus = remember { FocusRequester() }
+
+    LaunchedEffect(Unit) { snapshotFlow { textState.text.toString() }.collect { vm.setQuery(it) } }
+    LaunchedEffect(focusSearch) { if (focusSearch) runCatching { focus.requestFocus() } }
+    LaunchedEffect(Unit) {
+        vm.events.collect { e ->
+            when (e) {
+                is DiscoverEvent.Message -> snackbar.showSnackbar(e.text)
+                is DiscoverEvent.OpenTracker -> onOpenTracker(e.id)
+                is DiscoverEvent.AddedToWanted -> if (pickForWanted) onPicked() else snackbar.showSnackbar("Added ${e.name} to Wanted")
+            }
+        }
+    }
+
+    Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 168.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = padding.calculateBottomPadding() + 32.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            item(span = { GridItemSpan(maxLineSpan) }, key = "search") {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                            Text(
+                                when {
+                                    pickForTracking -> "Pick a watch to track"
+                                    pickForWanted -> "Add to Wanted"
+                                    else -> "Search"
+                                },
+                                style = MaterialTheme.typography.displaySmallEmphasized,
+                            )
+                            Text(
+                                "Find any model by brand, collection, reference or nickname",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        IconButton(onClick = onOpenSettings) { Icon(Icons.Outlined.Settings, "Settings") }
+                    }
+                    SearchBar(
+                        state = searchBarState,
+                        modifier = Modifier.fillMaxWidth(),
+                        inputField = {
+                            SearchBarDefaults.InputField(
+                                textFieldState = textState,
+                                searchBarState = searchBarState,
+                                onSearch = { vm.setQuery(it) },
+                                modifier = Modifier.focusRequester(focus),
+                                placeholder = { Text("e.g. Submariner, 126610LN or Pepsi") },
+                                leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                                trailingIcon = {
+                                    if (textState.text.isNotEmpty()) {
+                                        IconButton(onClick = { textState.setTextAndPlaceCursorAtEnd("") }) { Icon(Icons.Outlined.Close, "Clear search") }
+                                    } else {
+                                        IconButton(onClick = onImport) { Icon(Icons.Outlined.AddLink, "Import from a link") }
+                                    }
+                                },
+                            )
+                        },
+                    )
+                    if (state.search.suggestions.isNotEmpty()) {
+                        SuggestionRow(state.search.suggestions) { suggestion ->
+                            when (suggestion.kind) {
+                                SuggestionKind.BRAND -> { vm.setBrand(suggestion.brand); textState.setTextAndPlaceCursorAtEnd("") }
+                                SuggestionKind.COLLECTION -> { vm.setBrand(suggestion.brand); textState.setTextAndPlaceCursorAtEnd(suggestion.query) }
+                                SuggestionKind.NICKNAME -> textState.setTextAndPlaceCursorAtEnd(suggestion.query)
+                            }
+                        }
+                    }
+                    FilterRow(state, vm)
+                    if (state.search.searching) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
+                }
+            }
+
+            if (state.browsing) {
+                browseContent(state, vm, onOpenWatch, onImport)
+            } else {
+                if (state.search.results.isEmpty() && !state.search.searching) {
+                    item(span = { GridItemSpan(maxLineSpan) }, key = "none") {
+                        EmptyState(
+                            Icons.Outlined.SearchOff,
+                            "No matches in your watch database",
+                            state.manufacturer?.let { "Search ${it.brand}'s own website below, then share the product page to Watch-Watcher to add it with official specs." }
+                                ?: "Try a reference number or fewer filters, update the database, or add it from the manufacturer's page.",
+                        )
+                    }
+                } else {
+                    item(span = { GridItemSpan(maxLineSpan) }, key = "count") {
+                        Text(if (state.search.results.size == 1) "1 watch" else "${state.search.results.size} watches", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+                items(state.search.results, key = { it.id }) { watch ->
+                    CatalogCard(
+                        watch,
+                        actionLabel = when {
+                            pickForTracking -> "Track"
+                            pickForWanted -> "Add to Wanted"
+                            else -> null
+                        },
+                    ) {
+                        when {
+                            pickForTracking -> vm.track(watch)
+                            pickForWanted -> vm.addToWanted(watch)
+                            else -> onOpenWatch(watch.id)
+                        }
+                    }
+                }
+                if (state.search.query.isNotBlank() || state.manufacturer != null) {
+                    item(span = { GridItemSpan(maxLineSpan) }, key = "web") {
+                        WebSection(state, onAddCustom = { onAddCustom(state.search.query) }, onImport = onImport, onOpenUrl = { context.openUrl(it) })
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SuggestionRow(suggestions: List<SearchSuggestion>, onPick: (SearchSuggestion) -> Unit) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items(suggestions, key = { it.kind.name + it.label }) { s ->
+            SuggestionChip(
+                onClick = { onPick(s) },
+                label = { Text(s.label, maxLines = 1) },
+                icon = {
+                    Icon(
+                        when (s.kind) {
+                            SuggestionKind.BRAND -> Icons.Outlined.Verified
+                            SuggestionKind.COLLECTION -> Icons.Outlined.Category
+                            SuggestionKind.NICKNAME -> Icons.Outlined.Tag
+                        },
+                        null,
+                        Modifier.size(SuggestionChipDefaults.IconSize),
+                    )
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun FilterRow(state: DiscoverUiState, vm: DiscoverViewModel) {
+    val s = state.search
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        s.brand?.let { b ->
+            item(key = "brand") {
+                FilterChip(
+                    selected = true,
+                    onClick = { vm.setBrand(null) },
+                    label = { Text(b) },
+                    trailingIcon = { Icon(Icons.Outlined.Close, "Clear brand", Modifier.size(FilterChipDefaults.IconSize)) },
+                )
+            }
+        }
+        item(key = "size") { MenuFilterChip("Size", s.size?.label, SizeRange.entries, { it.label }) { vm.setSize(it) } }
+        item(key = "movement") { MenuFilterChip("Movement", s.movementType, SearchOptions.MOVEMENTS, { it }) { vm.setMovement(it) } }
+        item(key = "material") { MenuFilterChip("Material", s.material, SearchOptions.MATERIALS, { it }) { vm.setMaterial(it) } }
+        item(key = "feature") { MenuFilterChip("Features", s.feature, SearchOptions.FEATURES, { if (it == "Diver") "Diver (200 m+)" else it }) { vm.setFeature(it) } }
+        if (s.filtering) item(key = "clear") { TextButton(onClick = vm::clearFilters) { Text("Clear filters") } }
+    }
+}
+
+/** A filter chip that opens a menu of options; picking the selected option again clears it. */
+@Composable
+private fun <T> MenuFilterChip(title: String, selectedLabel: String?, options: List<T>, label: (T) -> String, onSelect: (T?) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        FilterChip(
+            selected = selectedLabel != null,
+            onClick = { open = true },
+            label = { Text(selectedLabel ?: title) },
+            trailingIcon = { Icon(Icons.Outlined.ArrowDropDown, null, Modifier.size(FilterChipDefaults.IconSize)) },
+        )
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            if (selectedLabel != null) {
+                DropdownMenuItem(text = { Text("Any ${title.lowercase()}") }, onClick = { open = false; onSelect(null) })
+            }
+            options.forEach { option ->
+                val text = label(option)
+                DropdownMenuItem(
+                    text = { Text(text) },
+                    onClick = { open = false; onSelect(if (text == selectedLabel) null else option) },
+                    trailingIcon = { if (text == selectedLabel) Icon(Icons.Outlined.Check, null) },
+                )
+            }
+        }
+    }
+}
+
+private fun androidx.compose.foundation.lazy.grid.LazyGridScope.browseContent(
+    state: DiscoverUiState,
+    vm: DiscoverViewModel,
+    onOpenWatch: (String) -> Unit,
+    onImport: () -> Unit,
+) {
+    item(span = { GridItemSpan(maxLineSpan) }, key = "db") {
+        ContentCard(container = MaterialTheme.colorScheme.primaryContainer) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(Icons.Outlined.CloudSync, null, Modifier.size(32.dp))
+                Column(Modifier.weight(1f)) {
+                    Text("Watch database · ${state.catalogCount} references", style = MaterialTheme.typography.titleMediumEmphasized)
+                    Text("Last updated ${Fmt.relative(state.lastSync)}. New releases and corrections sync automatically.", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Button(onClick = { vm.syncCatalog() }, enabled = !state.search.syncing, shapes = ButtonDefaults.shapes()) { Text("Update now") }
+                OutlinedButton(onClick = onImport, shapes = ButtonDefaults.shapes()) { Text("Import from a link") }
+                if (state.search.syncing) LoadingIndicator(Modifier.size(36.dp))
+            }
+        }
+    }
+    if (state.recent.isNotEmpty()) {
+        item(span = { GridItemSpan(maxLineSpan) }, key = "recent-h") { SectionHeader("Featured references", Modifier.padding(horizontal = 0.dp)) }
+        item(span = { GridItemSpan(maxLineSpan) }, key = "recent") {
+            val carousel = rememberCarouselState { state.recent.size }
+            HorizontalMultiBrowseCarousel(
+                state = carousel,
+                preferredItemWidth = 220.dp,
+                itemSpacing = 8.dp,
+                modifier = Modifier.fillMaxWidth().height(240.dp),
+            ) { index ->
+                val w = state.recent[index]
+                Surface(
+                    onClick = { onOpenWatch(w.id) },
+                    modifier = Modifier.fillMaxSize().maskClip(MaterialTheme.shapes.extraLarge),
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                ) {
+                    Column {
+                        WatchArt(w.brand, w.imageUrl, Modifier.fillMaxWidth().weight(1f), shape = MaterialTheme.shapes.extraLarge)
+                        Column(Modifier.padding(12.dp)) {
+                            Text(w.brand.uppercase(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+                            Text(w.model, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                }
+            }
+        }
+    }
+    item(span = { GridItemSpan(maxLineSpan) }, key = "brands-h") { SectionHeader("Browse by brand", Modifier.padding(horizontal = 0.dp)) }
+    items(state.brands, key = { "brand-$it" }) { brand ->
+        Surface(onClick = { vm.setBrand(brand) }, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+            Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                BrandMark(brand, Modifier.size(44.dp))
+                Text(brand, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@Composable
+fun CatalogCard(watch: CatalogWatchEntity, actionLabel: String? = null, onClick: () -> Unit) {
+    Card(onClick = onClick, shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+        WatchArt(watch.brand, watch.imageUrl, Modifier.fillMaxWidth().aspectRatio(1.1f).padding(8.dp), shape = MaterialTheme.shapes.medium)
+        Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(watch.brand.uppercase(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+            Text(watch.model, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            Text(watch.reference, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            val facts = listOfNotNull(Fmt.mm(watch.caseDiameterMm), watch.movementType, watch.waterResistanceM?.let { "$it m" }).joinToString(" · ")
+            if (facts.isNotBlank()) Text(facts, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            actionLabel?.let { Text(it, style = MaterialTheme.typography.labelLargeEmphasized, color = MaterialTheme.colorScheme.primary, modifier = Modifier.padding(top = 4.dp)) }
+        }
+    }
+}
+
+@Composable
+private fun WebSection(state: DiscoverUiState, onAddCustom: () -> Unit, onImport: () -> Unit, onOpenUrl: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
+        when (val web = state.search.web) {
+            Section.Loading -> Row(verticalAlignment = Alignment.CenterVertically) {
+                LoadingIndicator(Modifier.size(32.dp)); Spacer(Modifier.width(8.dp)); Text("Searching the web…")
+            }
+            is Section.Ready -> if (web.data.isNotEmpty()) {
+                SectionHeader("From Wikipedia", Modifier.padding(horizontal = 0.dp))
+                web.data.forEach { hit ->
+                    Surface(onClick = { onOpenUrl("https://en.wikipedia.org/wiki/" + com.watchwatcher.app.data.net.Urls.encode(hit.title.replace(' ', '_'))) }, shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(hit.title, style = MaterialTheme.typography.titleSmall)
+                                hit.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                            }
+                            Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, Modifier.size(18.dp))
+                        }
+                    }
+                }
+            }
+            else -> Unit
+        }
+        state.manufacturer?.let { m ->
+            ContentCard(container = MaterialTheme.colorScheme.secondaryContainer) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Icon(Icons.Outlined.TravelExplore, null)
+                    Column(Modifier.weight(1f)) {
+                        Text("Search ${m.brand}'s website", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "Find the exact model on ${m.domain.removePrefix("www.")}, then share the page to Watch-Watcher to add it with official specs.",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                Button(
+                    onClick = {
+                        val terms = state.search.query.ifBlank { listOfNotNull(state.search.feature, state.search.material).joinToString(" ").ifBlank { "watches" } }
+                        onOpenUrl("https://www.google.com/search?q=" + com.watchwatcher.app.data.net.Urls.encode("site:${m.domain.removePrefix("www.")} $terms"))
+                    },
+                    shapes = ButtonDefaults.shapes(),
+                ) {
+                    Icon(Icons.Outlined.Search, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Search ${m.domain.removePrefix("www.")}")
+                }
+            }
+        }
+        if (state.search.query.isNotBlank()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = onAddCustom, shapes = ButtonDefaults.shapes()) {
+                Icon(Icons.Outlined.EditNote, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Add \"${state.search.query.take(24)}\" yourself")
+            }
+            OutlinedButton(onClick = onImport, shapes = ButtonDefaults.shapes()) {
+                Icon(Icons.Outlined.AddLink, null, Modifier.size(18.dp)); Spacer(Modifier.width(6.dp)); Text("Import manufacturer page")
+            }
+        }
+    }
+}

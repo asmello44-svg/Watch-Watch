@@ -1,0 +1,119 @@
+package com.watchwatcher.app.data.news
+
+import com.watchwatcher.app.data.db.NewsArticleEntity
+import com.watchwatcher.app.data.db.NewsCategory
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Test
+
+class NewsTest {
+
+    @Test
+    fun `parses an RSS feed with media and content`() {
+        val xml = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/" xmlns:media="http://search.yahoo.com/mrss/">
+            <channel>
+              <title>Fratello</title>
+              <item>
+                <title>Introducing: The Omega Speedmaster &amp; Friends</title>
+                <link>https://www.fratellowatches.com/introducing-speedmaster/</link>
+                <pubDate>Tue, 08 Dec 2026 14:30:00 +0000</pubDate>
+                <description><![CDATA[<p>Omega unveils a new Moonwatch.</p><p>The post Introducing appeared first on Fratello.</p>]]></description>
+                <media:content url="https://img.example.com/speedy.jpg" medium="image"/>
+              </item>
+              <item>
+                <title>No link item</title>
+              </item>
+            </channel></rss>
+        """.trimIndent()
+
+        val feed = FeedParser.parse(xml, "https://www.fratellowatches.com/feed/")
+        assertEquals("Fratello", feed.title)
+        assertEquals(1, feed.items.size)
+        val item = feed.items.single()
+        assertEquals("Introducing: The Omega Speedmaster & Friends", item.title)
+        assertEquals("https://www.fratellowatches.com/introducing-speedmaster/", item.link)
+        assertEquals("https://img.example.com/speedy.jpg", item.imageUrl)
+        assertEquals(java.time.Instant.parse("2026-12-08T14:30:00Z").toEpochMilli(), item.publishedAt)
+        assertEquals("Omega unveils a new Moonwatch.", item.summary)
+    }
+
+    @Test
+    fun `strips the publisher suffix from Google News titles`() {
+        val xml = """
+            <rss version="2.0"><channel><title>Google News</title>
+              <item>
+                <title>Hands-On With The New Grand Seiko SLGW003 - Hodinkee</title>
+                <link>https://news.google.com/rss/articles/abc</link>
+                <pubDate>Wed, 9 Dec 2026 08:00:00 GMT</pubDate>
+                <source url="https://www.hodinkee.com">Hodinkee</source>
+              </item>
+            </channel></rss>
+        """.trimIndent()
+        val item = FeedParser.parse(xml, "https://news.google.com/rss/search?q=x").items.single()
+        assertEquals("Hands-On With The New Grand Seiko SLGW003", item.title)
+        assertEquals("Hodinkee", item.sourceName)
+        assertEquals("https://www.hodinkee.com", item.sourceUrl)
+        assertNotNull(item.publishedAt)
+    }
+
+    @Test
+    fun `parses an Atom feed`() {
+        val xml = """
+            <?xml version="1.0" encoding="utf-8"?>
+            <feed xmlns="http://www.w3.org/2005/Atom">
+              <title>Monochrome</title>
+              <entry>
+                <title>Review: Zenith Defy Skyline</title>
+                <link rel="alternate" href="https://monochrome-watches.com/review-zenith/"/>
+                <published>2026-12-01T10:00:00+01:00</published>
+                <summary>A full review of the Skyline.</summary>
+                <author><name>Brice</name></author>
+              </entry>
+            </feed>
+        """.trimIndent()
+        val feed = FeedParser.parse(xml, "https://monochrome-watches.com/feed/atom/")
+        assertEquals("Monochrome", feed.title)
+        val e = feed.items.single()
+        assertEquals("https://monochrome-watches.com/review-zenith/", e.link)
+        assertEquals(java.time.Instant.parse("2026-12-01T09:00:00Z").toEpochMilli(), e.publishedAt)
+        assertEquals("A full review of the Skyline.", e.summary)
+    }
+
+    @Test
+    fun dates() {
+        assertNotNull(FeedParser.parseDate("Tue, 08 Dec 2026 14:30:00 +0000"))
+        assertNotNull(FeedParser.parseDate("Tue, 8 Dec 2026 14:30:00 GMT"))
+        assertNotNull(FeedParser.parseDate("2026-12-08T14:30:00Z"))
+        assertNull(FeedParser.parseDate("yesterday"))
+        assertNull(FeedParser.parseDate(null))
+    }
+
+    @Test
+    fun classification() {
+        assertEquals(NewsCategory.LAUNCH, NewsClassifier.classify("Tudor introduces the Black Bay 54 in bronze", null))
+        assertEquals(NewsCategory.REVIEW, NewsClassifier.classify("Hands-on: the new Cartier Santos", null))
+        assertEquals(NewsCategory.AUCTION, NewsClassifier.classify("Paul Newman Daytona sold for $5m at Phillips", null))
+        assertEquals(NewsCategory.EVENT, NewsClassifier.classify("Everything from Watches and Wonders 2026", null))
+        assertEquals(NewsCategory.INDUSTRY, NewsClassifier.classify("Swiss watch exports fall in November", null))
+        assertEquals(NewsCategory.OTHER, NewsClassifier.classify("A history of the dive watch", null))
+    }
+
+    @Test
+    fun `notifications prefer the user's brands`() {
+        fun article(title: String, category: NewsCategory) =
+            NewsArticleEntity(id = title, title = title, url = "https://x/$title", sourceName = "S", feedId = "f", publishedAt = 0, category = category)
+        val articles = listOf(
+            article("Omega launches a new Seamaster", NewsCategory.LAUNCH),
+            article("Zenith unveils Defy Extreme", NewsCategory.LAUNCH),
+            article("Omega CEO interview", NewsCategory.INDUSTRY),
+            article("Watches and Wonders dates announced", NewsCategory.EVENT),
+        )
+        val all = NewsRepository.selectForNotification(articles, interests = setOf("Omega"), keywords = setOf("Watches and Wonders"), onlyMyBrands = false)
+        assertEquals(4, all.size)
+        val mine = NewsRepository.selectForNotification(articles, interests = setOf("Omega"), keywords = emptySet(), onlyMyBrands = true)
+        assertEquals(listOf("Omega launches a new Seamaster", "Omega CEO interview"), mine.map { it.title })
+    }
+}

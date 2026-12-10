@@ -1,0 +1,171 @@
+package com.watchwatcher.app.data.price
+
+import com.watchwatcher.app.data.catalog.SearchNormalizer
+import com.watchwatcher.app.data.net.Urls
+import com.watchwatcher.app.data.specs.Manufacturers
+
+enum class ShopType(val label: String) {
+    BOUTIQUE("Official brand boutique"),
+    AUTHORIZED("Authorized dealer"),
+    PRE_OWNED("Certified pre-owned dealer"),
+    RETAILER("Independent retailer"),
+}
+
+/**
+ * A business that sells watches directly. Marketplaces, where third parties list items
+ * (eBay, Chrono24, Amazon Marketplace...), are never shops.
+ */
+data class Shop(
+    val name: String,
+    val domains: List<String>,
+    val type: ShopType,
+    val location: String? = null,
+    /** Brands the shop is confirmed to be authorized for (empty = multi-brand, not itemised). */
+    val authorizedBrands: List<String> = emptyList(),
+    /** Site search with a `{q}` placeholder; null = search the shop's site through Google. */
+    val searchUrl: String? = null,
+    /** Runs on Shopify, so its product search can be queried for live prices. */
+    val shopify: Boolean = false,
+    val featured: Boolean = false,
+    val aliases: List<String> = emptyList(),
+) {
+    val homepage: String get() = "https://www.${domains.first()}/"
+
+    fun searchLink(query: String): String =
+        searchUrl?.replace("{q}", Urls.encode(query))
+            ?: "https://www.google.com/search?q=" + Urls.encode("site:${domains.first()} $query")
+
+    fun isAuthorizedFor(brand: String): Boolean =
+        authorizedBrands.any { SearchNormalizer.normalize(it) == SearchNormalizer.normalize(brand) }
+}
+
+/** The reputable businesses Watch-Watcher buys from: boutiques, authorized and established dealers. */
+object Shops {
+
+    val HENNE = Shop(
+        name = "Henne Jewelers",
+        domains = listOf("hennejewelers.com"),
+        type = ShopType.AUTHORIZED,
+        location = "5501 Walnut Street, Pittsburgh, PA",
+        // Confirmed by the brands' own retailer locators.
+        authorizedBrands = listOf("Rolex", "Tudor", "TAG Heuer"),
+        searchUrl = "https://www.hennejewelers.com/search?q={q}",
+        shopify = true,
+        featured = true,
+        aliases = listOf("Henne", "Henne Jewelers Pittsburgh"),
+    )
+
+    val all: List<Shop> = listOf(
+        HENNE,
+        Shop("Watches of Switzerland", listOf("watchesofswitzerland.com", "watches-of-switzerland.co.uk"), ShopType.AUTHORIZED),
+        Shop("Mayors", listOf("mayors.com"), ShopType.AUTHORIZED, aliases = listOf("Mayors Jewelers")),
+        Shop("Bucherer", listOf("bucherer.com", "tourneau.com"), ShopType.AUTHORIZED, aliases = listOf("Tourneau", "Bucherer Tourneau")),
+        Shop("Wempe", listOf("wempe.com"), ShopType.AUTHORIZED),
+        Shop("Ben Bridge", listOf("benbridge.com"), ShopType.AUTHORIZED, aliases = listOf("Ben Bridge Jeweler")),
+        Shop("Long's Jewelers", listOf("longsjewelers.com"), ShopType.AUTHORIZED),
+        Shop("Topper Fine Jewelers", listOf("topperjewelers.com"), ShopType.AUTHORIZED, aliases = listOf("Topper")),
+        Shop("Lux Bond & Green", listOf("lbgreen.com"), ShopType.AUTHORIZED),
+        Shop("Feldmar Watch Co.", listOf("feldmarwatch.com"), ShopType.AUTHORIZED, aliases = listOf("Feldmar")),
+        Shop("Shreve, Crump & Low", listOf("shreve.com"), ShopType.AUTHORIZED),
+        Shop("Goldsmiths", listOf("goldsmiths.co.uk"), ShopType.AUTHORIZED),
+        Shop("Ernest Jones", listOf("ernestjones.co.uk"), ShopType.AUTHORIZED),
+        Shop("Beaverbrooks", listOf("beaverbrooks.co.uk"), ShopType.AUTHORIZED),
+        Shop("Nordstrom", listOf("nordstrom.com"), ShopType.AUTHORIZED),
+        Shop("Neiman Marcus", listOf("neimanmarcus.com"), ShopType.AUTHORIZED),
+        Shop("Saks Fifth Avenue", listOf("saksfifthavenue.com"), ShopType.AUTHORIZED, aliases = listOf("Saks")),
+        Shop("Bloomingdale's", listOf("bloomingdales.com"), ShopType.AUTHORIZED),
+        Shop("Macy's", listOf("macys.com"), ShopType.AUTHORIZED),
+        Shop("Hodinkee Shop", listOf("hodinkee.com"), ShopType.AUTHORIZED, aliases = listOf("Hodinkee")),
+        Shop("The 1916 Company", listOf("the1916company.com", "watchbox.com"), ShopType.PRE_OWNED, aliases = listOf("WatchBox", "Govberg", "Hyde Park Jewelers")),
+        Shop("Bob's Watches", listOf("bobswatches.com"), ShopType.PRE_OWNED),
+        Shop("Crown & Caliber", listOf("crownandcaliber.com"), ShopType.PRE_OWNED),
+        Shop("Watchfinder & Co.", listOf("watchfinder.com", "watchfinder.co.uk"), ShopType.PRE_OWNED, aliases = listOf("Watchfinder")),
+        Shop("SwissWatchExpo", listOf("swisswatchexpo.com"), ShopType.PRE_OWNED),
+        Shop("DavidSW", listOf("davidsw.com"), ShopType.PRE_OWNED, aliases = listOf("David & Sons")),
+        Shop("Jomashop", listOf("jomashop.com"), ShopType.RETAILER),
+        Shop("Ashford", listOf("ashford.com"), ShopType.RETAILER),
+    )
+
+    /** Default reputable-shop list stored in settings (the user can remove or add names). */
+    val DEFAULT_NAMES: Set<String> = all.map { it.name }.toSet()
+
+    /** Sites where third parties list watches. Never trusted, never queried, never linked. */
+    private val MARKETPLACE_DOMAINS = listOf(
+        "ebay.", "chrono24.", "amazon.", "amzn.", "walmart.", "etsy.", "mercari.", "poshmark.", "facebook.",
+        "craigslist.", "offerup.", "aliexpress.", "alibaba.", "temu.", "wish.com", "dhgate.", "getbezel.", "bezel.cloud",
+        "chronext.", "watchuseek.", "reddit.", "grailzee.", "watchcharts.", "1stdibs.", "therealreal.", "vestiairecollective.",
+        "stockx.", "rakuten.", "shopgoodwill.", "kijiji.", "gumtree.", "carousell.", "catawiki.", "liveauctioneers.",
+        "watchrecon.", "tradesy.", "depop.", "vinted.", "shpock.", "marktplaats.", "subito.", "leboncoin.", "kleinanzeigen.",
+    )
+    private val MARKETPLACE_NAMES = listOf(
+        "ebay", "chrono24", "amazon", "walmart", "etsy", "mercari", "poshmark", "facebook", "craigslist", "offerup",
+        "aliexpress", "alibaba", "temu", "wishcom", "dhgate", "bezel", "chronext", "grailzee", "1stdibs", "therealreal",
+        "vestiaire", "stockx", "rakuten", "catawiki", "depop", "vinted", "watchrecon",
+    )
+
+    fun isMarketplace(seller: String?, url: String?): Boolean {
+        val host = url?.let(Urls::host)?.lowercase()
+        if (host != null && MARKETPLACE_DOMAINS.any { host.contains(it) }) return true
+        val s = seller?.let(SearchNormalizer::compact) ?: return false
+        // Google Shopping names marketplace sellers like "eBay - seller123" or "Walmart - Seller".
+        return MARKETPLACE_NAMES.any { s == it || s.startsWith(it) }
+    }
+
+    /** The directory shop behind a seller name and/or URL, if any. */
+    fun match(seller: String?, url: String?): Shop? {
+        val host = url?.let(Urls::host)?.lowercase()
+        if (host != null) all.firstOrNull { shop -> shop.domains.any { host == it || host.endsWith(".$it") } }?.let { return it }
+        val s = seller?.let(SearchNormalizer::compact)?.takeIf { it.isNotEmpty() } ?: return null
+        return all.firstOrNull { shop ->
+            (listOf(shop.name) + shop.aliases + shop.domains).any { alias ->
+                val key = SearchNormalizer.compact(alias)
+                key.length >= 4 && (s == key || s.startsWith(key))
+            }
+        }
+    }
+
+    /** Shops to show for a watch: the featured shop first, then dealers confirmed for the brand, then the rest. */
+    fun forBrand(brand: String, trusted: Set<String>): List<Shop> =
+        all.filter { isTrusted(it, trusted) }
+            .sortedWith(compareByDescending<Shop> { it.featured }.thenByDescending { it.isAuthorizedFor(brand) }.thenBy { it.type.ordinal })
+
+    fun isTrusted(shop: Shop, trusted: Set<String>): Boolean {
+        val keys = trusted.map(SearchNormalizer::compact).toSet()
+        return SearchNormalizer.compact(shop.name) in keys
+    }
+}
+
+/** Decides whether an offer comes from a reputable business. */
+object ReputableSellers {
+
+    data class Verdict(val reputable: Boolean, val note: String?)
+
+    /**
+     * @param trusted shop names (and user-added names or domains) the user trusts.
+     */
+    fun evaluate(offer: FoundOffer, trusted: Set<String>): Verdict {
+        if (Shops.isMarketplace(offer.seller, offer.url)) return Verdict(false, "Marketplace listing (excluded)")
+
+        Manufacturers.forUrl(offer.url)?.let { return Verdict(true, "Official ${it.brand} boutique") }
+        val sellerKey = SearchNormalizer.compact(offer.seller ?: "")
+        Manufacturers.all.firstOrNull { m ->
+            val brandKey = SearchNormalizer.compact(m.brand)
+            brandKey.length >= 4 && (sellerKey == brandKey || sellerKey == brandKey + "official" || sellerKey.startsWith(brandKey + "boutique"))
+        }?.let { return Verdict(true, "Official ${it.brand} boutique") }
+
+        Shops.match(offer.seller, offer.url)?.let { shop ->
+            return if (Shops.isTrusted(shop, trusted)) Verdict(true, "${shop.name} · ${shop.type.label}")
+            else Verdict(false, "${shop.name} (removed from your shops)")
+        }
+
+        // Shops the user added themselves, by name or domain.
+        val host = Urls.host(offer.url)?.lowercase()
+        trusted.firstOrNull { t ->
+            val key = SearchNormalizer.compact(t)
+            key.length >= 4 && (sellerKey == key || sellerKey.startsWith(key) || (host != null && (host == t.lowercase().removePrefix("www.") || host.endsWith("." + t.lowercase().removePrefix("www.")))))
+        }?.let { return Verdict(true, "Your shop: $it") }
+
+        if (offer.trustedBySource) return Verdict(true, offer.trustNote)
+        return Verdict(false, "Not on your list of reputable shops")
+    }
+}

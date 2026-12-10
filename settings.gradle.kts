@@ -20,5 +20,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "WatchWatch"
+rootProject.name = "WatchWatcher"
 include(":app")

@@ -3,9 +3,9 @@
 -dontnote kotlinx.serialization.AnnotationsKt
 -keepclassmembers class kotlinx.serialization.json.** { *** Companion; }
 -keepclasseswithmembers class kotlinx.serialization.json.** { kotlinx.serialization.KSerializer serializer(...); }
--keep,includedescriptorclasses class com.watchwatch.app.**$$serializer { *; }
--keepclassmembers class com.watchwatch.app.** { *** Companion; }
--keepclasseswithmembers class com.watchwatch.app.** { kotlinx.serialization.KSerializer serializer(...); }
+-keep,includedescriptorclasses class com.watchwatcher.app.**$$serializer { *; }
+-keepclassmembers class com.watchwatcher.app.** { *** Companion; }
+-keepclasseswithmembers class com.watchwatcher.app.** { kotlinx.serialization.KSerializer serializer(...); }
 
 # jsoup optional re2j dependency
 -dontwarn com.google.re2j.**

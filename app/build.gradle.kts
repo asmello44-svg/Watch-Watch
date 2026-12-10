@@ -16,13 +16,13 @@ if (hasFirebaseConfig) {
 }
 
 android {
-    namespace = "com.watchwatch.app"
+    namespace = "com.watchwatcher.app"
     compileSdk {
         version = release(37) { minorApiLevel = 2 }
     }
 
     defaultConfig {
-        applicationId = "com.watchwatch.app"
+        applicationId = "com.watchwatcher.app"
         minSdk = 26
         targetSdk = 37
         versionCode = 1
