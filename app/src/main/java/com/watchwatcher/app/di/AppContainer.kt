@@ -10,6 +10,7 @@ import com.watchwatcher.app.data.backup.PlayServicesDriveAuth
 import com.watchwatcher.app.data.catalog.CatalogRepository
 import com.watchwatcher.app.data.catalog.NewReleaseFinder
 import com.watchwatcher.app.data.collection.CollectionRepository
+import com.watchwatcher.app.data.collection.WatchDocuments
 import com.watchwatcher.app.data.db.OwnershipStatus
 import com.watchwatcher.app.data.db.WatchDatabase
 import com.watchwatcher.app.data.net.Http
@@ -44,6 +45,7 @@ class AppContainer(context: Context) {
 
     val catalog by lazy { CatalogRepository(context, database.catalogDao(), http, settings) }
     val collection by lazy { CollectionRepository(database.collectionDao(), database.priceDao()) }
+    val documents by lazy { WatchDocuments(appContext, database.collectionDao()) }
     val prices by lazy {
         PriceRepository(http, database.priceDao(), database.collectionDao(), database.catalogDao(), settings, alerts = notifier::priceEvent)
     }

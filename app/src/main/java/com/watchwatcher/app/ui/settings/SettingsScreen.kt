@@ -275,7 +275,7 @@ fun SettingsScreen(notificationsAllowed: Boolean, onRequestNotifications: () -> 
                     Toggle("Sales at reputable shops", "Brand boutiques, your dealer and the other shops below", s.notifySales, vm::notifySales)
                     Toggle("Launches & news", "New releases and stories about watches you follow", s.notifyNews, vm::notifyNews)
                     Toggle("Only brands I own or want", "Skip general launch alerts", s.notifyLaunchesOnlyForMyBrands, vm::notifyMyBrands)
-                    Toggle("Service reminders", null, s.notifyServiceReminders, vm::notifyService)
+                    Toggle("Service & warranty reminders", null, s.notifyServiceReminders, vm::notifyService)
                     var threshold by remember(s.saleThresholdPercent) { mutableFloatStateOf(s.saleThresholdPercent.toFloat()) }
                     Text("Alert when a price drops at least ${threshold.toInt()}%", style = MaterialTheme.typography.bodyMedium)
                     Slider(value = threshold, onValueChange = { threshold = it }, onValueChangeFinished = { vm.threshold(threshold.toInt()) }, valueRange = 1f..30f, steps = 28)

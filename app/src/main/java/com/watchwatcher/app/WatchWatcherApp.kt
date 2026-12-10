@@ -20,6 +20,7 @@ class WatchWatcherApp : Application(), SingletonImageLoader.Factory {
         container = AppContainer(this)
         container.notifier.createChannels()
         container.appScope.launch { container.catalog.ensureSeeded() }
+        container.appScope.launch { container.documents.removeOrphans() }
         container.appScope.launch {
             // Reschedule background checks whenever their intervals change.
             container.settings.settings

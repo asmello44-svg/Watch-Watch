@@ -125,6 +125,8 @@ class SettingsRepository(private val context: Context) {
         val releaseMarks = stringSetPreferencesKey("release_marks")
         /** Catalog ids of watches added by the release check, newest first, one per line. */
         val recentReleases = stringPreferencesKey("recent_releases")
+        /** "itemId:warrantyUntil" for warranties already announced as ending soon. */
+        val warrantyNotified = stringSetPreferencesKey("warranty_notified")
         val catalogVersion = intPreferencesKey("catalog_version")
         val fcmToken = stringPreferencesKey("fcm_token")
         val onboardingDone = booleanPreferencesKey("onboarding_done")
@@ -201,6 +203,21 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun setAutoAddReleases(v: Boolean) = edit { it[Keys.autoAddReleases] = v }
+
+    /**
+     * Of [keys] ("itemId:warrantyUntil"), the ones not announced before; records them all as announced.
+     * A changed warranty date makes a new key, so the new date gets its own reminder.
+     */
+    suspend fun takeNewWarrantyNotices(keys: Set<String>): Set<String> {
+        var fresh = emptySet<String>()
+        edit {
+            val seen = it[Keys.warrantyNotified].orEmpty()
+            fresh = keys - seen
+            // Keep only keys still current, so the set doesn't grow forever.
+            it[Keys.warrantyNotified] = seen.intersect(keys) + keys
+        }
+        return fresh
+    }
 
     suspend fun setThemeMode(mode: ThemeMode) = edit { it[Keys.themeMode] = mode.name }
     suspend fun setPalette(palette: AppPalette) = edit { it[Keys.palette] = palette.name }

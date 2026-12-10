@@ -226,6 +226,25 @@ class DealLogicTest {
     }
 
     @Test
+    fun `louis anthony jewelers is a reputable authorized rolex and tudor dealer`() {
+        val trusted = Shops.DEFAULT_NAMES
+        assertTrue("Louis Anthony Jewelers" in trusted)
+        assertTrue(ReputableSellers.evaluate(found("x", 1.0, seller = null, url = "https://www.louisanthony.com/products/m7939a1a0nu-0001"), trusted).reputable)
+        assertEquals(Shops.LOUIS_ANTHONY, Shops.match("Louis Anthony Jewelry", null))
+        assertEquals(Shops.LOUIS_ANTHONY, Shops.match(null, "https://www.louisanthony.com/products/rolex-submariner-m126610ln-0001"))
+        assertTrue(Shops.LOUIS_ANTHONY.isAuthorizedFor("Rolex"))
+        assertTrue(Shops.LOUIS_ANTHONY.isAuthorizedFor("TUDOR"))
+        assertFalse(Shops.LOUIS_ANTHONY.isAuthorizedFor("Omega"))
+        assertTrue(Shops.LOUIS_ANTHONY.shopify)
+        assertTrue(Shops.dealerChoices(trusted).any { it.name == "Louis Anthony Jewelers" })
+        // It can be the preferred dealer: listed first and marked.
+        val links = PriceRepository.shopLinks("Rolex", "Submariner", "126610LN", trusted, "Louis Anthony Jewelers")
+        assertEquals("Louis Anthony Jewelers", links.single { it.preferred }.name)
+        assertTrue(links.single { it.preferred }.url.startsWith("https://www.louisanthony.com/search?q="))
+        assertEquals("Authorized dealer for Rolex and Tudor · 1775 North Highland Road, Pittsburgh, PA", Shops.describe(Shops.LOUIS_ANTHONY))
+    }
+
+    @Test
     fun `teddy baldassarre is a reputable authorized dealer`() {
         val trusted = Shops.DEFAULT_NAMES
         assertTrue("Teddy Baldassarre" in trusted)
@@ -233,8 +252,8 @@ class DealLogicTest {
         assertTrue(ReputableSellers.evaluate(found("x", 1.0, seller = null, url = "https://teddybaldassarre.com/products/tudor-black-bay-58"), trusted).reputable)
         assertTrue(Shops.TEDDY_BALDASSARRE.isAuthorizedFor("Tudor"))
         assertTrue(Shops.TEDDY_BALDASSARRE.isAuthorizedFor("Nomos Glashutte"))
-        // Henne stays the default dealer; Teddy Baldassarre comes next for brands it carries.
-        assertEquals(listOf(Shops.HENNE, Shops.TEDDY_BALDASSARRE), Shops.forBrand("Tudor", trusted, Shops.DEFAULT_PREFERRED).take(2))
+        // Henne stays the default dealer; the other authorized dealers for the brand come next.
+        assertEquals(listOf(Shops.HENNE, Shops.LOUIS_ANTHONY, Shops.TEDDY_BALDASSARRE), Shops.forBrand("Tudor", trusted, Shops.DEFAULT_PREFERRED).take(3))
         assertEquals(Shops.TEDDY_BALDASSARRE, Shops.forBrand("Omega", trusted, Shops.DEFAULT_PREFERRED)[1])
     }
 

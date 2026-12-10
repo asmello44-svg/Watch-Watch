@@ -55,6 +55,18 @@ object Shops {
         aliases = listOf("Henne", "Henne Jewelers Pittsburgh"),
     )
 
+    val LOUIS_ANTHONY = Shop(
+        name = "Louis Anthony Jewelers",
+        domains = listOf("louisanthony.com"),
+        type = ShopType.AUTHORIZED,
+        location = "1775 North Highland Road, Pittsburgh, PA",
+        // Confirmed by Rolex's and Tudor's own retailer locators. It also sells Baume & Mercier and Raymond Weil.
+        authorizedBrands = listOf("Rolex", "Tudor"),
+        searchUrl = "https://www.louisanthony.com/search?q={q}",
+        shopify = true,
+        aliases = listOf("Louis Anthony", "Louis Anthony Jewelry", "Louis Anthony Jewellers"),
+    )
+
     val TEDDY_BALDASSARRE = Shop(
         name = "Teddy Baldassarre",
         domains = listOf("teddybaldassarre.com"),
@@ -117,6 +129,7 @@ object Shops {
 
     val all: List<Shop> = listOf(
         HENNE,
+        LOUIS_ANTHONY,
         TEDDY_BALDASSARRE,
         Shop("Watches of Switzerland", listOf("watchesofswitzerland.com", "watches-of-switzerland.co.uk"), ShopType.AUTHORIZED),
         Shop("Mayors", listOf("mayors.com"), ShopType.AUTHORIZED, aliases = listOf("Mayors Jewelers")),

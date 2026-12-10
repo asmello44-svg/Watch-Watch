@@ -178,7 +178,8 @@ class ShopSiteSource(private val http: Http) : PriceSource {
             ?: brandHint?.takeIf { vendor.equals(it, ignoreCase = true) }
             ?: Manufacturers.forBrand(vendor)?.brand?.takeIf { vendor.isNotBlank() }
         val shownTitle = if (brand == null || title.contains(brand, ignoreCase = true)) title else "$brand $title"
-        val preOwned = PRE_OWNED_WORDS.containsMatchIn("$vendor $title ${tags.joinToString(" ")}")
+        // Louis Anthony files certified pre-owned Rolex under the vendor "RolexCPO"; the handle often says so too.
+        val preOwned = PRE_OWNED_WORDS.containsMatchIn("$vendor $title ${p.string("handle").orEmpty()} ${tags.joinToString(" ")}")
         return FoundOffer(
             sourceId = id,
             sourceName = site.name,
@@ -222,7 +223,7 @@ class ShopSiteSource(private val http: Http) : PriceSource {
 
     companion object {
         const val PRE_OWNED = "Pre-owned"
-        private val PRE_OWNED_WORDS = Regex("pre-?owned|\\bestate\\b|second[- ]hand", RegexOption.IGNORE_CASE)
+        private val PRE_OWNED_WORDS = Regex("pre-?owned|\\bestate\\b|second[- ]hand|cpo\\b", RegexOption.IGNORE_CASE)
         private val ACCESSORY_TYPES = Regex("strap|band|bracelet|buckle|clasp|jewel|accessor|winder|\\bbox|gift|tool|\\brings?\\b|necklace|earring", RegexOption.IGNORE_CASE)
     }
 }

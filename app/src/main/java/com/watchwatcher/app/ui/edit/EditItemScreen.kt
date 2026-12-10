@@ -170,6 +170,8 @@ fun EditItemScreen(
                         trailingContent = { Switch(f.hasPapers, { v -> vm.update { it.copy(hasPapers = v) } }) },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     )
+                    DateField("Warranty until", f.warrantyUntil) { datePickerFor = "warranty" }
+                    if (f.warrantyUntil != null) TextButton(onClick = { vm.update { it.copy(warrantyUntil = null) } }) { Text("Clear warranty date") }
 
                     SectionHeader("Service", Modifier.padding(horizontal = 0.dp), subtitle = "Get a reminder when a service is due")
                     DateField("Last serviced", f.lastServiceDate) { datePickerFor = "service" }
@@ -190,14 +192,24 @@ fun EditItemScreen(
     }
 
     datePickerFor?.let { which ->
-        val initial = if (which == "purchase") state.form.purchaseDate else state.form.lastServiceDate
+        val initial = when (which) {
+            "purchase" -> state.form.purchaseDate
+            "warranty" -> state.form.warrantyUntil ?: state.form.purchaseDate?.let { it + 5L * 365 * 86_400_000 }
+            else -> state.form.lastServiceDate
+        }
         val pickerState = rememberDatePickerState(initialSelectedDateMillis = initial ?: System.currentTimeMillis())
         DatePickerDialog(
             onDismissRequest = { datePickerFor = null },
             confirmButton = {
                 TextButton(onClick = {
                     val millis = pickerState.selectedDateMillis
-                    vm.update { if (which == "purchase") it.copy(purchaseDate = millis) else it.copy(lastServiceDate = millis) }
+                    vm.update {
+                        when (which) {
+                            "purchase" -> it.copy(purchaseDate = millis)
+                            "warranty" -> it.copy(warrantyUntil = millis)
+                            else -> it.copy(lastServiceDate = millis)
+                        }
+                    }
                     datePickerFor = null
                 }) { Text("OK") }
             },

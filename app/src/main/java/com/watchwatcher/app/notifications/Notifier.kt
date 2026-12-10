@@ -181,6 +181,17 @@ class Notifier(private val context: Context) {
         post(NOTIF_SERVICE, base(CHANNEL_REMINDERS, title, text, link).setStyle(NotificationCompat.BigTextStyle().bigText(text)))
     }
 
+    fun warrantyReminder(items: List<CollectionItemEntity>) {
+        if (items.isEmpty()) return
+        val first = items.first()
+        val title = if (items.size == 1) "Warranty ending: ${first.displayName}" else "${items.size} warranties end soon"
+        val text = items.joinToString("\n") { item ->
+            item.displayName + (item.warrantyUntil?.let { " · ends " + java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(it)) } ?: "")
+        }
+        val link = if (items.size == 1) DeepLink.Item(first.id) else DeepLink.Collection
+        post(NOTIF_WARRANTY, base(CHANNEL_REMINDERS, title, text, link).setStyle(NotificationCompat.BigTextStyle().bigText(text)))
+    }
+
     fun remote(title: String, body: String, type: String?, link: DeepLink?) {
         val channel = when (type) {
             "price_drop", "target" -> CHANNEL_PRICE
@@ -233,5 +244,6 @@ class Notifier(private val context: Context) {
         private const val NOTIF_REMOTE_BASE = 300_000
         private const val NOTIF_RELEASE_BASE = 400_000
         private const val NOTIF_RELEASE_DIGEST = 4
+        private const val NOTIF_WARRANTY = 5
     }
 }

@@ -1,5 +1,6 @@
 package com.watchwatcher.app.data.collection
 
+import com.watchwatcher.app.data.db.AccuracyReadingEntity
 import com.watchwatcher.app.data.db.CatalogWatchEntity
 import com.watchwatcher.app.data.db.CollectionDao
 import com.watchwatcher.app.data.db.CollectionItemEntity
@@ -26,6 +27,8 @@ data class CollectionStats(
     val wornToday: Set<Long> = emptySet(),
     val wearCounts: Map<Long, Int> = emptyMap(),
     val serviceDue: List<CollectionItemEntity> = emptyList(),
+    /** Owned watches whose warranty runs out within [WARRANTY_NOTICE_DAYS]. */
+    val warrantyEnding: List<CollectionItemEntity> = emptyList(),
     val movementMix: Map<String, Int> = emptyMap(),
 ) {
     val gain: Double get() = estimatedValue - totalPaid
@@ -45,6 +48,9 @@ class CollectionRepository(private val dao: CollectionDao, private val priceDao:
     fun observe(id: Long) = dao.observe(id)
     fun observeByCatalog(catalogId: String) = dao.observeByCatalogId(catalogId)
     fun wearsFor(id: Long) = dao.observeWearsFor(id)
+    fun readingsFor(id: Long) = dao.observeReadings(id)
+    suspend fun addReading(reading: AccuracyReadingEntity): Long = dao.insertReading(reading)
+    suspend fun deleteReading(id: Long) = dao.deleteReading(id)
     suspend fun get(id: Long) = dao.get(id)
 
     suspend fun save(item: CollectionItemEntity): Long =
@@ -116,6 +122,8 @@ class CollectionRepository(private val dao: CollectionDao, private val priceDao:
     }
 
     companion object {
+        const val WARRANTY_NOTICE_DAYS = 30L
+        private const val DAY_MS = 24L * 60 * 60 * 1000
         private val backupJson = kotlinx.serialization.json.Json { ignoreUnknownKeys = true; prettyPrint = true }
 
         fun today(): Long = LocalDate.now(ZoneId.systemDefault()).toEpochDay()
@@ -130,7 +138,11 @@ class CollectionRepository(private val dao: CollectionDao, private val priceDao:
                 val last = item.lastServiceDate ?: item.purchaseDate ?: return@filter false
                 val years = item.serviceIntervalYears ?: return@filter false
                 val dueAt = last + years * 365L * 24 * 60 * 60 * 1000
-                dueAt <= nowMillis + 30L * 24 * 60 * 60 * 1000
+                dueAt <= nowMillis + 30L * DAY_MS
+            }
+            val warrantyEnding = owned.filter { item ->
+                val until = item.warrantyUntil ?: return@filter false
+                until >= nowMillis && until <= nowMillis + WARRANTY_NOTICE_DAYS * DAY_MS
             }
             return CollectionStats(
                 ownedCount = owned.size,
@@ -146,6 +158,7 @@ class CollectionRepository(private val dao: CollectionDao, private val priceDao:
                 wornToday = wears.filter { it.day == today }.map { it.itemId }.toSet(),
                 wearCounts = wears.groupingBy { it.itemId }.eachCount(),
                 serviceDue = serviceDue,
+                warrantyEnding = warrantyEnding,
             )
         }
     }
@@ -176,6 +189,7 @@ private data class BackupItem(
     val hasPapers: Boolean = false,
     val lastServiceDate: Long? = null,
     val serviceIntervalYears: Int? = null,
+    val warrantyUntil: Long? = null,
     val notes: String? = null,
     val imageUri: String? = null,
     val estimatedValue: Double? = null,
@@ -186,7 +200,7 @@ private data class BackupItem(
         status = runCatching { OwnershipStatus.valueOf(status) }.getOrDefault(OwnershipStatus.OWNED),
         purchaseDate = purchaseDate, purchasePrice = purchasePrice, purchasedFrom = purchasedFrom, soldPrice = soldPrice,
         serialNumber = serialNumber, condition = condition, hasBox = hasBox, hasPapers = hasPapers,
-        lastServiceDate = lastServiceDate, serviceIntervalYears = serviceIntervalYears, notes = notes,
+        lastServiceDate = lastServiceDate, serviceIntervalYears = serviceIntervalYears, warrantyUntil = warrantyUntil, notes = notes,
         imageUri = imageUri?.takeIf { it.startsWith("http") }, estimatedValue = estimatedValue,
         addedAt = if (addedAt > 0) addedAt else System.currentTimeMillis(),
     )
@@ -197,7 +211,7 @@ private data class BackupItem(
             nickname = e.nickname, status = e.status.name, purchaseDate = e.purchaseDate, purchasePrice = e.purchasePrice,
             purchasedFrom = e.purchasedFrom, soldPrice = e.soldPrice, serialNumber = e.serialNumber, condition = e.condition,
             hasBox = e.hasBox, hasPapers = e.hasPapers, lastServiceDate = e.lastServiceDate,
-            serviceIntervalYears = e.serviceIntervalYears, notes = e.notes, imageUri = e.imageUri,
+            serviceIntervalYears = e.serviceIntervalYears, warrantyUntil = e.warrantyUntil, notes = e.notes, imageUri = e.imageUri,
             estimatedValue = e.estimatedValue, addedAt = e.addedAt,
         )
     }

@@ -3,7 +3,14 @@ package com.watchwatcher.app.ui.detail
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.watchwatcher.app.data.catalog.CatalogWatchDto
+import android.net.Uri
+import com.watchwatcher.app.data.accuracy.AccuracyMath
+import com.watchwatcher.app.data.accuracy.AccuracySummary
+import com.watchwatcher.app.data.accuracy.ReferenceTime
+import com.watchwatcher.app.data.db.AccuracyReadingEntity
 import com.watchwatcher.app.data.db.CatalogWatchEntity
+import com.watchwatcher.app.data.db.DocumentKind
+import com.watchwatcher.app.data.db.WatchDocumentEntity
 import com.watchwatcher.app.data.db.CollectionItemEntity
 import com.watchwatcher.app.data.db.OwnershipStatus
 import com.watchwatcher.app.data.db.PriceOfferEntity
@@ -62,6 +69,8 @@ data class DetailUiState(
     val offers: List<PriceOfferEntity> = emptyList(),
     val history: List<PricePointEntity> = emptyList(),
     val wears: List<WearEntity> = emptyList(),
+    val readings: List<AccuracyReadingEntity> = emptyList(),
+    val documents: List<WatchDocumentEntity> = emptyList(),
     val currency: String = "USD",
     val hasYoutubeKey: Boolean = false,
     /** The user's preferred dealer, whose offers are listed first. */
@@ -73,6 +82,7 @@ data class DetailUiState(
     val reference: String get() = catalog?.reference?.takeIf { it.isNotBlank() } ?: item?.reference.orEmpty()
     val family: String? get() = catalog?.family
     val imageUrl: String? get() = item?.imageUri ?: catalog?.imageUrl
+    val accuracy: AccuracySummary get() = AccuracyMath.summarize(readings, catalog?.movementType)
     val wornToday: Boolean get() = wears.any { it.day == com.watchwatcher.app.data.collection.CollectionRepository.today() }
 }
 
@@ -108,14 +118,16 @@ class WatchDetailViewModel(
     private val historyFlow = trackerFlow.flatMapLatest { t -> if (t != null) c.prices.history(t.id) else flowOf(emptyList()) }
     private val wearsFlow = if (itemId > 0) c.collection.wearsFor(itemId) else flowOf(emptyList())
     private val copiesFlow = catalogIdFlow.flatMapLatest { id -> if (id != null) c.collection.observeByCatalog(id) else flowOf(emptyList()) }
+    private val readingsFlow = if (itemId > 0) c.collection.readingsFor(itemId) else flowOf(emptyList())
+    private val documentsFlow = if (itemId > 0) c.documents.observe(itemId) else flowOf(emptyList())
 
     val state: StateFlow<DetailUiState> = combine(
         combine(itemFlow, catalogFlow, trackerFlow, ::Triple),
         combine(offersFlow, historyFlow, wearsFlow, ::Triple),
-        copiesFlow,
+        combine(copiesFlow, readingsFlow, documentsFlow, ::Triple),
         c.settings.settings,
         online,
-    ) { (item, catalog, tracker), (offers, history, wears), copies, settings, onlineState ->
+    ) { (item, catalog, tracker), (offers, history, wears), (copies, readings, documents), settings, onlineState ->
         DetailUiState(
             loaded = true,
             catalog = catalog,
@@ -125,6 +137,8 @@ class WatchDetailViewModel(
             offers = offers,
             history = history,
             wears = wears,
+            readings = readings,
+            documents = documents,
             currency = settings.currency,
             hasYoutubeKey = settings.hasYoutube,
             dealer = settings.dealer,
@@ -249,6 +263,34 @@ class WatchDetailViewModel(
             _events.emit(DetailEvent.Message(if (worn) "Logged today's wrist time" else "Removed today's wear"))
         }
     }
+
+    /** Records an accuracy check: the watch was [offsetMs] ahead of [reference] (negative when behind). */
+    fun addReading(reference: ReferenceTime, offsetMs: Long, startsRun: Boolean) = viewModelScope.launch {
+        if (itemId <= 0) return@launch
+        val reading = AccuracyReadingEntity(itemId = itemId, takenAt = reference.millis, offsetMs = offsetMs, startsRun = startsRun, source = reference.source)
+        val id = c.collection.addReading(reading)
+        val readings = state.value.readings.filter { it.id != id } + reading.copy(id = id)
+        val summary = AccuracyMath.summarize(readings, state.value.catalog?.movementType)
+        _events.emit(
+            DetailEvent.Message(
+                when {
+                    startsRun || summary.run.size <= 1 -> "Saved. Check again in a day or two to see its rate."
+                    summary.rate != null -> "Saved · ${AccuracyMath.formatRate(summary.rate.secondsPerDay)}"
+                    else -> "Saved. Check again later today or tomorrow for a rate."
+                },
+            ),
+        )
+    }
+
+    fun deleteReading(id: Long) = viewModelScope.launch { c.collection.deleteReading(id) }
+
+    fun addDocument(kind: DocumentKind, uri: Uri) = viewModelScope.launch {
+        if (itemId <= 0) return@launch
+        val id = c.documents.add(itemId, kind, uri)
+        _events.emit(DetailEvent.Message(if (id != null) "${kind.label} saved" else "Couldn't read that photo"))
+    }
+
+    fun deleteDocument(doc: WatchDocumentEntity) = viewModelScope.launch { c.documents.delete(doc) }
 
     fun setStatus(status: OwnershipStatus) = viewModelScope.launch {
         state.value.item?.let { c.collection.save(it.copy(status = status)) }

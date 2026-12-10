@@ -89,6 +89,31 @@ class OnlineSourcesTest {
     }
 
     @Test
+    fun `louis anthony lists rolex under vendor names like rolexv7 and RolexCPO`() = runBlocking {
+        // Its titles are just "Submariner Date": the brand comes from the vendor, the reference from the handle.
+        val searched = mutableListOf<String?>()
+        routes["www.louisanthony.com/search/suggest.json"] = { r ->
+            val term = r.requestUrl!!.queryParameter("q")
+            searched += term
+            if (term == "126610LN") shopProducts()
+            else shopProducts(
+                """{"title":"Submariner Date","vendor":"rolexv7","type":"","handle":"rolex-submariner-m126610ln-0001","tags":[],"price":"11350.00","compare_at_price_max":"0.00","available":true,"url":"/products/rolex-submariner-m126610ln-0001?_pos=4","image":null,"variants":[]}""",
+                """{"title":"Submariner Date","vendor":"rolexv7","type":"","handle":"rolex-submariner-m126610lv-0002","tags":[],"price":"11900.00","compare_at_price_max":"0.00","available":true,"url":"/products/rolex-submariner-m126610lv-0002","image":null,"variants":[]}""",
+                """{"title":"Submariner Date","vendor":"RolexCPO","type":"","handle":"rolex-certified-pre-owned-submariner-126610ln-g640814","tags":[],"price":"18950.00","compare_at_price_max":"0.00","available":true,"url":"/products/rolex-certified-pre-owned-submariner-126610ln-g640814","image":null,"variants":[]}""",
+            )
+        }
+        val q = query("Rolex", "Submariner Date", "126610LN")
+        val offers = ShopSiteSource(http).search(q, context(ShopSite("Louis Anthony Jewelers", "louisanthony.com", userAdded = false, currency = "USD")))
+        val relevant = offers.filter { OfferFilter.isRelevant(it.title, q, it.matchText) }
+
+        assertEquals(listOf("126610LN", "Rolex Submariner Date"), searched)
+        assertEquals(listOf(11350.0, 18950.0), relevant.map { it.price })
+        assertEquals("Rolex Submariner Date", relevant.first().title)
+        assertEquals(null, relevant.first().condition)
+        assertEquals("certified pre-owned is labelled", "Pre-owned", relevant.last().condition)
+    }
+
+    @Test
     fun `when the reference finds nothing, the shop is searched by model and the reference is matched in its tags`() = runBlocking {
         // Teddy Baldassarre stores Omega's 310.30.42.50.01.002 as the tag "O31030425001002", which its search can't find.
         val searched = mutableListOf<String?>()

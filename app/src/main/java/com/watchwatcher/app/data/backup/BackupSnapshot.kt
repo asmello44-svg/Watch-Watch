@@ -1,6 +1,7 @@
 package com.watchwatcher.app.data.backup
 
 import androidx.room.withTransaction
+import com.watchwatcher.app.data.db.AccuracyReadingEntity
 import com.watchwatcher.app.data.db.CatalogWatchEntity
 import com.watchwatcher.app.data.db.CollectionItemEntity
 import com.watchwatcher.app.data.db.NewsArticleEntity
@@ -22,6 +23,8 @@ data class BackupSnapshot(
     val createdAt: Long = 0,
     val items: List<CollectionItemEntity> = emptyList(),
     val wears: List<WearEntity> = emptyList(),
+    /** Accuracy checks. Photos of receipts and warranty cards stay on the device (and in Android's own backup). */
+    val readings: List<AccuracyReadingEntity> = emptyList(),
     val trackers: List<PriceTrackerEntity> = emptyList(),
     val priceHistory: List<PricePointEntity> = emptyList(),
     /** Watches added by hand or filled in from a brand's website, which the watch database can't bring back. */
@@ -65,6 +68,7 @@ class BackupSnapshots(private val db: WatchDatabase, private val settings: Setti
         createdAt = now,
         items = db.collectionDao().getAll().sortedBy { it.id },
         wears = db.collectionDao().getAllWears().sortedBy { it.id },
+        readings = db.collectionDao().getAllReadings().sortedBy { it.id },
         trackers = db.priceDao().allTrackers().sortedBy { it.id },
         priceHistory = db.priceDao().allHistory().sortedBy { it.id },
         myWatches = db.catalogDao().locallyEnriched().sortedBy { it.id },
@@ -83,6 +87,14 @@ class BackupSnapshots(private val db: WatchDatabase, private val settings: Setti
         db.withTransaction {
             val collection = db.collectionDao()
             val prices = db.priceDao()
+            // Receipt and warranty photos live only on this device. Keep each one with its watch when the backup
+            // has the same watch under the same id; deleting the watches below would otherwise drop them.
+            val before = collection.getAll().associateBy { it.id }
+            val keptDocuments = collection.getAllDocuments().filter { doc ->
+                val local = before[doc.itemId]
+                val restored = snapshot.items.firstOrNull { it.id == doc.itemId }
+                local != null && restored != null && local.brand == restored.brand && local.model == restored.model
+            }
             collection.deleteAllWears()
             collection.deleteAll()
             prices.deleteAllOffers()
@@ -92,6 +104,8 @@ class BackupSnapshots(private val db: WatchDatabase, private val settings: Setti
             if (snapshot.myWatches.isNotEmpty()) db.catalogDao().upsertAll(snapshot.myWatches)
             collection.insertAll(snapshot.items.map { it.copy(imageUri = it.imageUri?.takeIf(::isPortable)) })
             collection.insertWears(snapshot.wears.filter { it.itemId in itemIds }.map { it.copy(id = 0) })
+            collection.insertReadings(snapshot.readings.filter { it.itemId in itemIds }.map { it.copy(id = 0) })
+            if (keptDocuments.isNotEmpty()) collection.insertDocuments(keptDocuments.map { it.copy(id = 0) })
             prices.insertTrackers(snapshot.trackers.map { t -> t.copy(collectionItemId = t.collectionItemId?.takeIf { it in itemIds }) })
             prices.insertPricePoints(snapshot.priceHistory.filter { it.trackerId in trackerIds }.map { it.copy(id = 0) })
 
