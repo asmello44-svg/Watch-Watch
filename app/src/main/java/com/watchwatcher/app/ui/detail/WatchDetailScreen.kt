@@ -80,6 +80,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
+import com.watchwatcher.app.data.net.PictureUrls
 import com.watchwatcher.app.data.db.CatalogWatchEntity
 import com.watchwatcher.app.data.db.OwnershipStatus
 import com.watchwatcher.app.data.db.PriceOfferEntity
@@ -260,6 +261,7 @@ private fun Hero(state: DetailUiState) {
             modifier = Modifier.fillMaxWidth().aspectRatio(1.25f).heightIn(max = 360.dp),
             shape = MaterialTheme.shapes.extraLarge,
             contentScale = ContentScale.Fit,
+            pictureSizePx = PictureUrls.HERO_PX,
         )
         Text(state.brand.uppercase(), style = MaterialTheme.typography.labelLargeEmphasized, color = MaterialTheme.colorScheme.primary)
         Text(state.item?.nickname?.takeIf { it.isNotBlank() } ?: state.model, style = MaterialTheme.typography.headlineMediumEmphasized)

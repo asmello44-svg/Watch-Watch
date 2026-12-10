@@ -1,5 +1,6 @@
 package com.watchwatcher.app.data.price
 
+import com.watchwatcher.app.data.specs.Manufacturers
 import com.watchwatcher.app.data.db.ConditionFilter
 import com.watchwatcher.app.data.db.PriceOfferEntity
 import com.watchwatcher.app.data.db.PriceTrackerEntity
@@ -171,6 +172,22 @@ class DealLogicTest {
         // Henne stays the featured shop; Teddy Baldassarre comes next for brands it carries.
         assertEquals(listOf(Shops.HENNE, Shops.TEDDY_BALDASSARRE), Shops.forBrand("Tudor", trusted).take(2))
         assertEquals(Shops.TEDDY_BALDASSARRE, Shops.forBrand("Omega", trusted)[1])
+    }
+
+    @Test
+    fun `microbrands sell from their own store, which only shows up for that brand`() {
+        val trusted = Shops.DEFAULT_NAMES
+        val monta = Shops.brandStore("Monta")!!
+        assertEquals(ShopType.BOUTIQUE, monta.type)
+        assertTrue(ReputableSellers.evaluate(found("x", 1.0, seller = null, url = "https://www.montawatch.com/products/monta-triumph"), trusted).reputable)
+        assertEquals(monta, Shops.forBrand("Monta", trusted).first { it.type == ShopType.BOUTIQUE })
+        assertTrue("other brands' stores aren't offered for a Rolex", Shops.forBrand("Rolex", trusted).none { it.type == ShopType.BOUTIQUE })
+        assertEquals("Studio Underd0g", Shops.brandStore(Manufacturers.forBrand("Studio Underdog")!!.brand)?.name)
+
+        val links = PriceRepository.shopLinks("Oak & Oscar", "Olmsted 38", "", trusted)
+        assertEquals("Oak & Oscar store", links.first().name)
+        assertEquals("https://www.oakandoscar.com/search?q=Olmsted%2038", links.first().url.replace("+", "%20"))
+        assertEquals("the store isn't listed twice", 1, links.count { "oakandoscar.com" in it.url })
     }
 
     @Test

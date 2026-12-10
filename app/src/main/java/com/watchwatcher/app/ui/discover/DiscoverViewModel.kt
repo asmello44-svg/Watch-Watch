@@ -76,7 +76,7 @@ class DiscoverViewModel(private val c: AppContainer, initialQuery: String) : Vie
     val state: StateFlow<DiscoverUiState> = combine(
         search,
         c.catalog.brands,
-        c.catalog.recentlyUpdated(12),
+        c.catalog.featured(12),
         c.catalog.count,
         c.settings.settings,
     ) { s, brands, recent, count, settings ->

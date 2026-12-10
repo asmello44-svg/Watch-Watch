@@ -54,7 +54,26 @@ object Manufacturers {
         Manufacturer("Timex", "www.timex.com"),
         Manufacturer("Doxa", "www.doxawatches.com"),
         Manufacturer("Christopher Ward", "www.christopherward.com"),
-        Manufacturer("Baltic", "baltic-watches.com"),
+        Manufacturer("Baltic", "baltic-watches.com", listOf("Baltic Watches")),
+        // Independent microbrands that sell direct from their own stores.
+        Manufacturer("Trafford Watch Co.", "www.traffordwatchco.com", listOf("Trafford", "Trafford Watch Company", "Trafford Watch Co")),
+        Manufacturer("Wren", "wrenwatches.com", listOf("Wren Watches")),
+        Manufacturer("Studio Underd0g", "underd0g.com", listOf("Studio Underdog", "Underd0g", "Underdog")),
+        Manufacturer("Monta", "montawatch.com", listOf("Monta Watch")),
+        Manufacturer("Kuoe Kyoto", "www.kuoe-en.com", listOf("Kuoe", "KUOE Kyoto")),
+        Manufacturer("Kiwame Tokyo", "kiwametokyo.com", listOf("Kiwame", "Kiwame Tokyo Asakusa")),
+        Manufacturer("Oak & Oscar", "oakandoscar.com", listOf("Oak and Oscar", "Oak Oscar")),
+        Manufacturer("Lorier", "www.lorierwatches.com", listOf("Lorier Watches")),
+        Manufacturer("Halios", "www.halioswatches.com", listOf("Halios Watches")),
+        Manufacturer("Farer", "www.farer.com", listOf("Farer Watches")),
+        Manufacturer("Brew", "www.brew-watches.com", listOf("Brew Watches", "Brew Watch Co")),
+        Manufacturer("Zelos", "www.zeloswatches.com", listOf("Zelos Watches")),
+        Manufacturer("Serica", "www.serica-watches.com", listOf("Serica Watches")),
+        Manufacturer("Vaer", "www.vaerwatches.com", listOf("Vaer Watches")),
+        Manufacturer("anOrdain", "www.anordain.com", listOf("an Ordain")),
+        Manufacturer("Unimatic", "www.unimaticwatches.com", listOf("Unimatic Watches")),
+        Manufacturer("Nodus", "www.noduswatches.com", listOf("Nodus Watches")),
+        Manufacturer("Furlan Marri", "www.furlanmarri.com", listOf("Furlan Marri Watches")),
     )
 
     fun forUrl(url: String): Manufacturer? {

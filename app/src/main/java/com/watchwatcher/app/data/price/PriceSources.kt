@@ -34,7 +34,7 @@ class SerpApiShoppingSource(private val http: Http) : PriceSource {
         val (country, currency) = countryFor(query.currency)
         val url = "https://serpapi.com/search.json?engine=google_shopping&gl=$country&hl=en&num=60" +
             "&q=${Urls.encode(q)}&api_key=${Urls.encode(ctx.serpApiKey)}"
-        val response = Http.json.decodeFromString(SerpResponse.serializer(), http.get(url, asBrowser = false))
+        val response = Http.json.decodeFromString(SerpResponse.serializer(), http.get(url))
         response.error?.let { throw IllegalStateException(it) }
         return response.shopping_results.orEmpty().mapNotNull { r ->
             val price = r.extracted_price ?: StructuredDataExtractor.parsePrice(r.price) ?: return@mapNotNull null
@@ -98,7 +98,8 @@ class ShopSiteSource(private val http: Http) : PriceSource {
     override fun isConfigured(ctx: PriceSourceContext) = ctx.shopSites.isNotEmpty()
 
     override suspend fun search(query: PriceQuery, ctx: PriceSourceContext): List<FoundOffer> = coroutineScope {
-        ctx.shopSites.map { site ->
+        // A brand's own store is only asked about that brand's watches.
+        ctx.shopSites.filter { it.brand == null || SearchNormalizer.normalize(it.brand) == SearchNormalizer.normalize(query.brand) }.map { site ->
             async { runCatching { searchShop(site, query) }.getOrDefault(emptyList()) }
         }.flatMap { it.await() }
     }
@@ -109,7 +110,9 @@ class ShopSiteSource(private val http: Http) : PriceSource {
         // search can't match (Omega's "310.30.42.50.01.001" kept as "O31030425001001"), so if nothing comes
         // back, search by brand and model; the relevance check still requires the reference.
         val byModel = listOf(query.brand, query.model).filter { it.isNotBlank() }.joinToString(" ").ifBlank { query.text }
-        val searches = listOf(query.reference.ifBlank { query.text }, byModel).distinct()
+        // A brand's own store doesn't name itself in its listings, so search it by model.
+        val searches = if (site.brand != null) listOf(query.reference, query.model).filter { it.isNotBlank() }.distinct().ifEmpty { listOf(query.text) }
+        else listOf(query.reference.ifBlank { query.text }, byModel).distinct()
         var products = emptyList<JsonObject>()
         for (term in searches) {
             products = suggest(host, term)
@@ -171,7 +174,8 @@ class ShopSiteSource(private val http: Http) : PriceSource {
         val skus = (p["variants"] as? JsonArray).orEmpty().mapNotNull { (it as? JsonObject)?.string("sku") }
         // Shops often drop the brand from the title ("Black Bay 58 GMT"). The vendor is only added when it is
         // a watch brand: Henne lists pre-owned Rolex under "Rolex Certified Pre-Owned".
-        val brand = brandHint?.takeIf { vendor.equals(it, ignoreCase = true) }
+        val brand = site.brand
+            ?: brandHint?.takeIf { vendor.equals(it, ignoreCase = true) }
             ?: Manufacturers.forBrand(vendor)?.brand?.takeIf { vendor.isNotBlank() }
         val shownTitle = if (brand == null || title.contains(brand, ignoreCase = true)) title else "$brand $title"
         val preOwned = PRE_OWNED_WORDS.containsMatchIn("$vendor $title ${tags.joinToString(" ")}")
@@ -188,7 +192,7 @@ class ShopSiteSource(private val http: Http) : PriceSource {
             imageUrl = image?.let { if (it.startsWith("//")) "https:$it" else it },
             trustedBySource = site.userAdded,
             trustNote = if (site.userAdded) "Your shop" else null,
-            matchText = (listOf(vendor, p.string("handle").orEmpty()) + tags + skus).joinToString(" "),
+            matchText = (listOfNotNull(site.brand, vendor, p.string("handle").orEmpty()) + tags + skus).joinToString(" "),
         )
     }
 

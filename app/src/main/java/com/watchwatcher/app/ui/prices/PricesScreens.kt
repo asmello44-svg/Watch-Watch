@@ -1,5 +1,6 @@
 package com.watchwatcher.app.ui.prices
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -76,6 +77,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.watchwatcher.app.ui.common.colorfulTopBarColors
+import com.watchwatcher.app.ui.common.headerBrush
 import com.watchwatcher.app.data.db.ConditionFilter
 import com.watchwatcher.app.data.price.Money
 import com.watchwatcher.app.data.specs.StructuredDataExtractor
@@ -118,6 +121,8 @@ fun PricesScreen(
         snackbarHost = { SnackbarHost(snackbar) },
         topBar = {
             LargeFlexibleTopAppBar(
+                colors = colorfulTopBarColors(),
+                modifier = Modifier.background(headerBrush()),
                 title = { Text("Price tracker") },
                 subtitle = { Text("${state.trackers.size} watches · checked every ${state.settings.priceCheckIntervalHours} h") },
                 actions = {

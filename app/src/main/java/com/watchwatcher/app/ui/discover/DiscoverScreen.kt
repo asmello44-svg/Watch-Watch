@@ -1,5 +1,6 @@
 package com.watchwatcher.app.ui.discover
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,6 +22,8 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
@@ -52,7 +56,6 @@ import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SearchBar
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -61,9 +64,10 @@ import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.carousel.HorizontalMultiBrowseCarousel
 import androidx.compose.material3.carousel.rememberCarouselState
-import androidx.compose.material3.rememberSearchBarState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -73,22 +77,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import coil3.compose.AsyncImage
+import com.watchwatcher.app.ui.common.pageWashBrush
 import com.watchwatcher.app.data.catalog.SearchOptions
 import com.watchwatcher.app.data.catalog.SearchSuggestion
 import com.watchwatcher.app.data.catalog.SizeRange
 import com.watchwatcher.app.data.catalog.SuggestionKind
 import com.watchwatcher.app.data.db.CatalogWatchEntity
 import com.watchwatcher.app.data.price.Money
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.layout.ContentScale
-import coil3.compose.AsyncImage
 import com.watchwatcher.app.ui.common.BrandMark
 import com.watchwatcher.app.ui.common.ContentCard
 import com.watchwatcher.app.ui.common.EmptyState
@@ -118,7 +126,7 @@ fun DiscoverScreen(
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
     val textState = rememberTextFieldState(initialQuery)
-    val searchBarState = rememberSearchBarState()
+    val keyboard = LocalSoftwareKeyboardController.current
     val focus = remember { FocusRequester() }
 
     LaunchedEffect(Unit) { snapshotFlow { textState.text.toString() }.collect { vm.setQuery(it) } }
@@ -139,7 +147,7 @@ fun DiscoverScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = padding.calculateBottomPadding() + 32.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().background(pageWashBrush()),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }, key = "search") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -161,27 +169,39 @@ fun DiscoverScreen(
                         }
                         IconButton(onClick = onOpenSettings) { Icon(Icons.Outlined.Settings, "Settings") }
                     }
-                    SearchBar(
-                        state = searchBarState,
-                        modifier = Modifier.fillMaxWidth(),
-                        inputField = {
-                            SearchBarDefaults.InputField(
-                                textFieldState = textState,
-                                searchBarState = searchBarState,
-                                onSearch = { vm.setQuery(it) },
-                                modifier = Modifier.focusRequester(focus),
-                                placeholder = { Text("e.g. Submariner, 126610LN or Pepsi") },
-                                leadingIcon = { Icon(Icons.Outlined.Search, null) },
-                                trailingIcon = {
+                    // A plain text field styled as a search bar. Material's collapsed SearchBar turns the
+                    // on-screen keyboard off (it expects an expanded search view to take the typing), so
+                    // on a phone it could be focused but never typed into.
+                    Surface(shape = SearchBarDefaults.inputFieldShape, color = SearchBarDefaults.colors().containerColor) {
+                        TextField(
+                            state = textState,
+                            modifier = Modifier.fillMaxWidth().focusRequester(focus),
+                            placeholder = { Text("e.g. Submariner, 126610LN or Pepsi") },
+                            leadingIcon = { Box(Modifier.offset(x = 4.dp)) { Icon(Icons.Outlined.Search, null) } },
+                            trailingIcon = {
+                                Box(Modifier.offset(x = (-4).dp)) {
                                     if (textState.text.isNotEmpty()) {
                                         IconButton(onClick = { textState.setTextAndPlaceCursorAtEnd("") }) { Icon(Icons.Outlined.Close, "Clear search") }
                                     } else {
                                         IconButton(onClick = onImport) { Icon(Icons.Outlined.AddLink, "Import from a link") }
                                     }
-                                },
-                            )
-                        },
-                    )
+                                }
+                            },
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            onKeyboardAction = {
+                                vm.setQuery(textState.text.toString())
+                                keyboard?.hide()
+                            },
+                            lineLimits = TextFieldLineLimits.SingleLine,
+                            shape = SearchBarDefaults.inputFieldShape,
+                            colors = SearchBarDefaults.inputFieldColors().copy(
+                                focusedIndicatorColor = Color.Transparent,
+                                unfocusedIndicatorColor = Color.Transparent,
+                                disabledIndicatorColor = Color.Transparent,
+                            ),
+                            contentPadding = TextFieldDefaults.contentPaddingWithoutLabel(),
+                        )
+                    }
                     if (state.search.suggestions.isNotEmpty()) {
                         SuggestionRow(state.search.suggestions) { suggestion ->
                             when (suggestion.kind) {

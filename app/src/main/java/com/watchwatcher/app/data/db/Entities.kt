@@ -4,11 +4,13 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import kotlinx.serialization.Serializable
 
 /**
  * A reference entry in the watch database. Entries come from the bundled seed catalog,
  * the remote community catalog, the manufacturer's website, or the user.
  */
+@Serializable
 @Entity(
     tableName = "catalog_watches",
     indices = [Index("brand"), Index("searchText")],
@@ -59,6 +61,7 @@ data class CatalogWatchEntity(
 enum class OwnershipStatus { OWNED, WISHLIST, SOLD }
 
 /** A watch the user owns, wants, or has sold. */
+@Serializable
 @Entity(
     tableName = "collection_items",
     indices = [Index("catalogId"), Index("status")],
@@ -91,6 +94,7 @@ data class CollectionItemEntity(
 }
 
 /** One day a watch was worn ("wrist time"). */
+@Serializable
 @Entity(
     tableName = "wear_log",
     foreignKeys = [
@@ -113,6 +117,7 @@ data class WearEntity(
 enum class ConditionFilter { ANY, NEW, PRE_OWNED }
 
 /** A watch whose market price is monitored in the background. */
+@Serializable
 @Entity(tableName = "price_trackers", indices = [Index("catalogId")])
 data class PriceTrackerEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -179,6 +184,7 @@ data class PriceOfferEntity(
 }
 
 /** Aggregated price for a tracker at a point in time, used for history charts. */
+@Serializable
 @Entity(
     tableName = "price_history",
     foreignKeys = [
@@ -202,6 +208,7 @@ data class PricePointEntity(
 
 enum class NewsCategory { LAUNCH, REVIEW, INDUSTRY, AUCTION, EVENT, OTHER }
 
+@Serializable
 @Entity(tableName = "news_articles", indices = [Index("publishedAt"), Index("category")])
 data class NewsArticleEntity(
     @PrimaryKey val id: String,

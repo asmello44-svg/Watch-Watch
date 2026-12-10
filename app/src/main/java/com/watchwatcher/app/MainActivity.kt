@@ -28,6 +28,7 @@ class MainActivity : ComponentActivity() {
     /** Buffered so a notification tap or shared link that launches the app waits for the UI. */
     private val commands = Channel<AppCommand>(Channel.UNLIMITED)
     private var settingsLoaded = false
+    private var backingUp = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Hold the splash until the theme preference is known, but never longer than ~600 ms.
@@ -41,11 +42,20 @@ class MainActivity : ComponentActivity() {
         setContent {
             val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = null)
             val s = settings ?: return@setContent
-            SideEffect { settingsLoaded = true }
-            WatchWatcherTheme(themeMode = s.themeMode, dynamicColor = s.dynamicColor) {
+            SideEffect {
+                settingsLoaded = true
+                backingUp = s.googleEmail.isNotBlank()
+            }
+            WatchWatcherTheme(themeMode = s.themeMode, palette = s.palette, colorStyle = s.colorStyle) {
                 WatchWatcherAppUi(commands.receiveAsFlow())
             }
         }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Leaving the app is a natural moment to save changes to the user's Google backup.
+        if (backingUp && !isChangingConfigurations) (application as WatchWatcherApp).container.scheduler.backUpSoon()
     }
 
     override fun onNewIntent(intent: Intent) {

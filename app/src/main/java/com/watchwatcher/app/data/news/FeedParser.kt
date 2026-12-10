@@ -35,6 +35,17 @@ object FeedParser {
         }
     }
 
+    /**
+     * A story's headline, or null for what isn't one: Google News also lists bits of a site's
+     * own pages, such as "| recent posts" or a bare page number.
+     */
+    internal fun headline(raw: String): String? {
+        val title = raw.trim()
+        if (title.isEmpty() || title.first() in "|-–—:·•/") return null
+        val words = title.split(Regex("\\s+")).count { word -> word.count(Char::isLetter) >= 2 }
+        return title.takeIf { words >= 3 }
+    }
+
     private fun rssItem(item: Element): FeedItem? {
         val rawTitle = item.child("title")?.text()?.let(::decode) ?: return null
         val link = item.child("link")?.text()?.trim()?.takeIf { it.isNotEmpty() }
@@ -42,9 +53,9 @@ object FeedParser {
             ?: return null
         val source = item.child("source")
         val sourceName = source?.text()?.takeIf { it.isNotBlank() }
-        // Google News appends " - Publication"; an item that is only that suffix has no headline and is skipped.
-        val title = (if (sourceName != null) rawTitle.replace(Regex("\\s*-\\s*${Regex.escape(sourceName)}\\s*$"), "") else rawTitle)
-            .takeIf { it.isNotBlank() } ?: return null
+        // Google News appends " - Publication"; what's left must still be a headline.
+        val title = headline(if (sourceName != null) rawTitle.replace(Regex("\\s*-\\s*${Regex.escape(sourceName)}\\s*$"), "") else rawTitle)
+            ?: return null
         val descriptionHtml = item.child("description")?.text()
         val contentHtml = item.firstByTag("content:encoded")?.text()
         val image = item.firstByTag("media:content")?.attr("url")?.takeIf { it.isNotBlank() && !it.endsWith(".mp4") }
@@ -63,7 +74,7 @@ object FeedParser {
     }
 
     private fun atomEntry(entry: Element): FeedItem? {
-        val title = entry.child("title")?.text()?.let(::decode)?.takeIf { it.isNotBlank() } ?: return null
+        val title = entry.child("title")?.text()?.let(::decode)?.let(::headline) ?: return null
         val links = entry.select("link")
         val link = (links.firstOrNull { it.attr("rel") == "alternate" } ?: links.firstOrNull { it.attr("rel").isEmpty() } ?: links.firstOrNull())
             ?.attr("href")?.takeIf { it.isNotBlank() } ?: return null

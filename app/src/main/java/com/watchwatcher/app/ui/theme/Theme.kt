@@ -8,92 +8,24 @@ import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Shapes
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
-import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import com.materialkolor.dynamiccolor.ColorSpec
+import com.materialkolor.hct.Hct
+import com.materialkolor.scheme.DynamicScheme
+import com.materialkolor.scheme.SchemeExpressive
+import com.materialkolor.scheme.SchemeTonalSpot
+import com.materialkolor.scheme.SchemeVibrant
+import com.watchwatcher.app.data.settings.AppPalette
+import com.watchwatcher.app.data.settings.ColorStyle
 import com.watchwatcher.app.data.settings.ThemeMode
-
-/** "Horology" palette: deep dial teal with a champagne-gold accent. */
-private val LightColors = lightColorScheme(
-    primary = Color(0xFF0F6B5C),
-    onPrimary = Color(0xFFFFFFFF),
-    primaryContainer = Color(0xFFA3F2DE),
-    onPrimaryContainer = Color(0xFF00201A),
-    secondary = Color(0xFF4A635C),
-    onSecondary = Color(0xFFFFFFFF),
-    secondaryContainer = Color(0xFFCCE8DF),
-    onSecondaryContainer = Color(0xFF06201A),
-    tertiary = Color(0xFF7C5800),
-    onTertiary = Color(0xFFFFFFFF),
-    tertiaryContainer = Color(0xFFFFDEA6),
-    onTertiaryContainer = Color(0xFF271900),
-    error = Color(0xFFBA1A1A),
-    onError = Color(0xFFFFFFFF),
-    errorContainer = Color(0xFFFFDAD6),
-    onErrorContainer = Color(0xFF410002),
-    background = Color(0xFFF5FBF8),
-    onBackground = Color(0xFF171D1B),
-    surface = Color(0xFFF5FBF8),
-    onSurface = Color(0xFF171D1B),
-    surfaceVariant = Color(0xFFDBE5E0),
-    onSurfaceVariant = Color(0xFF3F4946),
-    outline = Color(0xFF6F7976),
-    outlineVariant = Color(0xFFBFC9C5),
-    inverseSurface = Color(0xFF2B3230),
-    inverseOnSurface = Color(0xFFECF2EF),
-    inversePrimary = Color(0xFF87D6C3),
-    surfaceDim = Color(0xFFD5DBD9),
-    surfaceBright = Color(0xFFF5FBF8),
-    surfaceContainerLowest = Color(0xFFFFFFFF),
-    surfaceContainerLow = Color(0xFFEFF5F2),
-    surfaceContainer = Color(0xFFE9EFEC),
-    surfaceContainerHigh = Color(0xFFE4EAE7),
-    surfaceContainerHighest = Color(0xFFDEE4E1),
-)
-
-private val DarkColors = darkColorScheme(
-    primary = Color(0xFF87D6C3),
-    onPrimary = Color(0xFF00382E),
-    primaryContainer = Color(0xFF005144),
-    onPrimaryContainer = Color(0xFFA3F2DE),
-    secondary = Color(0xFFB1CCC3),
-    onSecondary = Color(0xFF1C352F),
-    secondaryContainer = Color(0xFF334B45),
-    onSecondaryContainer = Color(0xFFCCE8DF),
-    tertiary = Color(0xFFF2BF48),
-    onTertiary = Color(0xFF412D00),
-    tertiaryContainer = Color(0xFF5E4200),
-    onTertiaryContainer = Color(0xFFFFDEA6),
-    error = Color(0xFFFFB4AB),
-    onError = Color(0xFF690005),
-    errorContainer = Color(0xFF93000A),
-    onErrorContainer = Color(0xFFFFDAD6),
-    background = Color(0xFF0E1513),
-    onBackground = Color(0xFFDEE4E1),
-    surface = Color(0xFF0E1513),
-    onSurface = Color(0xFFDEE4E1),
-    surfaceVariant = Color(0xFF3F4946),
-    onSurfaceVariant = Color(0xFFBFC9C5),
-    outline = Color(0xFF899390),
-    outlineVariant = Color(0xFF3F4946),
-    inverseSurface = Color(0xFFDEE4E1),
-    inverseOnSurface = Color(0xFF2B3230),
-    inversePrimary = Color(0xFF0F6B5C),
-    surfaceDim = Color(0xFF0E1513),
-    surfaceBright = Color(0xFF343B39),
-    surfaceContainerLowest = Color(0xFF090F0E),
-    surfaceContainerLow = Color(0xFF171D1B),
-    surfaceContainer = Color(0xFF1B211F),
-    surfaceContainerHigh = Color(0xFF252B2A),
-    surfaceContainerHighest = Color(0xFF303634),
-)
 
 private val ExpressiveShapes = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
@@ -118,10 +50,54 @@ val LocalExtendedColors = staticCompositionLocalOf {
     ExtendedColors(Color(0xFF1B7F3A), Color.White, Color(0xFFB7F1BE), Color(0xFFBA1A1A), Color(0xFFB8893A), Color.White)
 }
 
+/** Builds a Material 3 color scheme from a seed color, the way Android builds one from the wallpaper. */
+fun schemeFor(seed: Long, style: ColorStyle, dark: Boolean): ColorScheme {
+    val hct = Hct.fromInt(seed.toInt())
+    val spec = ColorSpec.SpecVersion.SPEC_2025
+    val platform = DynamicScheme.Platform.PHONE
+    val s: DynamicScheme = when (style) {
+        ColorStyle.CALM -> SchemeTonalSpot(hct, dark, 0.0, spec, platform)
+        ColorStyle.VIBRANT -> SchemeVibrant(hct, dark, 0.0, spec, platform)
+        ColorStyle.EXPRESSIVE -> SchemeExpressive(hct, dark, 0.0, spec, platform)
+    }
+    fun c(argb: Int) = Color(argb)
+    return ColorScheme(
+        primary = c(s.primary), onPrimary = c(s.onPrimary),
+        primaryContainer = c(s.primaryContainer), onPrimaryContainer = c(s.onPrimaryContainer),
+        inversePrimary = c(s.inversePrimary),
+        secondary = c(s.secondary), onSecondary = c(s.onSecondary),
+        secondaryContainer = c(s.secondaryContainer), onSecondaryContainer = c(s.onSecondaryContainer),
+        tertiary = c(s.tertiary), onTertiary = c(s.onTertiary),
+        tertiaryContainer = c(s.tertiaryContainer), onTertiaryContainer = c(s.onTertiaryContainer),
+        background = c(s.background), onBackground = c(s.onBackground),
+        surface = c(s.surface), onSurface = c(s.onSurface),
+        surfaceVariant = c(s.surfaceVariant), onSurfaceVariant = c(s.onSurfaceVariant),
+        surfaceTint = c(s.surfaceTint),
+        inverseSurface = c(s.inverseSurface), inverseOnSurface = c(s.inverseOnSurface),
+        error = c(s.error), onError = c(s.onError),
+        errorContainer = c(s.errorContainer), onErrorContainer = c(s.onErrorContainer),
+        outline = c(s.outline), outlineVariant = c(s.outlineVariant), scrim = c(s.scrim),
+        surfaceBright = c(s.surfaceBright), surfaceDim = c(s.surfaceDim),
+        surfaceContainer = c(s.surfaceContainer), surfaceContainerHigh = c(s.surfaceContainerHigh),
+        surfaceContainerHighest = c(s.surfaceContainerHighest), surfaceContainerLow = c(s.surfaceContainerLow),
+        surfaceContainerLowest = c(s.surfaceContainerLowest),
+        primaryFixed = c(s.primaryFixed), primaryFixedDim = c(s.primaryFixedDim),
+        onPrimaryFixed = c(s.onPrimaryFixed), onPrimaryFixedVariant = c(s.onPrimaryFixedVariant),
+        secondaryFixed = c(s.secondaryFixed), secondaryFixedDim = c(s.secondaryFixedDim),
+        onSecondaryFixed = c(s.onSecondaryFixed), onSecondaryFixedVariant = c(s.onSecondaryFixedVariant),
+        tertiaryFixed = c(s.tertiaryFixed), tertiaryFixedDim = c(s.tertiaryFixedDim),
+        onTertiaryFixed = c(s.onTertiaryFixed), onTertiaryFixedVariant = c(s.onTertiaryFixedVariant),
+    )
+}
+
+/** Whether "Your wallpaper" can be offered: Android builds wallpaper colors from Android 12. */
+val wallpaperColorsAvailable: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
 @Composable
 fun WatchWatcherTheme(
     themeMode: ThemeMode = ThemeMode.SYSTEM,
-    dynamicColor: Boolean = true,
+    palette: AppPalette = AppPalette.HOROLOGY,
+    colorStyle: ColorStyle = ColorStyle.EXPRESSIVE,
     content: @Composable () -> Unit,
 ) {
     val dark = when (themeMode) {
@@ -130,16 +106,16 @@ fun WatchWatcherTheme(
         ThemeMode.DARK -> true
     }
     val context = LocalContext.current
-    val colors: ColorScheme = when {
-        dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ->
-            if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
-        dark -> DarkColors
-        else -> LightColors
+    val colors: ColorScheme = if (palette == AppPalette.WALLPAPER && wallpaperColorsAvailable) {
+        if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+    } else {
+        val seed = if (palette == AppPalette.WALLPAPER) AppPalette.HOROLOGY.seed else palette.seed
+        remember(seed, colorStyle, dark) { schemeFor(seed, colorStyle, dark) }
     }
     val extended = if (dark) {
-        ExtendedColors(Color(0xFF7DDC8E), Color(0xFF00391A), Color(0xFF005227), Color(0xFFFFB4AB), Color(0xFFF2BF48), Color(0xFF412D00))
+        ExtendedColors(Color(0xFF7DDC8E), Color(0xFF00391A), Color(0xFF005227), Color(0xFFFFB4AB), colors.tertiary, colors.onTertiary)
     } else {
-        ExtendedColors(Color(0xFF1B7F3A), Color.White, Color(0xFFB7F1BE), Color(0xFFBA1A1A), Color(0xFF8A6100), Color.White)
+        ExtendedColors(Color(0xFF1B7F3A), Color.White, Color(0xFFB7F1BE), Color(0xFFBA1A1A), colors.tertiary, colors.onTertiary)
     }
     androidx.compose.runtime.CompositionLocalProvider(LocalExtendedColors provides extended) {
         MaterialExpressiveTheme(

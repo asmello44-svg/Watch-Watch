@@ -19,9 +19,29 @@ import kotlinx.coroutines.flow.map
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
+/** The app's color palettes, each grown from one seed color. [WALLPAPER] follows the phone's wallpaper (Android 12+). */
+enum class AppPalette(val label: String, val seed: Long) {
+    HOROLOGY("Horology teal", 0xFF0F6B5C),
+    OCEAN("Ocean blue", 0xFF1559C7),
+    RACING_GREEN("Racing green", 0xFF1E6B2E),
+    BURGUNDY("Burgundy", 0xFF8C1D40),
+    CHAMPAGNE("Champagne gold", 0xFFB8892E),
+    SUNBURST("Sunburst orange", 0xFFE5600B),
+    SALMON("Salmon dial", 0xFFE47A62),
+    AMETHYST("Amethyst", 0xFF6B3FC0),
+    ICE_BLUE("Ice blue", 0xFF4FA8D8),
+    MINT("Mint", 0xFF2FB58A),
+    STEEL("Steel", 0xFF5A6B78),
+    WALLPAPER("Your wallpaper", 0xFF0F6B5C),
+}
+
+/** How strongly the palette colors the app. */
+enum class ColorStyle(val label: String) { CALM("Calm"), VIBRANT("Vibrant"), EXPRESSIVE("Expressive") }
+
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val dynamicColor: Boolean = true,
+    val palette: AppPalette = AppPalette.HOROLOGY,
+    val colorStyle: ColorStyle = ColorStyle.EXPRESSIVE,
     val currency: String = "USD",
     val priceCheckIntervalHours: Int = 6,
     val newsCheckIntervalHours: Int = 3,
@@ -46,6 +66,17 @@ data class AppSettings(
     val fcmToken: String = "",
     val onboardingDone: Boolean = false,
     val shopsHintDismissed: Boolean = false,
+    /** The Google account backups go to, or blank when signed out. */
+    val googleEmail: String = "",
+    val googleName: String = "",
+    val lastBackupAt: Long = 0,
+    /** Hash of what was last uploaded, so unchanged data isn't sent again. */
+    val backupHash: String = "",
+    /** Drive's modified time for the backup this device last wrote or restored. */
+    val backupRemoteModified: String = "",
+    val backupError: String = "",
+    /** Another device changed the backup since this one last saw it; the user decides which copy wins. */
+    val backupConflict: Boolean = false,
 ) {
     val hasSerpApi: Boolean get() = serpApiKey.isNotBlank()
     val hasYoutube: Boolean get() = youtubeApiKey.isNotBlank()
@@ -57,7 +88,8 @@ class SettingsRepository(private val context: Context) {
 
     private object Keys {
         val themeMode = stringPreferencesKey("theme_mode")
-        val dynamicColor = booleanPreferencesKey("dynamic_color")
+        val palette = stringPreferencesKey("palette")
+        val colorStyle = stringPreferencesKey("color_style")
         val currency = stringPreferencesKey("currency")
         val priceInterval = intPreferencesKey("price_interval_h")
         val newsInterval = intPreferencesKey("news_interval_h")
@@ -81,13 +113,21 @@ class SettingsRepository(private val context: Context) {
         val fcmToken = stringPreferencesKey("fcm_token")
         val onboardingDone = booleanPreferencesKey("onboarding_done")
         val shopsHintDismissed = booleanPreferencesKey("shops_hint_dismissed")
+        val googleEmail = stringPreferencesKey("google_email")
+        val googleName = stringPreferencesKey("google_name")
+        val lastBackupAt = longPreferencesKey("last_backup_at")
+        val backupHash = stringPreferencesKey("backup_hash")
+        val backupRemoteModified = stringPreferencesKey("backup_remote_modified")
+        val backupError = stringPreferencesKey("backup_error")
+        val backupConflict = booleanPreferencesKey("backup_conflict")
     }
 
     val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
         val d = AppSettings()
         AppSettings(
             themeMode = p[Keys.themeMode]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: d.themeMode,
-            dynamicColor = p[Keys.dynamicColor] ?: d.dynamicColor,
+            palette = p[Keys.palette]?.let { runCatching { AppPalette.valueOf(it) }.getOrNull() } ?: d.palette,
+            colorStyle = p[Keys.colorStyle]?.let { runCatching { ColorStyle.valueOf(it) }.getOrNull() } ?: d.colorStyle,
             currency = p[Keys.currency] ?: d.currency,
             priceCheckIntervalHours = p[Keys.priceInterval] ?: d.priceCheckIntervalHours,
             newsCheckIntervalHours = p[Keys.newsInterval] ?: d.newsCheckIntervalHours,
@@ -110,13 +150,21 @@ class SettingsRepository(private val context: Context) {
             fcmToken = p[Keys.fcmToken] ?: d.fcmToken,
             onboardingDone = p[Keys.onboardingDone] ?: d.onboardingDone,
             shopsHintDismissed = p[Keys.shopsHintDismissed] ?: d.shopsHintDismissed,
+            googleEmail = p[Keys.googleEmail] ?: d.googleEmail,
+            googleName = p[Keys.googleName] ?: d.googleName,
+            lastBackupAt = p[Keys.lastBackupAt] ?: d.lastBackupAt,
+            backupHash = p[Keys.backupHash] ?: d.backupHash,
+            backupRemoteModified = p[Keys.backupRemoteModified] ?: d.backupRemoteModified,
+            backupError = p[Keys.backupError] ?: d.backupError,
+            backupConflict = p[Keys.backupConflict] ?: d.backupConflict,
         )
     }
 
     suspend fun current(): AppSettings = settings.first()
 
     suspend fun setThemeMode(mode: ThemeMode) = edit { it[Keys.themeMode] = mode.name }
-    suspend fun setDynamicColor(enabled: Boolean) = edit { it[Keys.dynamicColor] = enabled }
+    suspend fun setPalette(palette: AppPalette) = edit { it[Keys.palette] = palette.name }
+    suspend fun setColorStyle(style: ColorStyle) = edit { it[Keys.colorStyle] = style.name }
     suspend fun setCurrency(currency: String) = edit { it[Keys.currency] = currency }
     suspend fun setPriceInterval(hours: Int) = edit { it[Keys.priceInterval] = hours }
     suspend fun setNewsInterval(hours: Int) = edit { it[Keys.newsInterval] = hours }
@@ -163,6 +211,85 @@ class SettingsRepository(private val context: Context) {
     suspend fun removeCustomFeed(url: String) = edit {
         it[Keys.customFeeds] = (it[Keys.customFeeds] ?: emptySet()) - url
         it[Keys.disabledFeeds] = (it[Keys.disabledFeeds] ?: emptySet()) - NewsFeeds.customFeedId(url)
+    }
+
+    /** The preferences worth keeping in a Google backup. API keys and per-device state are left out. */
+    suspend fun backupSettings(): BackupSettings {
+        val s = current()
+        return BackupSettings(
+            themeMode = s.themeMode.name,
+            palette = s.palette.name,
+            colorStyle = s.colorStyle.name,
+            currency = s.currency,
+            priceCheckIntervalHours = s.priceCheckIntervalHours,
+            newsCheckIntervalHours = s.newsCheckIntervalHours,
+            notifyPriceDrops = s.notifyPriceDrops,
+            notifySales = s.notifySales,
+            notifyNews = s.notifyNews,
+            notifyLaunchesOnlyForMyBrands = s.notifyLaunchesOnlyForMyBrands,
+            notifyServiceReminders = s.notifyServiceReminders,
+            saleThresholdPercent = s.saleThresholdPercent,
+            trustedSellers = s.trustedSellers,
+            knownShops = Shops.DEFAULT_NAMES,
+            shopSites = s.shopSites,
+            disabledFeedIds = s.disabledFeedIds,
+            customFeeds = s.customFeeds,
+            newsKeywords = s.newsKeywords,
+            catalogUrl = s.catalogUrl,
+        )
+    }
+
+    suspend fun restoreSettings(b: BackupSettings) = edit { p ->
+        runCatching { ThemeMode.valueOf(b.themeMode) }.getOrNull()?.let { p[Keys.themeMode] = it.name }
+        runCatching { AppPalette.valueOf(b.palette) }.getOrNull()?.let { p[Keys.palette] = it.name }
+        runCatching { ColorStyle.valueOf(b.colorStyle) }.getOrNull()?.let { p[Keys.colorStyle] = it.name }
+        p[Keys.currency] = b.currency
+        p[Keys.priceInterval] = b.priceCheckIntervalHours
+        p[Keys.newsInterval] = b.newsCheckIntervalHours
+        p[Keys.notifyPriceDrops] = b.notifyPriceDrops
+        p[Keys.notifySales] = b.notifySales
+        p[Keys.notifyNews] = b.notifyNews
+        p[Keys.notifyMyBrandsOnly] = b.notifyLaunchesOnlyForMyBrands
+        p[Keys.notifyService] = b.notifyServiceReminders
+        p[Keys.saleThreshold] = b.saleThresholdPercent
+        // Shops added to the app after the backup was made are switched on, as after an update.
+        p[Keys.trustedSellers] = b.trustedSellers
+        p[Keys.knownShops] = b.knownShops
+        p[Keys.shopSites] = b.shopSites
+        p[Keys.disabledFeeds] = b.disabledFeedIds
+        p[Keys.customFeeds] = b.customFeeds
+        p[Keys.newsKeywords] = b.newsKeywords
+        if (b.catalogUrl.isNotBlank()) p[Keys.catalogUrl] = b.catalogUrl
+    }
+
+    suspend fun setGoogleAccount(email: String, name: String) = edit {
+        if (it[Keys.googleEmail] != email) clearBackupState(it)
+        it[Keys.googleEmail] = email
+        it[Keys.googleName] = name
+    }
+
+    suspend fun signOutGoogle() = edit {
+        it.remove(Keys.googleEmail)
+        it.remove(Keys.googleName)
+        clearBackupState(it)
+    }
+
+    suspend fun recordBackup(at: Long, hash: String, remoteModified: String) = edit {
+        it[Keys.lastBackupAt] = at
+        it[Keys.backupHash] = hash
+        it[Keys.backupRemoteModified] = remoteModified
+        it.remove(Keys.backupError)
+        it.remove(Keys.backupConflict)
+    }
+
+    suspend fun setBackupError(message: String?) = edit {
+        if (message == null) it.remove(Keys.backupError) else it[Keys.backupError] = message
+    }
+
+    suspend fun setBackupConflict(conflict: Boolean) = edit { it[Keys.backupConflict] = conflict }
+
+    private fun clearBackupState(p: androidx.datastore.preferences.core.MutablePreferences) {
+        listOf(Keys.lastBackupAt, Keys.backupHash, Keys.backupRemoteModified, Keys.backupError, Keys.backupConflict).forEach { p.remove(it) }
     }
 
     private suspend fun edit(block: (androidx.datastore.preferences.core.MutablePreferences) -> Unit) {

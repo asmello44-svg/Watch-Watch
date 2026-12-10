@@ -1,6 +1,10 @@
 package com.watchwatcher.app.ui
 
 import android.view.KeyEvent
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
@@ -38,6 +42,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RuntimeEnvironment
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.util.concurrent.TimeUnit
@@ -176,6 +181,55 @@ class AppScreenshotTest {
         }
     }
 
+    @Test
+    fun `settings show the Google backup once signed in`() {
+        RuntimeEnvironment.setQualifiers("w411dp-h891dp-port-xhdpi")
+        runBlocking {
+            app.container.settings.setGoogleAccount("collector@example.com", "Alex Collector")
+            app.container.settings.recordBackup(System.currentTimeMillis() - 5 * 60_000, "hash", "2026-12-10T10:00:00.000Z")
+        }
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use {
+                compose.waitForText("Speedmaster")
+                compose.onAllNodes(hasContentDescription("Settings")).onFirst().performClick()
+                compose.waitForText("collector@example.com")
+                compose.waitForText("Backed up 5 min")
+                compose.waitForText("Back up now")
+                compose.shot("phone-15-google-signed-in")
+            }
+        } finally {
+            runBlocking { app.container.settings.signOutGoogle() } // settings outlive the test
+        }
+    }
+
+    @Test
+    fun `tapping the search field opens the on-screen keyboard`() {
+        RuntimeEnvironment.setQualifiers("w411dp-h891dp-port-xhdpi")
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            compose.waitForText("Speedmaster")
+            compose.clickText("Search", exact = true)
+            compose.waitForText("Browse by brand")
+            val field = compose.onAllNodes(hasSetTextAction()).onFirst()
+            field.performClick() // a finger tap, so the app is in touch mode as on a phone
+            compose.mainClock.advanceTimeBy(1_000)
+            compose.waitForIdle()
+            field.assertIsFocused()
+            var editing = false
+            var keyboardShown = false
+            scenario.onActivity { activity ->
+                editing = activity.window.decorView.anyView { it.onCheckIsTextEditor() }
+                keyboardShown = shadowOf(activity.getSystemService(InputMethodManager::class.java)).isSoftInputVisible
+            }
+            assertTrue("The search field took focus but didn't start typing", editing)
+            assertTrue("The on-screen keyboard didn't open", keyboardShown)
+            field.performTextInput("sub")
+            compose.waitForText("126610LV")
+        }
+    }
+
+    private fun View.anyView(test: (View) -> Boolean): Boolean =
+        test(this) || (this is ViewGroup && (0 until childCount).any { getChildAt(it).anyView(test) })
+
     private fun tour(prefix: String, wide: Boolean) {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             fun back() {
@@ -232,6 +286,16 @@ class AppScreenshotTest {
             compose.shot("$prefix-11-news")
 
             compose.onAllNodes(hasContentDescription("Settings")).onFirst().performClick()
+            compose.waitForText("Sign in with Google")
+            compose.shot("$prefix-14-google-account")
+            // Palettes: pick one, show it, then go back to the default so later screens match.
+            compose.onAllNodesWithText("Colors").onFirst().performScrollTo()
+            compose.clickText("Burgundy", exact = true)
+            compose.waitForIdle()
+            compose.onAllNodesWithText("Colors").onFirst().performScrollTo()
+            compose.shot("$prefix-16-colors")
+            compose.clickText("Horology teal", exact = true)
+            compose.waitForIdle()
             compose.waitForText("Henne Jewelers")
             compose.onAllNodesWithText("Certified pre-owned dealers").onFirst().performScrollTo()
             compose.waitForIdle()

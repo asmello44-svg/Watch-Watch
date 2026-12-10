@@ -136,7 +136,10 @@ class PriceRepository(
     suspend fun browseShops(term: String): List<FoundOffer> {
         val s = settings.current()
         val shops = sources.filterIsInstance<ShopSiteSource>().firstOrNull() ?: return emptyList()
-        return shops.browse(term, shopSites(s), fallbackCurrency = s.currency)
+        // A brand's own store is only asked when the search names that brand.
+        val brand = Manufacturers.detect(term)?.brand
+        val sites = shopSites(s).filter { it.brand == null || it.brand == brand }
+        return shops.browse(term, sites, fallbackCurrency = s.currency)
     }
 
     suspend fun refreshAll(): List<RefreshOutcome> = dao.enabledTrackers().mapNotNull { refresh(it) }
@@ -252,7 +255,13 @@ class PriceRepository(
     )
 
     private fun shopSites(s: AppSettings): List<ShopSite> =
-        Shops.all.filter { it.shopify && Shops.isTrusted(it, s.trustedSellers) }.map { ShopSite(it.name, it.domains.first(), userAdded = false, currency = it.currency) } +
+        Shops.all.filter { it.shopify && Shops.isTrusted(it, s.trustedSellers) }.map {
+            ShopSite(
+                // Brand stores may price in the visitor's currency, so they are asked rather than assumed.
+                it.name, it.domains.first(), userAdded = false, currency = it.currency.takeIf { _ -> it.type != ShopType.BOUTIQUE },
+                brand = it.authorizedBrands.singleOrNull()?.takeIf { _ -> it.type == ShopType.BOUTIQUE },
+            )
+        } +
             s.shopSites.map { domain -> ShopSite(Urls.host("https://$domain") ?: domain, domain, userAdded = true) }
 
     companion object {
@@ -261,14 +270,16 @@ class PriceRepository(
         /** Where to buy: the brand's boutique, the featured shop (Henne Jewelers) and the user's reputable shops. */
         fun shopLinks(brand: String, model: String, reference: String, trusted: Set<String>): List<QuickLink> {
             val q = listOf(brand, reference.ifBlank { model }).joinToString(" ").trim()
-            val official = Manufacturers.forBrand(brand)?.let { m ->
+            val store = Shops.brandStore(brand)
+            val official = store?.let { QuickLink("${brand} store", it.searchLink(reference.ifBlank { model }), "Official brand store") }
+                ?: Manufacturers.forBrand(brand)?.let { m ->
                 QuickLink(
                     "${m.brand} boutique",
                     "https://www.google.com/search?q=" + Urls.encode("site:${m.domain.removePrefix("www.")} ${reference.ifBlank { model }}"),
                     "Official brand site",
                 )
             }
-            return listOfNotNull(official) + Shops.forBrand(brand, trusted).take(8).map { shop ->
+            return listOfNotNull(official) + Shops.forBrand(brand, trusted).filter { it != store }.take(8).map { shop ->
                 QuickLink(
                     shop.name,
                     shop.searchLink(q),

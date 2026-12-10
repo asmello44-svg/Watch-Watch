@@ -113,6 +113,32 @@ class OnlineSourcesTest {
     }
 
     @Test
+    fun `a brand's own store is searched by model, matched without its name in the title, and only for its own brand`() = runBlocking {
+        // Trafford's store titles its watches "Daytripper - Violet Crown" and also sells bracelets for them.
+        val searched = mutableListOf<String?>()
+        routes["www.traffordwatchco.com/search/suggest.json"] = { r ->
+            searched += r.requestUrl!!.queryParameter("q")
+            shopProducts(
+                """{"title":"Daytripper - Violet Crown","vendor":"Trafford Watch Co.","type":"Daytripper","handle":"daytripper-violet-crown","tags":[],"price":"799.00","available":true,"url":"/products/daytripper-violet-crown?_pos=1","image":null,"variants":[]}""",
+                """{"title":"Daytripper - Core","vendor":"Trafford Watch Co.","type":"Daytripper","handle":"daytripper-core","tags":[],"price":"799.00","available":true,"url":"/products/daytripper-core?_pos=2","image":null,"variants":[]}""",
+                """{"title":"Daytripper/Touring GMT Bracelet","vendor":"Trafford Watch Co.","type":"","handle":"touring-gmt-bracelet","tags":[],"price":"149.00","available":true,"url":"/products/touring-gmt-bracelet","image":null,"variants":[]}""",
+            )
+        }
+        val store = ShopSite("Trafford Watch Co.", "traffordwatchco.com", userAdded = false, currency = "USD", brand = "Trafford Watch Co.")
+        val q = query("Trafford Watch Co.", "Daytripper Violet Crown", "")
+        val offers = ShopSiteSource(http).search(q, context(store))
+        val relevant = offers.filter { OfferFilter.isRelevant(it.title, q, it.matchText) }
+
+        assertEquals("searched by model, without the brand", listOf("Daytripper Violet Crown"), searched)
+        assertEquals(listOf("Trafford Watch Co. Daytripper - Violet Crown"), relevant.map { it.title })
+        assertEquals(799.0, relevant.single().price, 0.0)
+
+        val rolex = ShopSiteSource(http).search(query("Rolex", "Submariner Date", "126610LN"), context(store))
+        assertTrue("a brand store isn't asked about other brands", rolex.isEmpty())
+        assertEquals(1, searched.size)
+    }
+
+    @Test
     fun `search shows watches the shops list, without straps, jewellery or unrelated models`() = runBlocking {
         // Henne's search for "Speedmaster" also returns GMT-Masters, and both shops sell straps and jewellery.
         routes["www.hennejewelers.com/search/suggest.json"] = {
