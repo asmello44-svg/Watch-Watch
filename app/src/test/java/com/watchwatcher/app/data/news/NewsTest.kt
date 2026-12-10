@@ -103,6 +103,18 @@ class NewsTest {
                 <source url="https://www.ablogtowatch.com">aBlogtoWatch</source>
               </item>
               <item>
+                <title>| recent posts - aBlogtoWatch</title>
+                <link>https://news.google.com/rss/articles/listing</link>
+                <pubDate>Thu, 10 Dec 2026 07:00:00 GMT</pubDate>
+                <source url="https://www.ablogtowatch.com">aBlogtoWatch</source>
+              </item>
+              <item>
+                <title>2 - aBlogtoWatch</title>
+                <link>https://news.google.com/rss/articles/page2</link>
+                <pubDate>Thu, 10 Dec 2026 06:00:00 GMT</pubDate>
+                <source url="https://www.ablogtowatch.com">aBlogtoWatch</source>
+              </item>
+              <item>
                 <title>New Release: Bulova Surveyor Watches - aBlogtoWatch</title>
                 <link>https://news.google.com/rss/articles/bulova</link>
                 <pubDate>Tue, 8 Dec 2026 02:49:11 GMT</pubDate>

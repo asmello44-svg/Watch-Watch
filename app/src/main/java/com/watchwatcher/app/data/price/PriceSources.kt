@@ -34,7 +34,7 @@ class SerpApiShoppingSource(private val http: Http) : PriceSource {
         val (country, currency) = countryFor(query.currency)
         val url = "https://serpapi.com/search.json?engine=google_shopping&gl=$country&hl=en&num=60" +
             "&q=${Urls.encode(q)}&api_key=${Urls.encode(ctx.serpApiKey)}"
-        val response = Http.json.decodeFromString(SerpResponse.serializer(), http.get(url, asBrowser = false))
+        val response = Http.json.decodeFromString(SerpResponse.serializer(), http.get(url))
         response.error?.let { throw IllegalStateException(it) }
         return response.shopping_results.orEmpty().mapNotNull { r ->
             val price = r.extracted_price ?: StructuredDataExtractor.parsePrice(r.price) ?: return@mapNotNull null

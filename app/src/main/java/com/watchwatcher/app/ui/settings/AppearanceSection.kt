@@ -1,5 +1,6 @@
 package com.watchwatcher.app.ui.settings
 
+import android.os.Build
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -58,7 +59,7 @@ fun ColumnScope.ColorPickers(
     val palettes = AppPalette.entries.filter { it != AppPalette.WALLPAPER || wallpaperColorsAvailable }
     val swatches = remember(style, dark) {
         palettes.associateWith { p ->
-            if (p == AppPalette.WALLPAPER) {
+            if (p == AppPalette.WALLPAPER && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 val s = if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
                 Swatch(s.primary, s.primaryContainer, s.tertiary)
             } else {

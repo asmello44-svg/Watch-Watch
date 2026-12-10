@@ -22,19 +22,18 @@ class HttpException(val code: Int, message: String) : IOException(message)
 /**
  * Thin coroutine wrapper around OkHttp shared by every online source.
  *
- * Page fetches present a regular mobile browser user agent because many manufacturer and
- * retailer sites refuse unknown clients; API calls identify the app.
+ * Every request names the app in its User-Agent, pictures included. A site that refuses
+ * apps is left alone: its source just shows nothing.
  */
 class Http(val client: OkHttpClient) {
 
     suspend fun get(
         url: String,
         headers: Map<String, String> = emptyMap(),
-        asBrowser: Boolean = true,
         maxBytes: Long = DEFAULT_MAX_BYTES,
     ): String = withContext(Dispatchers.IO) {
         val request = Request.Builder().url(url).apply {
-            header("User-Agent", if (asBrowser) BROWSER_UA else APP_UA)
+            header("User-Agent", APP_UA)
             header("Accept-Language", "en-US,en;q=0.9")
             headers.forEach { (k, v) -> header(k, v) }
         }.build()
@@ -77,10 +76,7 @@ class Http(val client: OkHttpClient) {
 
     companion object {
         const val DEFAULT_MAX_BYTES = 6L * 1024 * 1024
-        const val APP_UA = "WatchWatcher/1.0 (Android; wristwatch collection app)"
-        const val BROWSER_UA =
-            "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) " +
-                "Chrome/142.0.0.0 Mobile Safari/537.36"
+        const val APP_UA = "Watch-Watcher/1.0 (Android app)"
 
         val json = Json {
             ignoreUnknownKeys = true
@@ -94,10 +90,10 @@ class Http(val client: OkHttpClient) {
             .readTimeout(25, TimeUnit.SECONDS)
             .callTimeout(45, TimeUnit.SECONDS)
             .followRedirects(true)
-            // Picture downloads (Coil) don't set their own User-Agent; some brand sites refuse unknown apps.
+            // Picture downloads (Coil) don't set a User-Agent of their own: name the app there too.
             .addInterceptor { chain ->
                 val request = chain.request()
-                chain.proceed(if (request.header("User-Agent") == null) request.newBuilder().header("User-Agent", BROWSER_UA).build() else request)
+                chain.proceed(if (request.header("User-Agent") == null) request.newBuilder().header("User-Agent", APP_UA).build() else request)
             }
             .apply { if (cacheDir != null) cache(Cache(File(cacheDir, "http"), 25L * 1024 * 1024)) }
             .build()

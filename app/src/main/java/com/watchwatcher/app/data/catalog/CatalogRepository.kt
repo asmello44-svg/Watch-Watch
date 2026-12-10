@@ -77,7 +77,7 @@ class CatalogRepository(
     suspend fun syncRemote(): CatalogSyncResult {
         val s = settings.current()
         val file = try {
-            Http.json.decodeFromString(CatalogFile.serializer(), http.get(s.catalogUrl, asBrowser = false))
+            Http.json.decodeFromString(CatalogFile.serializer(), http.get(s.catalogUrl))
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {

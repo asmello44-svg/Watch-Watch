@@ -29,7 +29,7 @@ class VideoRepository(private val http: Http) {
         val q = "$brand $model ${reference.takeIf { it.length in 4..20 } ?: ""} review".replace(Regex("\\s+"), " ").trim()
         val url = "https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&maxResults=20" +
             "&relevanceLanguage=en&safeSearch=moderate&q=${Urls.encode(q)}&key=${Urls.encode(apiKey)}"
-        val response = Http.json.decodeFromString(SearchResponse.serializer(), http.get(url, asBrowser = false))
+        val response = Http.json.decodeFromString(SearchResponse.serializer(), http.get(url))
         return response.items.orEmpty().mapNotNull { item ->
             val id = item.id?.videoId ?: return@mapNotNull null
             val s = item.snippet ?: return@mapNotNull null

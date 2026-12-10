@@ -55,6 +55,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.SubcomposeAsyncImage
+import com.watchwatcher.app.data.net.PictureUrls
 import com.watchwatcher.app.ui.theme.WatchTheme
 
 private val artShapes = listOf(
@@ -87,6 +88,7 @@ fun WatchArt(
     modifier: Modifier = Modifier,
     shape: Shape = MaterialTheme.shapes.large,
     contentScale: ContentScale = ContentScale.Crop,
+    pictureSizePx: Int = PictureUrls.THUMBNAIL_PX,
 ) {
     val productPhoto = isProductPhoto(imageUrl)
     val plate = if (productPhoto) Modifier.background(Color.White) else Modifier.background(brandGradient(brand))
@@ -95,7 +97,7 @@ fun WatchArt(
             BrandMark(brand, Modifier.fillMaxSize(0.72f))
         } else {
             SubcomposeAsyncImage(
-                model = imageUrl,
+                model = if (productPhoto) PictureUrls.sized(imageUrl, pictureSizePx) else imageUrl,
                 contentDescription = brand,
                 contentScale = if (productPhoto) ContentScale.Fit else contentScale,
                 modifier = if (productPhoto) Modifier.fillMaxSize().padding(productPhotoInset(shape)) else Modifier.fillMaxSize(),
