@@ -3,5 +3,7 @@
     <include domain="database" path="watchwatcher.db" />
     <!-- Recent changes live in the write-ahead log until SQLite checkpoints them. -->
     <include domain="database" path="watchwatcher.db-wal" />
+    <!-- Photos of receipts and warranty cards. -->
+    <include domain="file" path="documents/" />
     <!-- Only the database is listed, so settings (and the API keys in them) stay on this device. -->
 </full-backup-content>

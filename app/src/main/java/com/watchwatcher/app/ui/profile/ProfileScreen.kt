@@ -52,7 +52,15 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
 import com.watchwatcher.app.BuildConfig
+import com.watchwatcher.app.data.report.ReportData
+import com.watchwatcher.app.data.report.ReportText
+import kotlinx.coroutines.flow.MutableStateFlow
 import com.watchwatcher.app.data.collection.CollectionStats
 import com.watchwatcher.app.data.price.Money
 import com.watchwatcher.app.data.settings.AppSettings
@@ -94,6 +102,34 @@ class ProfileViewModel(private val c: AppContainer) : ViewModel() {
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProfileUiState())
 
     fun preferredDealer(dealer: String) = viewModelScope.launch { c.settings.setPreferredDealer(dealer) }
+
+    private val _reportBusy = MutableStateFlow(false)
+    val reportBusy: StateFlow<Boolean> = _reportBusy
+    private val _shareReport = MutableSharedFlow<Uri>(extraBufferCapacity = 1)
+    val shareReport: SharedFlow<Uri> = _shareReport
+
+    fun shareReport() = viewModelScope.launch { makeReport { _shareReport.emit(c.report.writeForSharing(it)) } }
+
+    fun saveReport(uri: Uri) = viewModelScope.launch {
+        makeReport {
+            c.report.writeTo(uri, it)
+            _messages.emit("Saved your collection record")
+        }
+    }
+
+    private suspend fun makeReport(deliver: suspend (ReportData) -> Unit) {
+        if (_reportBusy.value) return
+        _reportBusy.value = true
+        try {
+            deliver(c.report.data(c.settings.current().currency))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _messages.emit("Couldn't make the report" + (e.message?.let { ": $it" } ?: ""))
+        } finally {
+            _reportBusy.value = false
+        }
+    }
 }
 
 @Composable
@@ -113,6 +149,23 @@ fun ProfileScreen(
     var pickDealer by rememberSaveable { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
+    val context = LocalContext.current
+    val reportBusy by vm.reportBusy.collectAsStateWithLifecycle()
+    val saveReport = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        if (uri != null) vm.saveReport(uri)
+    }
+    LaunchedEffect(Unit) {
+        vm.shareReport.collect { uri ->
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "application/pdf"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_SUBJECT, ReportText.TITLE)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            runCatching { context.startActivity(Intent.createChooser(send, "Share your collection record")) }
+                .onFailure { snackbar.showSnackbar("No app on this device can share a PDF") }
+        }
+    }
     GoogleSignInHost(vm.google) { snackbar.showSnackbar("Couldn't open Google sign-in on this device") }
 
     Scaffold(
@@ -167,6 +220,12 @@ fun ProfileScreen(
                         Link("Prices", "Price tracking and alerts", onOpenPrices)
                     }
                 }
+                InsuranceReportCard(
+                    owned = state.stats.ownedCount,
+                    busy = reportBusy,
+                    onShare = vm::shareReport,
+                    onSave = { saveReport.launch(ReportText.fileName(System.currentTimeMillis())) },
+                )
 
                 Text("Where you buy", style = MaterialTheme.typography.titleLargeEmphasized)
                 PreferredDealerCard(s.dealer, onChange = { pickDealer = true })
