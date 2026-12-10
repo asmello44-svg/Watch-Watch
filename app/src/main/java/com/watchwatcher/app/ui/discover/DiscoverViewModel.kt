@@ -53,6 +53,8 @@ data class DiscoverUiState(
     val catalogCount: Int = 0,
     val lastSync: Long = 0,
     val catalogUrl: String = "",
+    /** Watches the brands released recently, which the app added on its own. Newest first. */
+    val releases: List<CatalogWatchEntity> = emptyList(),
 ) {
     val browsing: Boolean get() = search.query.isBlank() && !search.filtering
     /** The manufacturer the search is about, for searching its official website. */
@@ -76,11 +78,11 @@ class DiscoverViewModel(private val c: AppContainer, initialQuery: String) : Vie
     val state: StateFlow<DiscoverUiState> = combine(
         search,
         c.catalog.brands,
-        c.catalog.featured(12),
+        combine(c.catalog.featured(12), c.catalog.newReleases) { recent, releases -> recent to releases },
         c.catalog.count,
         c.settings.settings,
-    ) { s, brands, recent, count, settings ->
-        DiscoverUiState(s, brands, recent, count, settings.lastCatalogSync, settings.catalogUrl)
+    ) { s, brands, (recent, releases), count, settings ->
+        DiscoverUiState(s, brands, recent, count, settings.lastCatalogSync, settings.catalogUrl, releases)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DiscoverUiState(search = SearchState(query = initialQuery)))
 
     init {

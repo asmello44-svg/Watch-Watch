@@ -136,6 +136,7 @@ fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
                     DeepLink.Prices -> goTop(TopLevel.Prices)
                     DeepLink.Collection -> goTop(TopLevel.Collection)
                     DeepLink.Wanted -> goTop(TopLevel.Wanted)
+                    DeepLink.Discover -> goTop(TopLevel.Discover)
                 }
             }
         }

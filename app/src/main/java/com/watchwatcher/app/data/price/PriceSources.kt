@@ -92,9 +92,6 @@ class ShopSiteSource(private val http: Http) : PriceSource {
     override val id = "shops"
     override val displayName = "Shop websites"
 
-    /** Store currency by host, read once from Shopify's cart endpoint. */
-    private val currencies = java.util.concurrent.ConcurrentHashMap<String, String>()
-
     override fun isConfigured(ctx: PriceSourceContext) = ctx.shopSites.isNotEmpty()
 
     override suspend fun search(query: PriceQuery, ctx: PriceSourceContext): List<FoundOffer> = coroutineScope {
@@ -113,14 +110,16 @@ class ShopSiteSource(private val http: Http) : PriceSource {
         // A brand's own store doesn't name itself in its listings, so search it by model.
         val searches = if (site.brand != null) listOf(query.reference, query.model).filter { it.isNotBlank() }.distinct().ifEmpty { listOf(query.text) }
         else listOf(query.reference.ifBlank { query.text }, byModel).distinct()
-        var products = emptyList<JsonObject>()
+        var found = Suggested(emptyList(), null)
         for (term in searches) {
-            products = suggest(host, term)
-            if (products.isNotEmpty()) break
+            found = suggest(host, term)
+            if (found.products.isNotEmpty()) break
         }
+        val products = found.products
         if (products.isEmpty()) return emptyList()
-        // A shop the user added could price in any currency; if the shop won't say, assume the one the user shops in.
-        val currency = site.currency ?: storeCurrency(host) ?: query.currency
+        // A store that sells abroad converts its prices and says which currency it used. If it doesn't say,
+        // use its home currency; for a shop the user added, the one the user shops in.
+        val currency = found.currency ?: site.currency ?: query.currency
         return products.mapNotNull { toOffer(it, site, host, currency, query.brand) }.filter { offer ->
             val preOwned = offer.condition == PRE_OWNED
             when (query.condition) {
@@ -141,9 +140,10 @@ class ShopSiteSource(private val http: Http) : PriceSource {
             async {
                 runCatching {
                     val host = hostOf(site)
-                    val products = suggest(host, term).filter(::isWatch)
+                    val found = suggest(host, term)
+                    val products = found.products.filter(::isWatch)
                     if (products.isEmpty()) return@runCatching emptyList()
-                    val currency = site.currency ?: storeCurrency(host) ?: fallbackCurrency
+                    val currency = found.currency ?: site.currency ?: fallbackCurrency
                     products.mapNotNull { toOffer(it, site, host, currency, brandHint = null) }
                         .filter { offer ->
                             val text = SearchNormalizer.compact("${offer.title} ${offer.matchText}")
@@ -206,19 +206,16 @@ class ShopSiteSource(private val http: Http) : PriceSource {
         }
     }
 
-    private suspend fun suggest(host: String, term: String): List<JsonObject> {
-        val url = "https://$host/search/suggest.json?q=${Urls.encode(term)}&resources%5Btype%5D=product&resources%5Blimit%5D=10"
-        val root = Http.json.parseToJsonElement(http.get(url)) as? JsonObject ?: return emptyList()
-        return (((root["resources"] as? JsonObject)?.get("results") as? JsonObject)?.get("products") as? JsonArray).orEmpty()
-            .mapNotNull { it as? JsonObject }
-    }
+    /** Products a store's search suggests, and the currency their prices are in when the store says. */
+    private class Suggested(val products: List<JsonObject>, val currency: String?)
 
-    private suspend fun storeCurrency(host: String): String? {
-        currencies[host]?.let { return it }
-        val cart = runCatching { Http.json.parseToJsonElement(http.get("https://$host/cart.js")) as? JsonObject }.getOrNull()
-        val code = cart?.string("currency")?.uppercase()?.takeIf { it.length == 3 && it.all(Char::isLetter) } ?: return null
-        currencies[host] = code
-        return code
+    private suspend fun suggest(host: String, term: String): Suggested {
+        val url = "https://$host/search/suggest.json?q=${Urls.encode(term)}&resources%5Btype%5D=product&resources%5Blimit%5D=10"
+        val response = http.fetch(url)
+        val root = Http.json.parseToJsonElement(response.body) as? JsonObject ?: return Suggested(emptyList(), null)
+        val products = (((root["resources"] as? JsonObject)?.get("results") as? JsonObject)?.get("products") as? JsonArray).orEmpty()
+            .mapNotNull { it as? JsonObject }
+        return Suggested(products, ShopifyCurrency.fromHeaders(response.headers))
     }
 
     private fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull

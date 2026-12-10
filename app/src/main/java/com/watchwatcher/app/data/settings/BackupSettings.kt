@@ -28,4 +28,6 @@ data class BackupSettings(
     val customFeeds: Set<String> = emptySet(),
     val newsKeywords: Set<String> = emptySet(),
     val catalogUrl: String = "",
+    /** Null in backups made before the new-release check; restoring one keeps this device's choice. */
+    val autoAddReleases: Boolean? = null,
 )

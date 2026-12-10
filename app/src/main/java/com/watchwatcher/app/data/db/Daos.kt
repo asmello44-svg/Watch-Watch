@@ -47,6 +47,12 @@ interface CatalogDao {
     @Query("SELECT COUNT(*) FROM catalog_watches")
     suspend fun count(): Int
 
+    @Query("SELECT manufacturerUrl FROM catalog_watches WHERE brand = :brand AND manufacturerUrl IS NOT NULL")
+    suspend fun manufacturerUrlsFor(brand: String): List<String>
+
+    @Query("SELECT * FROM catalog_watches WHERE id IN (:ids)")
+    fun observeByIds(ids: List<String>): Flow<List<CatalogWatchEntity>>
+
     @Upsert
     suspend fun upsert(watch: CatalogWatchEntity)
 
@@ -56,8 +62,8 @@ interface CatalogDao {
     @Query("SELECT id FROM catalog_watches WHERE source IN ('manufacturer', 'user')")
     suspend fun locallyEnrichedIds(): List<String>
 
-    /** Watches added by the user or filled in from a brand's website: part of a backup. */
-    @Query("SELECT * FROM catalog_watches WHERE source IN ('manufacturer', 'user')")
+    /** Watches added by the user, filled in from a brand's website or added as new releases: part of a backup. */
+    @Query("SELECT * FROM catalog_watches WHERE source IN ('manufacturer', 'user', 'release')")
     suspend fun locallyEnriched(): List<CatalogWatchEntity>
 
     /**

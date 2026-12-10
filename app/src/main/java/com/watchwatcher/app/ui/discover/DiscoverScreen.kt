@@ -358,32 +358,13 @@ private fun androidx.compose.foundation.lazy.grid.LazyGridScope.browseContent(
             }
         }
     }
+    if (state.releases.isNotEmpty()) {
+        item(span = { GridItemSpan(maxLineSpan) }, key = "releases-h") { SectionHeader("New releases", Modifier.padding(horizontal = 0.dp)) }
+        item(span = { GridItemSpan(maxLineSpan) }, key = "releases") { ReferenceCarousel(state.releases, onOpenWatch, badge = "New") }
+    }
     if (state.recent.isNotEmpty()) {
         item(span = { GridItemSpan(maxLineSpan) }, key = "recent-h") { SectionHeader("Featured references", Modifier.padding(horizontal = 0.dp)) }
-        item(span = { GridItemSpan(maxLineSpan) }, key = "recent") {
-            val carousel = rememberCarouselState { state.recent.size }
-            HorizontalMultiBrowseCarousel(
-                state = carousel,
-                preferredItemWidth = 220.dp,
-                itemSpacing = 8.dp,
-                modifier = Modifier.fillMaxWidth().height(240.dp),
-            ) { index ->
-                val w = state.recent[index]
-                Surface(
-                    onClick = { onOpenWatch(w.id) },
-                    modifier = Modifier.fillMaxSize().maskClip(MaterialTheme.shapes.extraLarge),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                ) {
-                    Column {
-                        WatchArt(w.brand, w.imageUrl, Modifier.fillMaxWidth().weight(1f), shape = MaterialTheme.shapes.extraLarge)
-                        Column(Modifier.padding(12.dp)) {
-                            Text(w.brand.uppercase(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, maxLines = 1)
-                            Text(w.model, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
-                    }
-                }
-            }
-        }
+        item(span = { GridItemSpan(maxLineSpan) }, key = "recent") { ReferenceCarousel(state.recent, onOpenWatch) }
     }
     item(span = { GridItemSpan(maxLineSpan) }, key = "brands-h") { SectionHeader("Browse by brand", Modifier.padding(horizontal = 0.dp)) }
     items(state.brands, key = { "brand-$it" }) { brand ->
@@ -391,6 +372,42 @@ private fun androidx.compose.foundation.lazy.grid.LazyGridScope.browseContent(
             Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 BrandMark(brand, Modifier.size(44.dp))
                 Text(brand, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+@Composable
+private fun ReferenceCarousel(watches: List<CatalogWatchEntity>, onOpenWatch: (String) -> Unit, badge: String? = null) {
+    val carousel = rememberCarouselState { watches.size }
+    HorizontalMultiBrowseCarousel(
+        state = carousel,
+        preferredItemWidth = 220.dp,
+        itemSpacing = 8.dp,
+        modifier = Modifier.fillMaxWidth().height(240.dp),
+    ) { index ->
+        val w = watches[index]
+        Surface(
+            onClick = { onOpenWatch(w.id) },
+            modifier = Modifier.fillMaxSize().maskClip(MaterialTheme.shapes.extraLarge),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            Column {
+                Box(Modifier.fillMaxWidth().weight(1f)) {
+                    WatchArt(w.brand, w.imageUrl, Modifier.fillMaxSize(), shape = MaterialTheme.shapes.extraLarge)
+                    if (badge != null) {
+                        Surface(
+                            color = MaterialTheme.colorScheme.tertiaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
+                            shape = MaterialTheme.shapes.small,
+                            modifier = Modifier.align(Alignment.TopStart).padding(10.dp),
+                        ) { Text(badge, style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)) }
+                    }
+                }
+                Column(Modifier.padding(12.dp)) {
+                    Text(w.brand.uppercase(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, maxLines = 1)
+                    Text(w.model, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                }
             }
         }
     }

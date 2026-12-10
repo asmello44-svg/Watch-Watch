@@ -64,6 +64,9 @@ data class AppSettings(
     val youtubeApiKey: String = "",
     val catalogUrl: String = BuildConfig.DEFAULT_CATALOG_URL,
     val lastCatalogSync: Long = 0,
+    /** Add watches the brands release in their own stores to the database, and say so. */
+    val autoAddReleases: Boolean = true,
+    val lastReleaseCheck: Long = 0,
     val catalogVersion: Int = 0,
     val fcmToken: String = "",
     val onboardingDone: Boolean = false,
@@ -87,6 +90,8 @@ data class AppSettings(
 }
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
+
+private const val MAX_RECENT_RELEASES = 30
 
 class SettingsRepository(private val context: Context) {
 
@@ -114,6 +119,12 @@ class SettingsRepository(private val context: Context) {
         val youtubeApiKey = stringPreferencesKey("youtube_key")
         val catalogUrl = stringPreferencesKey("catalog_url")
         val lastCatalogSync = longPreferencesKey("last_catalog_sync")
+        val autoAddReleases = booleanPreferencesKey("auto_add_releases")
+        val lastReleaseCheck = longPreferencesKey("last_release_check")
+        /** Per brand store: "brand<TAB>time of the newest product seen". */
+        val releaseMarks = stringSetPreferencesKey("release_marks")
+        /** Catalog ids of watches added by the release check, newest first, one per line. */
+        val recentReleases = stringPreferencesKey("recent_releases")
         val catalogVersion = intPreferencesKey("catalog_version")
         val fcmToken = stringPreferencesKey("fcm_token")
         val onboardingDone = booleanPreferencesKey("onboarding_done")
@@ -152,6 +163,8 @@ class SettingsRepository(private val context: Context) {
             youtubeApiKey = p[Keys.youtubeApiKey] ?: d.youtubeApiKey,
             catalogUrl = p[Keys.catalogUrl] ?: d.catalogUrl,
             lastCatalogSync = p[Keys.lastCatalogSync] ?: d.lastCatalogSync,
+            autoAddReleases = p[Keys.autoAddReleases] ?: d.autoAddReleases,
+            lastReleaseCheck = p[Keys.lastReleaseCheck] ?: d.lastReleaseCheck,
             catalogVersion = p[Keys.catalogVersion] ?: d.catalogVersion,
             fcmToken = p[Keys.fcmToken] ?: d.fcmToken,
             onboardingDone = p[Keys.onboardingDone] ?: d.onboardingDone,
@@ -167,6 +180,27 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun current(): AppSettings = settings.first()
+
+    /** Watches added by the new-release check, newest first. */
+    val recentReleases: Flow<List<String>> = context.dataStore.data.map { p ->
+        p[Keys.recentReleases].orEmpty().lines().filter { it.isNotBlank() }
+    }
+
+    suspend fun releaseMarks(): Map<String, Long> = context.dataStore.data.first()[Keys.releaseMarks].orEmpty()
+        .mapNotNull { e -> e.split('\t').takeIf { it.size == 2 }?.let { (b, t) -> t.toLongOrNull()?.let { b to it } } }
+        .toMap()
+
+    suspend fun setReleaseMarks(marks: Map<String, Long>, checkedAt: Long) = edit {
+        it[Keys.releaseMarks] = marks.map { (b, t) -> "$b\t$t" }.toSet()
+        it[Keys.lastReleaseCheck] = checkedAt
+    }
+
+    suspend fun addRecentReleases(ids: List<String>) = edit {
+        val current = it[Keys.recentReleases].orEmpty().lines().filter { l -> l.isNotBlank() }
+        it[Keys.recentReleases] = (ids.reversed() + current).distinct().take(MAX_RECENT_RELEASES).joinToString("\n")
+    }
+
+    suspend fun setAutoAddReleases(v: Boolean) = edit { it[Keys.autoAddReleases] = v }
 
     suspend fun setThemeMode(mode: ThemeMode) = edit { it[Keys.themeMode] = mode.name }
     suspend fun setPalette(palette: AppPalette) = edit { it[Keys.palette] = palette.name }
@@ -244,6 +278,7 @@ class SettingsRepository(private val context: Context) {
             customFeeds = s.customFeeds,
             newsKeywords = s.newsKeywords,
             catalogUrl = s.catalogUrl,
+            autoAddReleases = s.autoAddReleases,
         )
     }
 
@@ -269,6 +304,7 @@ class SettingsRepository(private val context: Context) {
         p[Keys.customFeeds] = b.customFeeds
         p[Keys.newsKeywords] = b.newsKeywords
         if (b.catalogUrl.isNotBlank()) p[Keys.catalogUrl] = b.catalogUrl
+        b.autoAddReleases?.let { p[Keys.autoAddReleases] = it }
     }
 
     suspend fun setGoogleAccount(email: String, name: String) = edit {

@@ -14,6 +14,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.watchwatcher.app.MainActivity
 import com.watchwatcher.app.R
+import com.watchwatcher.app.data.db.CatalogWatchEntity
 import com.watchwatcher.app.data.db.CollectionItemEntity
 import com.watchwatcher.app.data.db.NewsArticleEntity
 import com.watchwatcher.app.data.db.PriceTrackerEntity
@@ -30,6 +31,7 @@ sealed interface DeepLink {
     data object Prices : DeepLink
     data object Collection : DeepLink
     data object Wanted : DeepLink
+    data object Discover : DeepLink
 
     fun encode(): String = when (this) {
         is Tracker -> "tracker:$id"
@@ -40,6 +42,7 @@ sealed interface DeepLink {
         Prices -> "prices"
         Collection -> "collection"
         Wanted -> "wanted"
+        Discover -> "discover"
     }
 
     companion object {
@@ -58,6 +61,7 @@ sealed interface DeepLink {
                 "prices" -> Prices
                 "collection" -> Collection
                 "wanted" -> Wanted
+                "discover" -> Discover
                 else -> null
             }
         }
@@ -147,6 +151,28 @@ class Notifier(private val context: Context) {
         )
     }
 
+    /** Announces watches the brands just released, which the app has added to the database. */
+    fun newReleases(watches: List<CatalogWatchEntity>) {
+        if (watches.isEmpty()) return
+        if (watches.size == 1) {
+            val w = watches.first()
+            val text = listOfNotNull(w.model, w.description).joinToString(" · ")
+            post(
+                NOTIF_RELEASE_BASE + (w.id.hashCode() and 0xFFFF),
+                base(CHANNEL_NEWS, "New from ${w.brand}", w.model, DeepLink.Catalog(w.id))
+                    .setStyle(NotificationCompat.BigTextStyle().bigText(text)),
+            )
+            return
+        }
+        val title = "${watches.size} new watches added"
+        val style = NotificationCompat.InboxStyle().setBigContentTitle(title)
+        watches.take(6).forEach { style.addLine("${it.brand} ${it.model}") }
+        if (watches.size > 6) style.setSummaryText("+${watches.size - 6} more")
+        val brands = watches.map { it.brand }.distinct()
+        val text = if (brands.size <= 3) "New from ${brands.joinToString(", ")}" else "New from ${brands.take(3).joinToString(", ")} and more"
+        post(NOTIF_RELEASE_DIGEST, base(CHANNEL_NEWS, title, text, DeepLink.Discover).setStyle(style).setNumber(watches.size))
+    }
+
     fun serviceReminder(items: List<CollectionItemEntity>) {
         if (items.isEmpty()) return
         val title = if (items.size == 1) "Service due: ${items.first().displayName}" else "${items.size} watches are due for service"
@@ -205,5 +231,7 @@ class Notifier(private val context: Context) {
         private const val NOTIF_NEWS_DIGEST = 2
         private const val NOTIF_SERVICE = 3
         private const val NOTIF_REMOTE_BASE = 300_000
+        private const val NOTIF_RELEASE_BASE = 400_000
+        private const val NOTIF_RELEASE_DIGEST = 4
     }
 }

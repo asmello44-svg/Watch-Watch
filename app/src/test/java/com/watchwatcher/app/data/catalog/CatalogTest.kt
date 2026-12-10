@@ -41,8 +41,8 @@ class CatalogTest {
         val unreferenced = catalog.watches.filter { it.reference.isBlank() }.map { "${it.brand} ${it.model}" }
         assertEquals("duplicate names: ${unreferenced.groupBy { it }.filter { it.value.size > 1 }.keys}", unreferenced.size, unreferenced.toSet().size)
         catalog.watches.forEach { w ->
-            // Microbrands that sell direct don't all publish reference numbers; everyone else does.
-            if (Shops.brandStore(w.brand) == null) assertTrue("${w.brand} ${w.model} has no reference", w.reference.isNotBlank())
+            // Microbrands that sell direct and small independent makers don't all publish reference numbers; everyone else does.
+            if (Shops.brandStore(w.brand) == null && w.brand !in NO_PUBLISHED_REFERENCES) assertTrue("${w.brand} ${w.model} has no reference", w.reference.isNotBlank())
             w.imageUrl?.let { assertTrue("${w.model} picture $it", it.startsWith("https://")) }
             assertNotNull("No official site known for ${w.brand}", Manufacturers.forBrand(w.brand))
             w.caseDiameterMm?.let { assertTrue("${w.model} diameter $it", it in 20.0..60.0) }
@@ -71,6 +71,31 @@ class CatalogTest {
             assertNotNull("$brand sells from its own store", Shops.brandStore(brand))
         }
         assertTrue("most watches have a picture", catalog.watches.count { !it.imageUrl.isNullOrBlank() } * 10 >= catalog.watches.size * 9)
+    }
+
+    @Test
+    fun `the catalog covers the newer microbrands and independents`() {
+        val catalog = json.decodeFromString(CatalogFile.serializer(), File("src/main/assets/catalog/watches.json").readText())
+        assertTrue(catalog.version >= 4)
+        val byBrand = catalog.watches.groupBy { it.brand }
+        listOf("Beaubleu", "Cincinnati Watch Company", "Dennison", "DuFrane", "echo/neutra", "Hegid", "Traska", "Isotope").forEach { brand ->
+            val watches = byBrand[brand].orEmpty()
+            assertTrue("$brand has watches", watches.size >= 9)
+            assertTrue("$brand watches all have pictures", watches.all { !it.imageUrl.isNullOrBlank() })
+            assertNotNull("$brand sells from its own store", Shops.brandStore(brand))
+            assertEquals(brand, Manufacturers.forBrand(brand)?.brand)
+        }
+        listOf("Albishorn", "Naoya Hida", "Berneron", "Fleming", "J.N. Shapiro", "F.P. Journe").forEach { brand ->
+            assertTrue("$brand has watches", byBrand[brand].orEmpty().size >= 2)
+            assertEquals(brand, Manufacturers.forBrand(brand)?.brand)
+            assertTrue("$brand links to its own site", byBrand.getValue(brand).all { w ->
+                w.manufacturerUrl?.let { Manufacturers.forUrl(it)?.brand } == brand
+            })
+        }
+        assertTrue("F.P. Journe lineup", byBrand.getValue("F.P. Journe").size >= 20)
+        assertTrue("Serica topped up", byBrand.getValue("Serica").size >= 20)
+        // Hegid sells the movement "capsule" on its own; only complete watches belong in the database.
+        assertTrue(byBrand.getValue("Hegid").none { it.manufacturerUrl.orEmpty().contains("/capsule-") })
     }
 
     @Test
@@ -147,5 +172,10 @@ class CatalogTest {
         assertEquals(1L, s.mostWorn?.first?.id)
         assertEquals(3, s.wearsLast30Days)
         assertEquals(setOf(1L), s.wornToday)
+    }
+
+    private companion object {
+        /** Independents that name their watches but publish no reference numbers. */
+        val NO_PUBLISHED_REFERENCES = setOf("Naoya Hida", "Berneron", "Fleming", "J.N. Shapiro")
     }
 }

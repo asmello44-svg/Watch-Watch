@@ -69,6 +69,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.watchwatcher.app.BuildConfig
 import com.watchwatcher.app.data.backup.Connected
+import com.watchwatcher.app.data.catalog.NewReleaseFinder
 import com.watchwatcher.app.data.news.NewsFeed
 import com.watchwatcher.app.data.price.ShopType
 import com.watchwatcher.app.data.price.Shops
@@ -167,6 +168,26 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
             runCatching { c.catalog.syncRemote() }.fold(
                 { if (it.added + it.updated == 0) "Your watch database is up to date" else "Database updated: ${it.added} new, ${it.updated} updated" },
                 { it.message ?: "Couldn't update the watch database" },
+            ),
+        )
+    }
+
+    fun autoAddReleases(v: Boolean) = io { s.setAutoAddReleases(v) }
+
+    /** Checks the brands' stores right away, as the daily background check does. */
+    fun checkReleases() = io {
+        val firstTime = s.releaseMarks().isEmpty()
+        _messages.emit(
+            runCatching { c.releases.check() }.fold(
+                { added ->
+                    when {
+                        added.size == 1 -> "Added ${added.first().brand} ${added.first().model}"
+                        added.isNotEmpty() -> "Added ${added.size} new watches"
+                        firstTime -> "Ready: watches the brands release from now on will be added"
+                        else -> "No new releases since the last check"
+                    }
+                },
+                { "Couldn't reach the brands' stores. Try again later." },
             ),
         )
     }
@@ -342,6 +363,14 @@ fun SettingsScreen(notificationsAllowed: Boolean, onRequestNotifications: () -> 
                         FilledTonalButton(onClick = { vm.saveCatalogUrl(url) }, shapes = ButtonDefaults.shapes()) { Text("Save") }
                         OutlinedButton(onClick = vm::syncCatalog, shapes = ButtonDefaults.shapes()) { Text("Update now") }
                     }
+                    Toggle(
+                        "Add new releases automatically",
+                        "Checks ${NewReleaseFinder.brandStores().size} brands' own stores once a day · " +
+                            if (s.lastReleaseCheck > 0) "last checked ${Fmt.relative(s.lastReleaseCheck)}" else "not checked yet",
+                        s.autoAddReleases,
+                        vm::autoAddReleases,
+                    )
+                    OutlinedButton(onClick = vm::checkReleases, shapes = ButtonDefaults.shapes()) { Text("Check for new releases") }
                 }
 
                 Group("Push notifications") {

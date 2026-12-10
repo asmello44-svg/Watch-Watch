@@ -5,6 +5,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.watchwatcher.app.data.catalog.CatalogRepository
+import com.watchwatcher.app.data.catalog.NewReleaseFinder
 import com.watchwatcher.app.data.db.WatchDatabase
 import com.watchwatcher.app.data.catalog.WatchSummary
 import com.watchwatcher.app.data.net.Http
@@ -62,6 +63,36 @@ class LiveDataSourcesCheck {
         line()
         line("== Watch database (online update)")
         check("Update now (${settings.current().catalogUrl})") { catalog.syncRemote().let { "${it.added} new, ${it.updated} updated, version ${it.version}" } }
+
+        line()
+        line("== New releases (brands' own stores)")
+        val releaseDetail = StringBuilder()
+        for (store in NewReleaseFinder.brandStores()) {
+            check(store.brand) {
+                val response = http.fetch("${store.baseUrl}/products.json?limit=${NewReleaseFinder.PAGE_SIZE}")
+                val products = NewReleaseFinder.parseProducts(response.body)
+                val currency = com.watchwatcher.app.data.price.ShopifyCurrency.fromHeaders(response.headers) ?: "${store.currency}?"
+                val (watchesIn, others) = products.partition { NewReleaseFinder.isWatch(it, currency.trimEnd('?')) }
+                releaseDetail.appendLine("== ${store.brand}")
+                watchesIn.forEach { releaseDetail.appendLine("  WATCH  ${NewReleaseFinder.modelName(store.brand, it.title)}  <-  ${it.title} | ${it.type} | ${it.price}") }
+                others.forEach { releaseDetail.appendLine("  skip   ${it.title} | ${it.type} | ${it.price}") }
+                val newest = watchesIn.maxByOrNull { it.publishedAt }
+                require(products.isNotEmpty()) { "empty product list" }
+                "${products.size} products, ${watchesIn.size} watches, prices in $currency" +
+                    (newest?.let { "; newest ${NewReleaseFinder.modelName(store.brand, it.title)} (${java.time.Instant.ofEpochMilli(it.publishedAt).toString().take(10)})" } ?: "")
+            }
+        }
+        File("build/live-release-detail.txt").writeText(releaseDetail.toString())
+        // As if the app last checked 30 days ago: what would it add to the real database?
+        check("Releases of the last 30 days, against the bundled database") {
+            val monthAgo = System.currentTimeMillis() - 30L * 24 * 60 * 60 * 1000
+            settings.setReleaseMarks(NewReleaseFinder.brandStores().associate { it.brand to monthAgo }, monthAgo)
+            val added = NewReleaseFinder(http, catalog, settings).check()
+            releaseDetail.appendLine().appendLine("== Would add (last 30 days)")
+            added.forEach { releaseDetail.appendLine("  ${it.brand} | ${it.model} | ${it.msrp} ${it.msrpCurrency} | ${it.caseDiameterMm} | ${it.movementType} | ${it.movement} | ${it.manufacturerUrl}") }
+            File("build/live-release-detail.txt").writeText(releaseDetail.toString())
+            "${added.size} new watches from ${added.map { it.brand }.distinct().size} brands"
+        }
 
         line()
         line("== Summaries from the watch database")

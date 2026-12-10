@@ -55,6 +55,8 @@ data class CatalogWatchEntity(
         const val SOURCE_REMOTE = "remote"
         const val SOURCE_MANUFACTURER = "manufacturer"
         const val SOURCE_USER = "user"
+        /** Found by the new-release check in the brand's own store. */
+        const val SOURCE_RELEASE = "release"
     }
 }
 
