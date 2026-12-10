@@ -6,7 +6,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.watchwatcher.app.data.catalog.CatalogRepository
 import com.watchwatcher.app.data.db.WatchDatabase
-import com.watchwatcher.app.data.encyclopedia.EncyclopediaRepository
+import com.watchwatcher.app.data.catalog.WatchSummary
 import com.watchwatcher.app.data.net.Http
 import com.watchwatcher.app.data.news.NewsFeeds
 import com.watchwatcher.app.data.news.NewsRepository
@@ -64,14 +64,10 @@ class LiveDataSourcesCheck {
         check("Update now (${settings.current().catalogUrl})") { catalog.syncRemote().let { "${it.added} new, ${it.updated} updated, version ${it.version}" } }
 
         line()
-        line("== Wikipedia summaries")
-        val encyclopedia = EncyclopediaRepository(http)
-        for ((brand, family, model) in listOf(Triple("Rolex", "Submariner", "Submariner Date"), Triple("Omega", "Speedmaster", "Speedmaster Moonwatch Professional"), Triple("Tudor", "Black Bay", "Black Bay Fifty-Eight"))) {
-            check("$brand $model") {
-                val s = encyclopedia.overviewFor(brand, family, model)
-                require(s.isNotEmpty()) { "no articles" }
-                s.joinToString(" | ") { "${it.title} (${it.extract.length} chars)" }
-            }
+        line("== Summaries from the watch database")
+        for (ref in listOf("M7939G1A0NRU-0001", "310.30.42.50.01.002", "126610LN")) {
+            val w = watch(ref)
+            check("${w.brand} ${w.model}") { requireNotNull(WatchSummary.atAGlance(w)) { "no summary" } }
         }
 
         line()
@@ -144,6 +140,16 @@ class LiveDataSourcesCheck {
                 val offers = outcome.offers.joinToString("; ") { "${it.seller ?: it.sourceName} ${it.currency} ${it.price}" + (it.originalPrice?.let { o -> " (was $o)" } ?: "") }
                 "${outcome.offers.size} offers" + (if (offers.isNotEmpty()) ": $offers" else "") + (outcome.tracker.lastError?.let { " | note: ${it.take(160)}" } ?: "") +
                     (if (outcome.errors.isNotEmpty()) " | errors: ${outcome.errors.joinToString().take(200)}" else "")
+            }
+        }
+
+        line()
+        line("== Search: watches listed at your shops")
+        for (term in listOf("Black Bay 58", "Speedmaster", "Submariner")) {
+            check("\"$term\"") {
+                val found = prices.browseShops(term)
+                require(found.isNotEmpty()) { "no listings" }
+                "${found.size} listings: " + found.joinToString("; ") { "${it.title.take(50)} at ${it.seller} ${it.currency} ${it.price}" + (it.condition?.let { c -> " ($c)" } ?: "") }
             }
         }
 

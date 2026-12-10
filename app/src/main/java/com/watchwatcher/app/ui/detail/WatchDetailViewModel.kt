@@ -10,7 +10,6 @@ import com.watchwatcher.app.data.db.PriceOfferEntity
 import com.watchwatcher.app.data.db.PricePointEntity
 import com.watchwatcher.app.data.db.PriceTrackerEntity
 import com.watchwatcher.app.data.db.WearEntity
-import com.watchwatcher.app.data.encyclopedia.EncyclopediaSummary
 import com.watchwatcher.app.data.reviews.Review
 import com.watchwatcher.app.data.specs.SpecsLookupResult
 import com.watchwatcher.app.data.video.Video
@@ -47,7 +46,6 @@ sealed interface SpecsRefresh {
 }
 
 data class OnlineState(
-    val overview: Section<List<EncyclopediaSummary>> = Section.Idle,
     val reviews: Section<List<Review>> = Section.Idle,
     val videos: Section<List<Video>> = Section.Idle,
     val specs: SpecsRefresh = SpecsRefresh.Idle,
@@ -132,9 +130,7 @@ class WatchDetailViewModel(
 
     init {
         viewModelScope.launch {
-            // Load the overview once we know what watch this is.
             val s = state.filterNotNullLoaded()
-            if (s.brand.isNotBlank()) loadOverview(s)
             // No picture yet: fetch one from the brand's website (unless the user has their own photo).
             if (s.item?.imageUri == null && s.catalog?.imageUrl.isNullOrBlank()) c.lookUpPicture(s.catalog?.id)
         }
@@ -143,11 +139,6 @@ class WatchDetailViewModel(
     private suspend fun StateFlow<DetailUiState>.filterNotNullLoaded(): DetailUiState =
         map { it.takeIf { s -> s.loaded && (s.catalog != null || s.item != null) } }.filterNotNull().first()
 
-    private fun loadOverview(s: DetailUiState) = viewModelScope.launch {
-        online.update { it.copy(overview = Section.Loading) }
-        val result = runCatching { c.encyclopedia.overviewFor(s.brand, s.family, s.model) }
-        online.update { it.copy(overview = result.fold({ Section.Ready(it) }, { Section.Failed(it.message ?: "Couldn't reach Wikipedia") })) }
-    }
 
     fun loadReviews(force: Boolean = false) {
         if (!force && online.value.reviews !is Section.Idle) return

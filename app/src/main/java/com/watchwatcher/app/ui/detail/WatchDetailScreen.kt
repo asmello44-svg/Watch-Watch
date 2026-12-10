@@ -80,9 +80,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
+import com.watchwatcher.app.data.db.CatalogWatchEntity
 import com.watchwatcher.app.data.db.OwnershipStatus
 import com.watchwatcher.app.data.db.PriceOfferEntity
-import com.watchwatcher.app.data.encyclopedia.EncyclopediaRepository
+import com.watchwatcher.app.data.catalog.WatchSummary
 import com.watchwatcher.app.data.price.Money
 import com.watchwatcher.app.data.price.PriceRepository
 import com.watchwatcher.app.data.reviews.ReviewRepository
@@ -373,32 +374,27 @@ private fun OverviewTab(state: DetailUiState) {
     state.catalog?.description?.let {
         ContentCard { Text(it, style = MaterialTheme.typography.bodyLarge) }
     }
-    when (val o = state.online.overview) {
-        Section.Idle, Section.Loading -> LoadingBlock(label = "Gathering background…")
-        is Section.Failed -> MessageCard("Background info unavailable offline.")
-        is Section.Ready -> o.data.forEach { summary ->
+    state.catalog?.let { w ->
+        WatchSummary.atAGlance(w)?.let { summary ->
             ContentCard {
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    summary.thumbnailUrl?.let {
-                        AsyncImage(it, null, Modifier.size(72.dp).padding(top = 4.dp), contentScale = ContentScale.Crop)
-                    }
-                    Column(Modifier.weight(1f)) {
-                        Text(summary.title, style = MaterialTheme.typography.titleMediumEmphasized)
-                        summary.description?.let { Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    }
-                }
+                Text("At a glance", style = MaterialTheme.typography.titleMediumEmphasized)
                 Spacer(Modifier.size(8.dp))
-                Text(summary.extract, style = MaterialTheme.typography.bodyMedium, maxLines = 12, overflow = TextOverflow.Ellipsis)
-                TextButton(onClick = { context.openUrl(summary.pageUrl) }) {
-                    Text("Read on ${summary.sourceName}")
-                    Spacer(Modifier.size(4.dp))
-                    Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, Modifier.size(16.dp))
-                }
+                Text(summary, style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.size(8.dp))
+                Text(
+                    when (w.source) {
+                        CatalogWatchEntity.SOURCE_USER -> "From the details you entered"
+                        CatalogWatchEntity.SOURCE_MANUFACTURER -> "From the watch database and ${w.brand}'s website"
+                        else -> "From the Watch-Watcher watch database"
+                    },
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }
     Text("More watch databases", style = MaterialTheme.typography.titleMediumEmphasized)
-    EncyclopediaRepository.databaseLinks(state.brand, state.model, state.reference).forEach { link ->
+    WatchSummary.databaseLinks(state.brand, state.model, state.reference).forEach { link ->
         LinkRow(link.name, link.description) { context.openUrl(link.url) }
     }
 }

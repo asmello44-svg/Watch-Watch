@@ -17,13 +17,18 @@ object OfferFilter {
 
     /** [matchText] is extra product text from the shop (see [FoundOffer.matchText]); only the title is checked for accessories. */
     fun isRelevant(title: String, query: PriceQuery, matchText: String = ""): Boolean {
-        val t = title.lowercase()
-        if (EXCLUDED_PHRASES.any { t.contains(it) }) return false
+        if (isAccessory(title)) return false
         val compactTitle = SearchNormalizer.compact("$title $matchText")
         return query.requiredTerms.all { term ->
             val key = SearchNormalizer.compact(term)
             key.isEmpty() || compactTitle.contains(key)
         }
+    }
+
+    /** A strap, box, part or replica rather than the watch itself. */
+    fun isAccessory(title: String): Boolean {
+        val t = title.lowercase()
+        return EXCLUDED_PHRASES.any { t.contains(it) }
     }
 
     /** Drops listings priced far below the rest (usually accessories or scams). */

@@ -181,6 +181,7 @@ class AppScreenshotTest {
 
             compose.clickText("GMT-Master II")
             compose.waitForText("Overview")
+            compose.waitForText("At a glance")
             compose.shot("$prefix-06-watch")
             compose.clickText("Specs", exact = true)
             compose.waitForText("Water resistance")

@@ -7,14 +7,14 @@ It adapts to phones, foldables, tablets and **Googlebook / ChromeOS** windows.
 | --- | --- |
 | **Collection** | Track owned and sold watches: purchase price and date, shop, serial, box and papers, service history, photos and notes. Log the days you wear each watch and see stats: value vs. cost, brand mix, most-worn watch and service due dates. Export and import as JSON. |
 | **Wanted** | Its own tab for the watches you want. Each one gets a price tracker automatically and shows the best price at a reputable shop, your target with a progress bar, sale badges and a link to buy. Henne Jewelers is featured on every card. *I bought it* moves the watch into your collection with the price and shop filled in. |
-| **Search** | Find specific models by brand, collection, model name, reference (`126610LN`, `126610-ln` and `126610 LN` all match) or collector nickname ("Pepsi", "BB58", "Snowflake", "Glassbox"). Suggestions appear as you type. Filter by size, movement, case material and features (chronograph, GMT, date, diver). When a model isn't in the database, search the brand's own website and share the page back to add it with official specs. |
+| **Search** | Find specific models by brand, collection, model name, reference (`126610LN`, `126610-ln` and `126610 LN` all match) or collector nickname ("Pepsi", "BB58", "Snowflake", "Glassbox"). Suggestions appear as you type. Filter by size, movement, case material and features (chronograph, GMT, date, diver). When a model isn't in the database, the matching watches your shops list (Henne Jewelers, Teddy Baldassarre and any you add) are shown with prices and a pre-owned label where it applies, and you can search the brand's own website and share the page back to add it with official specs. |
 | **Watch database** | A bundled catalog of 78 references (including more Rolex, Tudor and TAG Heuer), updatable from a JSON catalog you host. |
 | **Watch pictures** | Pictures come from each brand's own product page (its schema.org product image, or the picture it shares to social media). They're looked up when you open a watch or add one to your collection or Wanted list, and in a daily background pass on Wi-Fi, which can also search the brand's sitemaps for the page. Pictures are shown from the brand's site and cached, not copied into the app; your own photo of a watch always comes first. |
 | **Manufacturer specs** | *Refresh specs* finds the watch on the brand's own website (about 46 official domains, found through their sitemaps) and reads its schema.org/OpenGraph data and spec tables: case size, thickness, lug width, water resistance, calibre, power reserve, frequency, materials and price. You can also paste any product link. |
 | **Price tracker** | **Reputable businesses only.** Prices come from the brand's official site, Henne Jewelers and other authorized and pre-owned dealers (searched directly when their site offers Shopify's product search; otherwise *Where to buy* opens the shop's own search), Google Shopping limited to your shop list (optional SerpApi key) and shop pages you pin. eBay, Chrono24, Amazon, Walmart and other marketplaces are blocked everywhere, even if you add them yourself. Accessories, replicas and outliers are filtered out, and price history is charted. |
 | **Shops** | A directory of boutiques and authorized dealers, with **Henne Jewelers** (Pittsburgh; authorized Rolex, Tudor and TAG Heuer dealer) featured and **Teddy Baldassarre** (authorized dealer for Tudor, Omega, IWC, Grand Seiko, Breitling, Zenith, Oris, NOMOS and more) next. Turn shops on or off and add your own local jeweler by name or website in Settings. Shops added in app updates are switched on even if you've customised your list. Each watch has a *Where to buy* list: the brand boutique, then Henne Jewelers, then dealers for that brand. |
 | **Deal alerts** | Notifies you when a price hits your target, drops by your chosen percentage, reaches a new low, or a reputable shop marks the watch on sale. Each deal is announced once, whether it was found by a background check or while you had the app open, and a new sale after the price recovers is announced again. Prices are only compared in your currency (Settings → Currency). |
-| **Overview & reviews** | Wikipedia summaries plus links to WatchBase and WatchCharts. Reviews come from Hodinkee, Fratello, Monochrome, aBlogtoWatch, Worn & Wound, Time+Tide, WatchTime, Teddy Baldassarre, Revolution, Robb Report, GQ, WatchPro and Europa Star. |
+| **Overview & reviews** | An *At a glance* summary written from the watch's record in the watch database (size, case, movement, functions, water resistance), plus links to WatchBase and WatchCharts. Reviews come from Hodinkee, Fratello, Monochrome, aBlogtoWatch, Worn & Wound, Time+Tide, WatchTime, Teddy Baldassarre, Revolution, Robb Report, GQ, WatchPro and Europa Star. |
 | **Video reviews** | Shows YouTube reviews in the app when you add a YouTube Data API key; otherwise it links to YouTube searches. Trusted channels are listed first. Videos open in the YouTube app. |
 | **News** | Launches, reviews, auctions, events and industry news from watch publications (Hodinkee, Fratello, Monochrome, aBlogtoWatch, Worn & Wound, Time+Tide, WatchTime and Teddy Baldassarre), tagged by category. Supports bookmarks and your own RSS/Atom feeds. Alerts cover launches and stories that mention brands you own or want, or your keywords. |
 | **Notifications** | Local alerts from price checks and background news syncs (WorkManager) on separate channels: price alerts, sales, news, reminders and push. Optional Firebase Cloud Messaging for server-sent push. Tapping a notification opens the right screen. |
@@ -53,7 +53,7 @@ echo "sdk.dir=/path/to/Android/Sdk" > local.properties
 ./gradlew :app:recordRoborazziDebug    # re-record screenshots
 ```
 
-To check the real online sources (watch database, Wikipedia, news feeds, reviews, brand sites and shop prices), run the live check. It needs internet access and writes its findings to `app/build/live-data-check.txt`:
+To check the real online sources (watch database, news feeds, reviews, brand sites, shop search and shop prices), run the live check. It needs internet access and writes its findings to `app/build/live-data-check.txt`:
 
 ```bash
 WATCHWATCHER_LIVE=1 ./gradlew :app:testDebugUnitTest --tests '*LiveDataSourcesCheck' --rerun
@@ -75,7 +75,7 @@ Stack: Kotlin 2.4, AGP 9.5, Compose BOM 2026.12 (Material 3 1.5 Expressive, adap
 
 ## Connecting price, video and push sources
 
-The app works without any keys. Manufacturer specs, official brand prices, shop websites (including Henne Jewelers), pinned shop pages, news, reviews and Wikipedia need none. Optional keys go in **Settings**. They stay on the device and are excluded from cloud backup.
+The app works without any keys. Manufacturer specs, official brand prices, shop websites (including Henne Jewelers), pinned shop pages, news and reviews need none. Optional keys go in **Settings**. They stay on the device and are excluded from cloud backup.
 
 | Source | Where to get it | Unlocks |
 | --- | --- | --- |
@@ -127,13 +127,12 @@ All fields except `brand` and `model` are optional. Raise `version` when you pub
 
 ```
 app/src/main/java/com/watchwatcher/app/
-  data/catalog       bundled + remote catalog, search, nicknames, suggestions
+  data/catalog       bundled + remote catalog, search, nicknames, suggestions, At a glance summaries
   data/specs         manufacturer sites, sitemap discovery, structured-data + spec-table extraction
   data/price         shop directory (Henne Jewelers), marketplace blocking, price sources, deal detection
   data/news          RSS/Atom parsing, feeds, classification
   data/reviews       publication reviews (Google News + WordPress APIs)
   data/video         YouTube
-  data/encyclopedia  Wikipedia + watch database links
   notifications      channels, deep links, FCM
   work               periodic price/news/catalog/reminder workers
   ui/…               Compose screens (Material 3 Expressive), adaptive navigation, Wanted tab

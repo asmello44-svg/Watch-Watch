@@ -10,7 +10,7 @@ import com.watchwatcher.app.data.db.OwnershipStatus
 import com.watchwatcher.app.data.specs.Manufacturer
 import com.watchwatcher.app.data.specs.Manufacturers
 import com.watchwatcher.app.data.db.CatalogWatchEntity
-import com.watchwatcher.app.data.encyclopedia.EncyclopediaHit
+import com.watchwatcher.app.data.price.FoundOffer
 import com.watchwatcher.app.di.AppContainer
 import com.watchwatcher.app.ui.detail.Section
 import kotlinx.coroutines.FlowPreview
@@ -37,7 +37,8 @@ data class SearchState(
     val suggestions: List<SearchSuggestion> = emptyList(),
     val results: List<CatalogWatchEntity> = emptyList(),
     val searching: Boolean = false,
-    val web: Section<List<EncyclopediaHit>> = Section.Idle,
+    /** The search at the user's shops: watches they list, with prices. */
+    val web: Section<List<FoundOffer>> = Section.Idle,
     val syncing: Boolean = false,
 ) {
     val filters: CatalogFilters
@@ -107,7 +108,7 @@ class DiscoverViewModel(private val c: AppContainer, initialQuery: String) : Vie
         webJob?.cancel()
         webJob = viewModelScope.launch {
             search.update { it.copy(web = Section.Loading) }
-            val hits = runCatching { c.encyclopedia.search("$query watch", 6) }
+            val hits = runCatching { c.prices.browseShops(query) }
             search.update { s ->
                 if (s.query != query) s else s.copy(web = hits.fold({ Section.Ready(it) }, { Section.Failed(it.message ?: "Offline") }))
             }

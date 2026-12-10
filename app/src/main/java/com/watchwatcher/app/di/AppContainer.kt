@@ -6,7 +6,6 @@ import com.watchwatcher.app.data.catalog.CatalogRepository
 import com.watchwatcher.app.data.collection.CollectionRepository
 import com.watchwatcher.app.data.db.OwnershipStatus
 import com.watchwatcher.app.data.db.WatchDatabase
-import com.watchwatcher.app.data.encyclopedia.EncyclopediaRepository
 import com.watchwatcher.app.data.net.Http
 import com.watchwatcher.app.data.news.NewsRepository
 import com.watchwatcher.app.data.price.PriceRepository
@@ -45,7 +44,6 @@ class AppContainer(context: Context) {
     val news by lazy { NewsRepository(http, database.newsDao(), settings) }
     val reviews by lazy { ReviewRepository(http) }
     val videos by lazy { VideoRepository(http) }
-    val encyclopedia by lazy { EncyclopediaRepository(http) }
     val specs by lazy { ManufacturerSpecsService(http, catalog) }
     val watchImages by lazy { WatchImages(database.catalogDao(), specs) }
 

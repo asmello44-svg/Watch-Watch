@@ -1,7 +1,6 @@
 package com.watchwatcher.app.data
 
 import com.watchwatcher.app.data.db.ConditionFilter
-import com.watchwatcher.app.data.encyclopedia.EncyclopediaRepository
 import com.watchwatcher.app.data.net.Http
 import com.watchwatcher.app.data.price.OfferFilter
 import com.watchwatcher.app.data.price.PriceQuery
@@ -24,7 +23,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * The real shops, Wikipedia and Google News, replayed from a local server with the answers they gave
+ * The real shops and Google News, replayed from a local server with the answers they gave
  * in the live check: what each returns is real, only the network is local.
  */
 class OnlineSourcesTest {
@@ -114,41 +113,55 @@ class OnlineSourcesTest {
     }
 
     @Test
-    fun `a brand whose name means something else on Wikipedia gets its watch article`() = runBlocking {
-        val asked = mutableListOf<String>()
-        routes["en.wikipedia.org/api/rest_v1/page/summary/Omega"] = {
-            asked += "Omega"
-            json("""{"type":"standard","title":"Omega","description":"Last letter of the Greek alphabet","extract":"Omega is the twenty-fourth and last letter of the Greek alphabet."}""")
+    fun `search shows watches the shops list, without straps, jewellery or unrelated models`() = runBlocking {
+        // Henne's search for "Speedmaster" also returns GMT-Masters, and both shops sell straps and jewellery.
+        routes["www.hennejewelers.com/search/suggest.json"] = {
+            shopProducts(
+                """{"title":"PRE-OWNED 2026 42MM OMEGA SPEEDMASTER MOONWATCH","vendor":"Henne Jewelers Estate Watch Purchases","type":"Watches - Watches","handle":"pre-owned-omega-speedmaster","tags":[],"price":"6950.00","available":true,"url":"/products/pre-owned-omega-speedmaster","image":null,"variants":[]}""",
+                """{"title":"GMT-Master II","vendor":"Rolex Certified Pre-Owned","type":"GMT-Master II","handle":"rolex-cpo-gmt","tags":[],"price":"18500.00","available":true,"url":"/products/rolex-cpo-gmt","image":null,"variants":[]}""",
+                """{"title":"14K YELLOW GOLD SPEEDMASTER CHARM","vendor":"Henne Jewelers","type":"Fashion Jewelry - Gold","handle":"charm","tags":[],"price":"450.00","available":true,"url":"/products/charm","image":null,"variants":[]}""",
+            )
         }
-        routes["en.wikipedia.org/api/rest_v1/page/summary/Omega_SA"] = {
-            asked += "Omega SA"
-            json("""{"type":"standard","title":"Omega SA","description":"Swiss luxury watchmaker","extract":"Omega SA is a Swiss luxury watchmaker based in Biel/Bienne."}""")
+        routes["www.teddybaldassarre.com/search/suggest.json"] = {
+            shopProducts(
+                """{"title":"Speedmaster Moonwatch Professional Sapphire 42mm","vendor":"OMEGA","type":"Watches","handle":"omega-speedmaster-sapphire","tags":["O31030425001002"],"price":"9000.00","available":true,"url":"/products/omega-speedmaster-sapphire","image":"//cdn.shopify.com/speedy.jpg","variants":[]}""",
+                """{"title":"Speedmaster Moonwatch Professional Hesalite 42mm","vendor":"OMEGA","type":"Watches","handle":"omega-speedmaster-hesalite","tags":[],"price":"7800.00","available":false,"url":"/products/omega-speedmaster-hesalite","image":null,"variants":[]}""",
+                """{"title":"Omega Official Speedmaster Nylon Strap","vendor":"OMEGA","type":"Straps","handle":"omega-strap","tags":[],"price":"260.00","available":true,"url":"/products/omega-strap","image":null,"variants":[]}""",
+            )
         }
-        val overview = EncyclopediaRepository(http).overviewFor("Omega", null, "Seamaster Diver 300M")
+        val sites = listOf(
+            ShopSite("Henne Jewelers", "hennejewelers.com", userAdded = false, currency = "USD"),
+            ShopSite("Teddy Baldassarre", "teddybaldassarre.com", userAdded = false, currency = "USD"),
+        )
+        val found = ShopSiteSource(http).browse("Speedmaster", sites, fallbackCurrency = "USD")
 
-        assertEquals(listOf("Omega SA"), overview.map { it.title })
-        assertEquals(listOf("Omega SA"), asked)
+        assertEquals(
+            listOf(
+                "PRE-OWNED 2026 42MM OMEGA SPEEDMASTER MOONWATCH" to "Henne Jewelers",
+                "Omega Speedmaster Moonwatch Professional Sapphire 42mm" to "Teddy Baldassarre",
+            ),
+            found.map { it.title to it.seller },
+        )
+        assertEquals(listOf("Pre-owned", null), found.map { it.condition })
+        assertEquals("https://cdn.shopify.com/speedy.jpg", found[1].imageUrl)
     }
 
     @Test
-    fun `an article that isn't about watches is skipped and the brand is searched as a watchmaker`() = runBlocking {
-        // A brand the app has no article for, whose name is also a unit of light.
-        routes["en.wikipedia.org/api/rest_v1/page/summary/Lumen"] = {
-            json("""{"type":"standard","title":"Lumen","description":"SI unit of luminous flux","extract":"The lumen is the unit of luminous flux."}""")
+    fun `pre-owned shop listings are kept apart from new ones when tracking prices`() = runBlocking {
+        // Henne sells certified pre-owned Rolex alongside new watches.
+        routes["www.hennejewelers.com/search/suggest.json"] = {
+            shopProducts(
+                """{"title":"Submariner Date","vendor":"Rolex Certified Pre-Owned","type":"Submariner","handle":"rolex-cpo-126610ln","tags":["126610LN"],"price":"13900.00","available":true,"url":"/products/rolex-cpo-126610ln","image":null,"variants":[]}""",
+            )
         }
-        routes["en.wikipedia.org/w/rest.php/v1/search/title"] = { r ->
-            if (r.requestUrl!!.queryParameter("q") == "Lumen watch") {
-                json("""{"pages":[{"title":"Lumen (unit)","description":"SI unit"},{"title":"Lumen Watches","description":"Swiss watchmaker founded in 1920"}]}""")
-            } else {
-                json("""{"pages":[]}""")
-            }
-        }
-        routes["en.wikipedia.org/api/rest_v1/page/summary/Lumen_Watches"] = {
-            json("""{"type":"standard","title":"Lumen Watches","description":"Swiss watchmaker","extract":"Lumen Watches is a Swiss watchmaker founded in 1920."}""")
-        }
-        val overview = EncyclopediaRepository(http).overviewFor("Lumen", "Diver", "Diver 200")
+        val site = ShopSite("Henne Jewelers", "hennejewelers.com", userAdded = false, currency = "USD")
+        fun query(condition: ConditionFilter) = PriceQuery("Rolex", "Submariner Date", "126610LN", "Rolex 126610LN", condition, "USD")
 
-        assertEquals(listOf("Lumen Watches"), overview.map { it.title })
+        val any = ShopSiteSource(http).search(query(ConditionFilter.ANY), context(site))
+        assertEquals("Rolex Submariner Date", any.single().title)
+        assertEquals("Pre-owned", any.single().condition)
+        assertEquals(1, ShopSiteSource(http).search(query(ConditionFilter.PRE_OWNED), context(site)).size)
+        assertTrue(ShopSiteSource(http).search(query(ConditionFilter.NEW), context(site)).isEmpty())
     }
 
     @Test

@@ -85,6 +85,10 @@ import com.watchwatcher.app.data.catalog.SearchSuggestion
 import com.watchwatcher.app.data.catalog.SizeRange
 import com.watchwatcher.app.data.catalog.SuggestionKind
 import com.watchwatcher.app.data.db.CatalogWatchEntity
+import com.watchwatcher.app.data.price.Money
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import coil3.compose.AsyncImage
 import com.watchwatcher.app.ui.common.BrandMark
 import com.watchwatcher.app.ui.common.ContentCard
 import com.watchwatcher.app.ui.common.EmptyState
@@ -388,16 +392,23 @@ private fun WebSection(state: DiscoverUiState, onAddCustom: () -> Unit, onImport
     Column(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 8.dp)) {
         when (val web = state.search.web) {
             Section.Loading -> Row(verticalAlignment = Alignment.CenterVertically) {
-                LoadingIndicator(Modifier.size(32.dp)); Spacer(Modifier.width(8.dp)); Text("Searching the web…")
+                LoadingIndicator(Modifier.size(32.dp)); Spacer(Modifier.width(8.dp)); Text("Checking your shops…")
             }
             is Section.Ready -> if (web.data.isNotEmpty()) {
-                SectionHeader("From Wikipedia", Modifier.padding(horizontal = 0.dp))
-                web.data.forEach { hit ->
-                    Surface(onClick = { onOpenUrl("https://en.wikipedia.org/wiki/" + com.watchwatcher.app.data.net.Urls.encode(hit.title.replace(' ', '_'))) }, shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
-                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                SectionHeader("At authorized dealers", Modifier.padding(horizontal = 0.dp))
+                web.data.forEach { offer ->
+                    Surface(onClick = { onOpenUrl(offer.url) }, shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
+                        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            offer.imageUrl?.let {
+                                AsyncImage(it, null, Modifier.size(56.dp).clip(MaterialTheme.shapes.small), contentScale = ContentScale.Crop)
+                            }
                             Column(Modifier.weight(1f)) {
-                                Text(hit.title, style = MaterialTheme.typography.titleSmall)
-                                hit.description?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                                Text(offer.title, style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                                Text(
+                                    listOfNotNull(offer.seller ?: offer.sourceName, Money.format(offer.price, offer.currency), offer.condition).joinToString(" · "),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
                             }
                             Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, Modifier.size(18.dp))
                         }

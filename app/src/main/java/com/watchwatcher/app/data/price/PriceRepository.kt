@@ -132,6 +132,13 @@ class PriceRepository(
         if (url !in t.trackedUrls) dao.upsertTracker(t.copy(trackedUrls = t.trackedUrls + url))
     }
 
+    /** Watches your shops list for a search, with their prices (the Search screen's "At authorized dealers"). */
+    suspend fun browseShops(term: String): List<FoundOffer> {
+        val s = settings.current()
+        val shops = sources.filterIsInstance<ShopSiteSource>().firstOrNull() ?: return emptyList()
+        return shops.browse(term, shopSites(s), fallbackCurrency = s.currency)
+    }
+
     suspend fun refreshAll(): List<RefreshOutcome> = dao.enabledTrackers().mapNotNull { refresh(it) }
 
     suspend fun refresh(trackerId: Long): RefreshOutcome? = dao.getTracker(trackerId)?.let { refresh(it) }

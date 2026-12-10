@@ -2,13 +2,7 @@ package com.watchwatcher.app.data.specs
 
 import com.watchwatcher.app.data.catalog.SearchNormalizer
 
-/** [wikipedia] is the brand's Wikipedia article when its name alone leads elsewhere ("Omega" is the Greek letter). */
-data class Manufacturer(
-    val brand: String,
-    val domain: String,
-    val aliases: List<String> = emptyList(),
-    val wikipedia: String? = null,
-) {
+data class Manufacturer(val brand: String, val domain: String, val aliases: List<String> = emptyList()) {
     val homepage: String get() = "https://$domain/"
 }
 
@@ -16,50 +10,50 @@ data class Manufacturer(
 object Manufacturers {
     val all = listOf(
         Manufacturer("Rolex", "www.rolex.com"),
-        Manufacturer("Tudor", "www.tudorwatch.com", wikipedia = "Tudor Watches"),
-        Manufacturer("Omega", "www.omegawatches.com", wikipedia = "Omega SA"),
+        Manufacturer("Tudor", "www.tudorwatch.com"),
+        Manufacturer("Omega", "www.omegawatches.com"),
         Manufacturer("Seiko", "www.seikowatches.com"),
         Manufacturer("Grand Seiko", "www.grand-seiko.com"),
-        Manufacturer("Cartier", "www.cartier.com", wikipedia = "Cartier (brand)"),
+        Manufacturer("Cartier", "www.cartier.com"),
         Manufacturer("Patek Philippe", "www.patek.com"),
         Manufacturer("Audemars Piguet", "www.audemarspiguet.com", listOf("AP")),
         Manufacturer("Vacheron Constantin", "www.vacheron-constantin.com"),
         Manufacturer("A. Lange & Söhne", "www.alange-soehne.com", listOf("A. Lange & Sohne", "Lange")),
-        Manufacturer("IWC", "www.iwc.com", listOf("IWC Schaffhausen"), wikipedia = "IWC Schaffhausen"),
+        Manufacturer("IWC", "www.iwc.com", listOf("IWC Schaffhausen")),
         Manufacturer("Jaeger-LeCoultre", "www.jaeger-lecoultre.com", listOf("JLC")),
         Manufacturer("Panerai", "www.panerai.com"),
-        Manufacturer("Breitling", "www.breitling.com", wikipedia = "Breitling SA"),
+        Manufacturer("Breitling", "www.breitling.com"),
         Manufacturer("Hublot", "www.hublot.com"),
-        Manufacturer("Zenith", "www.zenith-watches.com", wikipedia = "Zenith (watchmaker)"),
+        Manufacturer("Zenith", "www.zenith-watches.com"),
         Manufacturer("Blancpain", "www.blancpain.com"),
-        Manufacturer("Breguet", "www.breguet.com", wikipedia = "Breguet (brand)"),
+        Manufacturer("Breguet", "www.breguet.com"),
         Manufacturer("TAG Heuer", "www.tagheuer.com", listOf("Heuer")),
         Manufacturer("Longines", "www.longines.com"),
         Manufacturer("Tissot", "www.tissotwatches.com"),
-        Manufacturer("Hamilton", "www.hamiltonwatch.com", wikipedia = "Hamilton Watch Company"),
+        Manufacturer("Hamilton", "www.hamiltonwatch.com"),
         Manufacturer("Oris", "www.oris.ch"),
-        Manufacturer("Sinn", "www.sinn.de", wikipedia = "Sinn (watchmaker)"),
+        Manufacturer("Sinn", "www.sinn.de"),
         Manufacturer("NOMOS Glashütte", "nomos-glashuette.com", listOf("Nomos")),
         Manufacturer("Glashütte Original", "www.glashuette-original.com"),
         Manufacturer("Junghans", "www.junghans.de"),
         Manufacturer("Chopard", "www.chopard.com"),
-        Manufacturer("Montblanc", "www.montblanc.com", wikipedia = "Montblanc (company)"),
+        Manufacturer("Montblanc", "www.montblanc.com"),
         Manufacturer("Ulysse Nardin", "www.ulysse-nardin.com"),
         Manufacturer("Girard-Perregaux", "www.girard-perregaux.com"),
         Manufacturer("H. Moser & Cie", "www.h-moser.com", listOf("Moser")),
         Manufacturer("Richard Mille", "www.richardmille.com"),
         Manufacturer("Bell & Ross", "www.bellross.com"),
-        Manufacturer("Rado", "www.rado.com", wikipedia = "Rado (watchmaker)"),
+        Manufacturer("Rado", "www.rado.com"),
         Manufacturer("Mido", "www.midowatches.com"),
         Manufacturer("Certina", "www.certina.com"),
         Manufacturer("Frederique Constant", "frederiqueconstant.com"),
         Manufacturer("Casio", "www.casio.com", listOf("G-Shock", "Casio G-Shock")),
-        Manufacturer("Citizen", "www.citizenwatch.com", wikipedia = "Citizen Watch"),
+        Manufacturer("Citizen", "www.citizenwatch.com"),
         Manufacturer("Bulova", "www.bulova.com"),
         Manufacturer("Swatch", "www.swatch.com", listOf("Omega x Swatch", "MoonSwatch")),
-        Manufacturer("Timex", "www.timex.com", wikipedia = "Timex Group USA"),
-        Manufacturer("Doxa", "www.doxawatches.com", wikipedia = "Doxa SA"),
-        Manufacturer("Christopher Ward", "www.christopherward.com", wikipedia = "Christopher Ward (watchmaker)"),
+        Manufacturer("Timex", "www.timex.com"),
+        Manufacturer("Doxa", "www.doxawatches.com"),
+        Manufacturer("Christopher Ward", "www.christopherward.com"),
         Manufacturer("Baltic", "baltic-watches.com"),
     )
 
