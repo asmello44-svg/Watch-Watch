@@ -54,6 +54,7 @@ import com.watchwatcher.app.ui.importer.ImportScreen
 import com.watchwatcher.app.ui.news.NewsScreen
 import com.watchwatcher.app.ui.prices.PricesScreen
 import com.watchwatcher.app.ui.prices.TrackerScreen
+import com.watchwatcher.app.ui.profile.ProfileScreen
 import com.watchwatcher.app.ui.settings.SettingsScreen
 import com.watchwatcher.app.ui.wanted.WantedScreen
 import kotlinx.coroutines.flow.Flow
@@ -135,6 +136,7 @@ fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
                     DeepLink.Prices -> goTop(TopLevel.Prices)
                     DeepLink.Collection -> goTop(TopLevel.Collection)
                     DeepLink.Wanted -> goTop(TopLevel.Wanted)
+                    DeepLink.Discover -> goTop(TopLevel.Discover)
                 }
             }
         }
@@ -198,7 +200,14 @@ private fun AppNavHost(
     val openSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } }
     val back: () -> Unit = { nav.popBackStack() }
 
-    NavHost(navController = nav, startDestination = CollectionRoute) {
+    NavHost(
+        navController = nav,
+        startDestination = CollectionRoute,
+        enterTransition = ScreenMotion.enter,
+        exitTransition = ScreenMotion.exit,
+        popEnterTransition = ScreenMotion.popEnter,
+        popExitTransition = ScreenMotion.popExit,
+    ) {
         composable<CollectionRoute> {
             CollectionScreen(
                 onOpenItem = { nav.navigate(WatchRoute(itemId = it)) },
@@ -247,6 +256,14 @@ private fun AppNavHost(
             )
         }
         composable<NewsRoute> { NewsScreen(onOpenSettings = openSettings) }
+        composable<ProfileRoute> {
+            ProfileScreen(
+                onOpenCollection = { goTop(TopLevel.Collection, CollectionRoute, true) },
+                onOpenWanted = { goTop(TopLevel.Wanted, WantedRoute, true) },
+                onOpenPrices = { goTop(TopLevel.Prices, PricesRoute, true) },
+                onOpenSettings = openSettings,
+            )
+        }
         composable<SettingsRoute> {
             SettingsScreen(notificationsAllowed = notificationsAllowed, onRequestNotifications = requestNotifications, onBack = back)
         }

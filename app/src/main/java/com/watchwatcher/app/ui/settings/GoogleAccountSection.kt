@@ -63,7 +63,14 @@ interface GoogleAccountActions {
 }
 
 @Composable
-fun ColumnScope.GoogleAccountContent(s: AppSettings, busy: Boolean, choice: Connected.Choose?, actions: GoogleAccountActions) {
+fun ColumnScope.GoogleAccountContent(
+    s: AppSettings,
+    busy: Boolean,
+    choice: Connected.Choose?,
+    actions: GoogleAccountActions,
+    /** False where the screen already shows who is signed in. */
+    showIdentity: Boolean = true,
+) {
     var confirmRestore by remember { mutableStateOf(false) }
     var confirmOverwrite by remember { mutableStateOf(false) }
 
@@ -75,7 +82,7 @@ fun ColumnScope.GoogleAccountContent(s: AppSettings, busy: Boolean, choice: Conn
         )
         GoogleSignInButton(onClick = actions::signIn, enabled = !busy)
     } else {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        if (showIdentity) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(40.dp)) {
                 Box(contentAlignment = Alignment.Center) {
                     Text(

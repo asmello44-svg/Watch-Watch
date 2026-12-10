@@ -77,10 +77,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import com.watchwatcher.app.ui.common.colorfulTopBarColors
-import com.watchwatcher.app.ui.common.headerBrush
 import com.watchwatcher.app.data.db.ConditionFilter
 import com.watchwatcher.app.data.price.Money
+import com.watchwatcher.app.data.price.Shops
 import com.watchwatcher.app.data.specs.StructuredDataExtractor
 import com.watchwatcher.app.ui.common.ConnectedChoice
 import com.watchwatcher.app.ui.common.ContentCard
@@ -94,6 +93,8 @@ import com.watchwatcher.app.ui.common.StatTile
 import com.watchwatcher.app.ui.common.WatchArt
 import com.watchwatcher.app.ui.common.WhereToBuy
 import com.watchwatcher.app.ui.common.appContainer
+import com.watchwatcher.app.ui.common.colorfulTopBarColors
+import com.watchwatcher.app.ui.common.headerBrush
 import com.watchwatcher.app.ui.common.openUrl
 import com.watchwatcher.app.ui.common.readableWidth
 import com.watchwatcher.app.ui.detail.OfferRow
@@ -175,7 +176,7 @@ fun PricesScreen(
                                 Text("Reputable shops only", style = MaterialTheme.typography.titleMediumEmphasized)
                             }
                             Text(
-                                "Prices come from brand boutiques, Henne Jewelers and other authorized and pre-owned dealers. eBay, Chrono24 and other marketplaces are never used. Add a SerpApi key to check more shop websites, or pin any shop's product page.",
+                                "Prices come from brand boutiques, your dealer and other authorized and pre-owned dealers. eBay, Chrono24 and other marketplaces are never used. Add a SerpApi key to check more shop websites, or pin any shop's product page.",
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                             Row {
@@ -200,7 +201,7 @@ fun PricesScreen(
                         EmptyState(
                             Icons.Outlined.LocalOffer,
                             "No watches tracked yet",
-                            "Pick a watch and we'll check brand boutiques and reputable shops like Henne Jewelers for the best price, then notify you when it drops or goes on sale.",
+                            "Pick a watch and we'll check brand boutiques, your dealer and other reputable shops for the best price, then notify you when it drops or goes on sale.",
                             actionLabel = "Track a watch",
                             onAction = onTrackNew,
                         )
@@ -309,7 +310,7 @@ fun TrackerScreen(trackerId: Long, onBack: () -> Unit, onOpenWatch: (catalogId: 
 
                 SectionHeader("Offers", Modifier.padding(horizontal = 0.dp), subtitle = "From reputable shops only")
                 if (state.offers.isEmpty()) Text("No offers found yet.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                state.offers.forEach { OfferRow(it) }
+                state.offers.forEach { OfferRow(it, yourDealer = Shops.isPreferredOffer(it.seller, it.url, t.brand, state.settings.dealer)) }
 
                 WhereToBuy(t.brand, t.model, t.reference, limit = 8)
                 Spacer(Modifier.size(32.dp))

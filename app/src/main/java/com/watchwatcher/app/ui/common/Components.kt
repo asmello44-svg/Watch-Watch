@@ -35,7 +35,10 @@ import androidx.compose.material3.toShape
 import androidx.compose.material3.TopAppBarColors
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,7 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import coil3.compose.SubcomposeAsyncImage
+import coil3.compose.AsyncImage
 import com.watchwatcher.app.data.net.PictureUrls
 import com.watchwatcher.app.ui.theme.WatchTheme
 
@@ -91,18 +94,21 @@ fun WatchArt(
     pictureSizePx: Int = PictureUrls.THUMBNAIL_PX,
 ) {
     val productPhoto = isProductPhoto(imageUrl)
-    val plate = if (productPhoto) Modifier.background(Color.White) else Modifier.background(brandGradient(brand))
+    // A picture that can't be loaded shows the brand mark instead.
+    var failed by remember(imageUrl) { mutableStateOf(false) }
+    val showPicture = !imageUrl.isNullOrBlank() && !failed
+    // Product shots sit on white from the start, so they fade in without a colored flash.
+    val plate = if (showPicture && productPhoto) Modifier.background(Color.White) else Modifier.background(brandGradient(brand))
     Box(modifier.clip(shape).then(plate), contentAlignment = Alignment.Center) {
-        if (imageUrl.isNullOrBlank()) {
-            BrandMark(brand, Modifier.fillMaxSize(0.72f))
-        } else {
-            SubcomposeAsyncImage(
+        if (!showPicture || !productPhoto) BrandMark(brand, Modifier.fillMaxSize(0.72f))
+        if (showPicture) {
+            // AsyncImage rather than SubcomposeAsyncImage: subcomposition is too slow for scrolling lists.
+            AsyncImage(
                 model = if (productPhoto) PictureUrls.sized(imageUrl, pictureSizePx) else imageUrl,
                 contentDescription = brand,
                 contentScale = if (productPhoto) ContentScale.Fit else contentScale,
                 modifier = if (productPhoto) Modifier.fillMaxSize().padding(productPhotoInset(shape)) else Modifier.fillMaxSize(),
-                loading = { Box(Modifier.fillMaxSize().background(brandGradient(brand)), Alignment.Center) { BrandMark(brand, Modifier.fillMaxSize(0.72f)) } },
-                error = { Box(Modifier.fillMaxSize().background(brandGradient(brand)), Alignment.Center) { BrandMark(brand, Modifier.fillMaxSize(0.72f)) } },
+                onError = { failed = true },
             )
         }
     }

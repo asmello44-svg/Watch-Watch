@@ -173,6 +173,8 @@ class AppScreenshotTest {
             compose.waitForText("Deals now")
             ctrl(KeyEvent.KEYCODE_5)
             compose.waitForText("Grand Seiko's new Evolution 9")
+            ctrl(KeyEvent.KEYCODE_6)
+            compose.waitForText("Prices followed")
             ctrl(KeyEvent.KEYCODE_3)
             compose.waitForText("Browse by brand")
             var unhandled = true
@@ -189,13 +191,18 @@ class AppScreenshotTest {
             app.container.settings.recordBackup(System.currentTimeMillis() - 5 * 60_000, "hash", "2026-12-10T10:00:00.000Z")
         }
         try {
-            ActivityScenario.launch(MainActivity::class.java).use {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
                 compose.waitForText("Speedmaster")
                 compose.onAllNodes(hasContentDescription("Settings")).onFirst().performClick()
                 compose.waitForText("collector@example.com")
                 compose.waitForText("Backed up 5 min")
                 compose.waitForText("Back up now")
                 compose.shot("phone-15-google-signed-in")
+                scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+                compose.clickText("Profile", exact = true)
+                compose.waitForText("Alex Collector")
+                compose.waitForText("Backed up 5 min")
+                compose.shot("phone-19-profile-signed-in")
             }
         } finally {
             runBlocking { app.container.settings.signOutGoogle() } // settings outlive the test
@@ -267,7 +274,7 @@ class AppScreenshotTest {
             compose.shot("$prefix-07-specs")
             compose.clickLastText("Prices")
             compose.waitForText("Where to buy")
-            compose.onAllNodesWithText("Featured", substring = true).onFirst().performScrollTo()
+            compose.onAllNodesWithText("Your dealer", substring = true).onFirst().performScrollTo()
             compose.onRoot().performTouchInput { swipeUp(startY = bottom * 0.8f, endY = bottom * 0.3f) }
             compose.waitForIdle()
             compose.shot("$prefix-08-where-to-buy")
@@ -284,6 +291,15 @@ class AppScreenshotTest {
             compose.clickText("News", exact = true)
             compose.waitForText("Grand Seiko's new Evolution 9")
             compose.shot("$prefix-11-news")
+
+            compose.clickText("Profile", exact = true)
+            compose.waitForText("Prices followed")
+            compose.shot("$prefix-17-profile")
+            compose.onAllNodes(hasText("Change")).onFirst().performScrollTo().performClick()
+            compose.waitForText("Only shops on your list appear here")
+            compose.shot("$prefix-18-dealer-picker")
+            back() // closes the picker without changing the dealer
+            compose.waitUntil(15_000) { compose.onAllNodesWithText("Only shops on your list appear here").fetchSemanticsNodes().isEmpty() }
 
             compose.onAllNodes(hasContentDescription("Settings")).onFirst().performClick()
             compose.waitForText("Sign in with Google")

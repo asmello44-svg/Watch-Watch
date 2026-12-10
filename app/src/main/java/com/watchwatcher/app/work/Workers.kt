@@ -63,6 +63,18 @@ class WatchImageWorker(context: Context, params: WorkerParameters) : CoroutineWo
     }
 }
 
+/** Once a day, adds watches the brands have just put on their own stores, and announces them. */
+class NewReleaseWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val c = applicationContext.container
+        val s = c.settings.current()
+        if (!s.autoAddReleases) return Result.success()
+        val added = runCatching { c.releases.check() }.getOrElse { return if (runAttemptCount < 3) Result.retry() else Result.success() }
+        if (s.notifyNews && added.isNotEmpty()) c.notifier.newReleases(added.reversed())
+        return Result.success()
+    }
+}
+
 /** Weekly look at the collection for service intervals that are coming due. */
 class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
@@ -111,6 +123,15 @@ class WorkScheduler(private val context: Context) {
             ExistingPeriodicWorkPolicy.KEEP,
             PeriodicWorkRequestBuilder<CatalogSyncWorker>(3, TimeUnit.DAYS)
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.UNMETERED).build())
+                .build(),
+        )
+        wm.enqueueUniquePeriodicWork(
+            RELEASE_WORK,
+            ExistingPeriodicWorkPolicy.KEEP,
+            PeriodicWorkRequestBuilder<NewReleaseWorker>(1, TimeUnit.DAYS)
+                .setConstraints(network)
+                .setInitialDelay(30, TimeUnit.MINUTES)
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.MINUTES)
                 .build(),
         )
         wm.enqueueUniquePeriodicWork(
@@ -177,5 +198,6 @@ class WorkScheduler(private val context: Context) {
         const val REMINDER_WORK = "service-reminders"
         const val IMAGE_WORK = "watch-images"
         const val BACKUP_WORK = "google-backup"
+        const val RELEASE_WORK = "new-releases"
     }
 }

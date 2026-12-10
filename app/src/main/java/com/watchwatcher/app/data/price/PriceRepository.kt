@@ -32,7 +32,8 @@ fun interface PriceAlertPoster {
     fun post(tracker: PriceTrackerEntity, event: DealEvent): Boolean
 }
 
-data class QuickLink(val name: String, val url: String, val subtitle: String? = null, val featured: Boolean = false)
+/** A link to search a shop for a watch; [preferred] marks the user's preferred dealer. */
+data class QuickLink(val name: String, val url: String, val subtitle: String? = null, val preferred: Boolean = false)
 
 class PriceRepository(
     http: Http,
@@ -139,7 +140,9 @@ class PriceRepository(
         // A brand's own store is only asked when the search names that brand.
         val brand = Manufacturers.detect(term)?.brand
         val sites = shopSites(s).filter { it.brand == null || it.brand == brand }
+        // The user's preferred dealer's listings come first; the rest keep their order.
         return shops.browse(term, sites, fallbackCurrency = s.currency)
+            .sortedByDescending { Shops.isPreferredOffer(it.seller, it.url, brand.orEmpty(), s.dealer) }
     }
 
     suspend fun refreshAll(): List<RefreshOutcome> = dao.enabledTrackers().mapNotNull { refresh(it) }
@@ -267,19 +270,24 @@ class PriceRepository(
     companion object {
         const val NO_SOURCES = "No shop has listed this watch yet. Pin a shop's product page, add a SerpApi key in Settings, or tap Refresh specs so the brand's own price can be read."
 
-        /** Where to buy: the brand's boutique, the featured shop (Henne Jewelers) and the user's reputable shops. */
-        fun shopLinks(brand: String, model: String, reference: String, trusted: Set<String>): List<QuickLink> {
+        /**
+         * Where to buy: the brand's own store, the user's preferred dealer and their other reputable shops.
+         * [preferred] is the preference in effect ([Shops.effectivePreferred]).
+         */
+        fun shopLinks(brand: String, model: String, reference: String, trusted: Set<String>, preferred: String = ""): List<QuickLink> {
+            val brandPreferred = preferred == Shops.BRAND_STORE_CHOICE
             val q = listOf(brand, reference.ifBlank { model }).joinToString(" ").trim()
             val store = Shops.brandStore(brand)
-            val official = store?.let { QuickLink("${brand} store", it.searchLink(reference.ifBlank { model }), "Official brand store") }
+            val official = store?.let { QuickLink("${brand} store", it.searchLink(reference.ifBlank { model }), "Official brand store", brandPreferred) }
                 ?: Manufacturers.forBrand(brand)?.let { m ->
                 QuickLink(
                     "${m.brand} boutique",
                     "https://www.google.com/search?q=" + Urls.encode("site:${m.domain.removePrefix("www.")} ${reference.ifBlank { model }}"),
                     "Official brand site",
+                    brandPreferred,
                 )
             }
-            return listOfNotNull(official) + Shops.forBrand(brand, trusted).filter { it != store }.take(8).map { shop ->
+            return listOfNotNull(official) + Shops.forBrand(brand, trusted, preferred).filter { it != store }.take(8).map { shop ->
                 QuickLink(
                     shop.name,
                     shop.searchLink(q),
@@ -287,7 +295,7 @@ class PriceRepository(
                         shop.isAuthorizedFor(brand) -> "Authorized ${brand} dealer" + (shop.location?.let { " · $it" } ?: "")
                         else -> shop.type.label + (shop.location?.let { " · $it" } ?: "")
                     },
-                    featured = shop.featured,
+                    preferred = Shops.isPreferred(shop, brand, preferred),
                 )
             }
         }

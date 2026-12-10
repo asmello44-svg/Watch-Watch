@@ -26,7 +26,6 @@ data class Shop(
     val searchUrl: String? = null,
     /** Runs on Shopify, so its product search can be queried for live prices. */
     val shopify: Boolean = false,
-    val featured: Boolean = false,
     val aliases: List<String> = emptyList(),
     /** Currency the shop's website prices in; offers are only compared with prices in the same currency. */
     val currency: String = "USD",
@@ -53,7 +52,6 @@ object Shops {
         authorizedBrands = listOf("Rolex", "Tudor", "TAG Heuer"),
         searchUrl = "https://www.hennejewelers.com/search?q={q}",
         shopify = true,
-        featured = true,
         aliases = listOf("Henne", "Henne Jewelers Pittsburgh"),
     )
 
@@ -89,6 +87,15 @@ object Shops {
         brandStore("Vaer", "vaerwatches.com", shopify = true),
         brandStore("anOrdain", "anordain.com", shopify = true, currency = "GBP"),
         brandStore("Unimatic", "unimaticwatches.com", shopify = true, currency = "EUR"),
+        brandStore("Beaubleu", "beaubleu-paris.com", shopify = true, currency = "EUR"),
+        brandStore("Cincinnati Watch Company", "cincinnatiwatch.com", shopify = true),
+        brandStore("Dennison", "dennisonwatch.com", shopify = true),
+        brandStore("DuFrane", "dufranewatches.com", shopify = true),
+        brandStore("echo/neutra", "echoneutra.com", shopify = true, currency = "EUR"),
+        brandStore("Hegid", "hegid.com", shopify = true, currency = "EUR"),
+        brandStore("Traska", "traskawatch.com", shopify = true),
+        brandStore("Isotope", "isotopewatches.com", shopify = true, currency = "GBP"),
+        brandStore("Albishorn", "albishorn-watches.ch", shopify = false, currency = "CHF"),
         // These stores don't offer Shopify's product search, so Where to buy opens their own site.
         brandStore("Baltic", "baltic-watches.com", shopify = false, currency = "EUR"),
         brandStore("Nodus", "noduswatches.com", shopify = false),
@@ -185,10 +192,68 @@ object Shops {
         }
     }
 
-    /** Shops to show for a watch: the featured shop first, then dealers confirmed for the brand, then the rest. */
-    fun forBrand(brand: String, trusted: Set<String>): List<Shop> =
+    /** Shops to show for a watch: the user's preferred dealer first, then dealers confirmed for the brand, then the rest. */
+    fun forBrand(brand: String, trusted: Set<String>, preferred: String = ""): List<Shop> =
         all.filter { isTrusted(it, trusted) && (it.type != ShopType.BOUTIQUE || it.isAuthorizedFor(brand)) }
-            .sortedWith(compareByDescending<Shop> { it.featured }.thenByDescending { it.isAuthorizedFor(brand) }.thenBy { it.type.ordinal })
+            .sortedWith(
+                compareByDescending<Shop> { isPreferred(it, brand, preferred) }
+                    .thenByDescending { it.isAuthorizedFor(brand) }
+                    .thenBy { it.type.ordinal },
+            )
+
+    /** The "preferred dealer" setting's value for buying from the watch brand's own store or boutique. */
+    const val BRAND_STORE_CHOICE = "brand-store"
+
+    /** Henne Jewelers is the preferred dealer until the user picks another. */
+    val DEFAULT_PREFERRED: String get() = HENNE.name
+
+    /** Dealers the user can prefer: the shops on their list, apart from single-brand stores. */
+    fun dealerChoices(trusted: Set<String>): List<Shop> =
+        all.filter { it.type != ShopType.BOUTIQUE && isTrusted(it, trusted) }
+
+    /** The preference in effect: a dealer switched off in the user's shops no longer counts. */
+    fun effectivePreferred(preferred: String, trusted: Set<String>): String = when {
+        preferred == BRAND_STORE_CHOICE -> preferred
+        dealerChoices(trusted).any { it.name == preferred } -> preferred
+        else -> ""
+    }
+
+    /** One line on what a shop is: "Authorized dealer for Rolex, Tudor and TAG Heuer · Pittsburgh, PA". */
+    fun describe(shop: Shop): String {
+        val brands = shop.authorizedBrands
+        val what = if (brands.isNotEmpty() && shop.type == ShopType.AUTHORIZED) {
+            val list = when {
+                brands.size == 1 -> brands.single()
+                brands.size <= 3 -> brands.dropLast(1).joinToString() + " and " + brands.last()
+                else -> brands.take(3).joinToString() + " and more"
+            }
+            "Authorized dealer for $list"
+        } else shop.type.label
+        return listOfNotNull(what, shop.location).joinToString(" · ")
+    }
+
+    /** What to call a preference in the app. */
+    fun preferredLabel(preferred: String): String = when (preferred) {
+        "" -> "No preference"
+        BRAND_STORE_CHOICE -> "The brand's own store"
+        else -> preferred
+    }
+
+    fun isPreferred(shop: Shop, brand: String, preferred: String): Boolean = when (preferred) {
+        "" -> false
+        BRAND_STORE_CHOICE -> shop.type == ShopType.BOUTIQUE && shop.isAuthorizedFor(brand)
+        else -> shop.name == preferred
+    }
+
+    /** Whether a price comes from the user's preferred dealer, or from the brand itself when that's the preference. */
+    fun isPreferredOffer(seller: String?, url: String?, brand: String, preferred: String): Boolean {
+        if (preferred.isEmpty()) return false
+        if (preferred == BRAND_STORE_CHOICE) {
+            val official = url?.let(Manufacturers::forUrl)
+            if (official != null) return SearchNormalizer.normalize(official.brand) == SearchNormalizer.normalize(brand)
+        }
+        return match(seller, url)?.let { isPreferred(it, brand, preferred) } == true
+    }
 
     fun isTrusted(shop: Shop, trusted: Set<String>): Boolean {
         val keys = trusted.map(SearchNormalizer::compact).toSet()

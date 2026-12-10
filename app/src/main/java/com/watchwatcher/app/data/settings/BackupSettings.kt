@@ -22,8 +22,12 @@ data class BackupSettings(
     val trustedSellers: Set<String> = emptySet(),
     val knownShops: Set<String> = emptySet(),
     val shopSites: Set<String> = emptySet(),
+    /** Null in backups made before the preferred dealer setting; restoring one keeps this device's choice. */
+    val preferredDealer: String? = null,
     val disabledFeedIds: Set<String> = emptySet(),
     val customFeeds: Set<String> = emptySet(),
     val newsKeywords: Set<String> = emptySet(),
     val catalogUrl: String = "",
+    /** Null in backups made before the new-release check; restoring one keeps this device's choice. */
+    val autoAddReleases: Boolean? = null,
 )

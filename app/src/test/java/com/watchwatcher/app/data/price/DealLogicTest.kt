@@ -1,9 +1,11 @@
 package com.watchwatcher.app.data.price
 
-import com.watchwatcher.app.data.specs.Manufacturers
 import com.watchwatcher.app.data.db.ConditionFilter
 import com.watchwatcher.app.data.db.PriceOfferEntity
 import com.watchwatcher.app.data.db.PriceTrackerEntity
+import com.watchwatcher.app.data.settings.AppSettings
+import com.watchwatcher.app.data.specs.Manufacturers
+import com.watchwatcher.app.ui.common.preferredFirst
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -147,7 +149,7 @@ class DealLogicTest {
     }
 
     @Test
-    fun `henne jewelers is a featured authorized dealer`() {
+    fun `henne jewelers is the preferred dealer until the user picks another`() {
         val trusted = Shops.DEFAULT_NAMES
         assertTrue("Henne Jewelers" in trusted)
         assertTrue(ReputableSellers.evaluate(found("x", 1.0, seller = "Henne Jewelers"), trusted).reputable)
@@ -155,10 +157,72 @@ class DealLogicTest {
         assertEquals(Shops.HENNE, Shops.match("Henne", null))
         assertTrue(Shops.HENNE.isAuthorizedFor("Rolex"))
         assertTrue(Shops.HENNE.isAuthorizedFor("TAG Heuer"))
-        assertEquals(Shops.HENNE, Shops.forBrand("Tudor", trusted).first())
-        val links = PriceRepository.shopLinks("Tudor", "Black Bay 58", "M79030N-0001", trusted)
-        assertTrue(links.first { it.featured }.name == "Henne Jewelers")
-        assertTrue(links.first { it.featured }.url.startsWith("https://www.hennejewelers.com/search?q="))
+        val preferred = AppSettings().dealer
+        assertEquals("Henne Jewelers", preferred)
+        assertEquals(Shops.HENNE, Shops.forBrand("Omega", trusted, preferred).first())
+        val links = PriceRepository.shopLinks("Tudor", "Black Bay 58", "M79030N-0001", trusted, preferred)
+        assertEquals("Henne Jewelers", links.single { it.preferred }.name)
+        assertTrue(links.first { it.preferred }.url.startsWith("https://www.hennejewelers.com/search?q="))
+    }
+
+    @Test
+    fun `the preferred dealer comes first and is marked, wherever the watch can be bought`() {
+        val trusted = Shops.DEFAULT_NAMES
+        val bobs = "Bob's Watches"
+        assertEquals(Shops.match(bobs, null), Shops.forBrand("Rolex", trusted, bobs).first())
+        val links = PriceRepository.shopLinks("Rolex", "Submariner", "126610LN", trusted, bobs)
+        assertEquals(listOf(bobs), links.filter { it.preferred }.map { it.name })
+        // The brand's own site still opens the list; the preferred dealer is the first shop after it.
+        assertEquals(bobs, links[1].name)
+        assertTrue(Shops.isPreferredOffer("Bob's Watches", "https://www.bobswatches.com/rolex-submariner", "Rolex", bobs))
+        assertFalse(Shops.isPreferredOffer("Henne Jewelers", "https://www.hennejewelers.com/products/x", "Rolex", bobs))
+
+        // No preference: nothing is marked, and dealers confirmed for the brand come first.
+        assertTrue(PriceRepository.shopLinks("Omega", "Speedmaster", "310.30.42.50.01.001", trusted, "").none { it.preferred })
+        assertEquals(Shops.TEDDY_BALDASSARRE, Shops.forBrand("Omega", trusted, "").first())
+    }
+
+    @Test
+    fun `the brand's own store can be the preferred dealer`() {
+        val trusted = Shops.DEFAULT_NAMES
+        val brand = Shops.BRAND_STORE_CHOICE
+        val rolex = PriceRepository.shopLinks("Rolex", "Submariner", "126610LN", trusted, brand)
+        assertEquals(listOf("Rolex boutique"), rolex.filter { it.preferred }.map { it.name })
+        val monta = PriceRepository.shopLinks("Monta", "Atlas", "", trusted, brand)
+        assertEquals(listOf("Monta store"), monta.filter { it.preferred }.map { it.name })
+        assertTrue(Shops.isPreferredOffer(null, "https://www.rolex.com/watches/submariner/m126610ln-0001", "Rolex", brand))
+        assertFalse(Shops.isPreferredOffer("Henne Jewelers", "https://www.hennejewelers.com/products/x", "Rolex", brand))
+        // The Rolex site isn't the brand's own store for a Tudor.
+        assertFalse(Shops.isPreferredOffer(null, "https://www.rolex.com/watches/submariner/m126610ln-0001", "Tudor", brand))
+    }
+
+    @Test
+    fun `a preferred dealer switched off in the user's shops no longer counts`() {
+        val withoutHenne = Shops.DEFAULT_NAMES - "Henne Jewelers"
+        assertEquals("", AppSettings(trustedSellers = withoutHenne).dealer)
+        assertTrue(PriceRepository.shopLinks("Tudor", "Black Bay 58", "M79030N-0001", withoutHenne, "").none { it.preferred })
+        assertTrue(Shops.dealerChoices(withoutHenne).none { it.name == "Henne Jewelers" })
+        // Single-brand stores aren't offered as a dealer; "the brand's own store" covers them.
+        assertTrue(Shops.dealerChoices(Shops.DEFAULT_NAMES).none { it.type == ShopType.BOUTIQUE })
+        assertEquals("Authorized dealer for Rolex, Tudor and TAG Heuer · 5501 Walnut Street, Pittsburgh, PA", Shops.describe(Shops.HENNE))
+        assertEquals("Authorized dealer for Tudor, Omega, IWC and more", Shops.describe(Shops.TEDDY_BALDASSARRE))
+        assertEquals(Shops.BRAND_STORE_CHOICE, AppSettings(preferredDealer = Shops.BRAND_STORE_CHOICE, trustedSellers = withoutHenne).dealer)
+        assertEquals("", AppSettings(preferredDealer = "Not a shop").dealer)
+    }
+
+    @Test
+    fun `offers from the preferred dealer are listed first, the rest keep their order`() {
+        fun offer(seller: String, price: Double, url: String) = PriceOfferEntity(
+            trackerId = 1, sourceId = "shops", sourceName = "Shops", seller = seller, title = "Black Bay 58",
+            price = price, currency = "USD", url = url, reputable = true,
+        )
+        val offers = listOf(
+            offer("Teddy Baldassarre", 4100.0, "https://teddybaldassarre.com/products/a"),
+            offer("Bob's Watches", 4200.0, "https://www.bobswatches.com/b"),
+            offer("Henne Jewelers", 4300.0, "https://www.hennejewelers.com/products/c"),
+        )
+        assertEquals(listOf(4300.0, 4100.0, 4200.0), offers.preferredFirst("Tudor", "Henne Jewelers").map { it.price })
+        assertEquals(offers, offers.preferredFirst("Tudor", ""))
     }
 
     @Test
@@ -169,9 +233,9 @@ class DealLogicTest {
         assertTrue(ReputableSellers.evaluate(found("x", 1.0, seller = null, url = "https://teddybaldassarre.com/products/tudor-black-bay-58"), trusted).reputable)
         assertTrue(Shops.TEDDY_BALDASSARRE.isAuthorizedFor("Tudor"))
         assertTrue(Shops.TEDDY_BALDASSARRE.isAuthorizedFor("Nomos Glashutte"))
-        // Henne stays the featured shop; Teddy Baldassarre comes next for brands it carries.
-        assertEquals(listOf(Shops.HENNE, Shops.TEDDY_BALDASSARRE), Shops.forBrand("Tudor", trusted).take(2))
-        assertEquals(Shops.TEDDY_BALDASSARRE, Shops.forBrand("Omega", trusted)[1])
+        // Henne stays the default dealer; Teddy Baldassarre comes next for brands it carries.
+        assertEquals(listOf(Shops.HENNE, Shops.TEDDY_BALDASSARRE), Shops.forBrand("Tudor", trusted, Shops.DEFAULT_PREFERRED).take(2))
+        assertEquals(Shops.TEDDY_BALDASSARRE, Shops.forBrand("Omega", trusted, Shops.DEFAULT_PREFERRED)[1])
     }
 
     @Test

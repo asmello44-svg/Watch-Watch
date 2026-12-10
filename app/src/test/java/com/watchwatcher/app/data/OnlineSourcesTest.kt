@@ -113,6 +113,28 @@ class OnlineSourcesTest {
     }
 
     @Test
+    fun `a store that converts its prices is read in the currency it answered in`() = runBlocking {
+        // Isotope's home currency is the pound, but it answers the app in dollars and says so in a cookie.
+        routes["www.isotopewatches.com/search/suggest.json"] = {
+            shopProducts(
+                """{"title":"Mercury Rosato","vendor":"Isotope","type":"Watch","handle":"isotope-mercury-rosato","tags":[],"price":"2183.00","available":true,"url":"/products/isotope-mercury-rosato","image":null,"variants":[]}""",
+            ).addHeader("Set-Cookie", "cart_currency=USD; path=/; SameSite=Lax")
+        }
+        val store = ShopSite("Isotope", "isotopewatches.com", userAdded = false, currency = "GBP", brand = "Isotope")
+        val offer = ShopSiteSource(http).search(query("Isotope", "Mercury Rosato", ""), context(store)).single()
+        assertEquals(2183.0, offer.price, 0.0)
+        assertEquals("USD", offer.currency)
+
+        // A store that doesn't say is read in its home currency.
+        routes["www.isotopewatches.com/search/suggest.json"] = {
+            shopProducts(
+                """{"title":"Mercury Rosato","vendor":"Isotope","type":"Watch","handle":"isotope-mercury-rosato","tags":[],"price":"1990.00","available":true,"url":"/products/isotope-mercury-rosato","image":null,"variants":[]}""",
+            )
+        }
+        assertEquals("GBP", ShopSiteSource(http).search(query("Isotope", "Mercury Rosato", ""), context(store)).single().currency)
+    }
+
+    @Test
     fun `a brand's own store is searched by model, matched without its name in the title, and only for its own brand`() = runBlocking {
         // Trafford's store titles its watches "Daytripper - Violet Crown" and also sells bracelets for them.
         val searched = mutableListOf<String?>()

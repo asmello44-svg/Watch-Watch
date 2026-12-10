@@ -11,6 +11,7 @@ import kotlinx.serialization.json.Json
 import okhttp3.Cache
 import okhttp3.Call
 import okhttp3.Callback
+import okhttp3.Headers
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -31,13 +32,23 @@ class Http(val client: OkHttpClient) {
         url: String,
         headers: Map<String, String> = emptyMap(),
         maxBytes: Long = DEFAULT_MAX_BYTES,
-    ): String = withContext(Dispatchers.IO) {
+    ): String = fetch(url, headers, maxBytes).body
+
+    /** A response body with the headers it came with. */
+    class Fetched(val body: String, val headers: Headers)
+
+    /** Like [get], when the response headers matter too. */
+    suspend fun fetch(
+        url: String,
+        headers: Map<String, String> = emptyMap(),
+        maxBytes: Long = DEFAULT_MAX_BYTES,
+    ): Fetched = withContext(Dispatchers.IO) {
         val request = Request.Builder().url(url).apply {
             header("User-Agent", APP_UA)
             header("Accept-Language", "en-US,en;q=0.9")
             headers.forEach { (k, v) -> header(k, v) }
         }.build()
-        client.newCall(request).await().use { response -> response.readBody(url, maxBytes) }
+        client.newCall(request).await().use { response -> Fetched(response.readBody(url, maxBytes), response.headers) }
     }
 
     suspend fun execute(request: Request, maxBytes: Long = DEFAULT_MAX_BYTES): String =

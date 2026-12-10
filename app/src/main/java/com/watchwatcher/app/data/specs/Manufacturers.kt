@@ -74,6 +74,20 @@ object Manufacturers {
         Manufacturer("Unimatic", "www.unimaticwatches.com", listOf("Unimatic Watches")),
         Manufacturer("Nodus", "www.noduswatches.com", listOf("Nodus Watches")),
         Manufacturer("Furlan Marri", "www.furlanmarri.com", listOf("Furlan Marri Watches")),
+        Manufacturer("Beaubleu", "beaubleu-paris.com", listOf("Beaubleu Paris")),
+        Manufacturer("Cincinnati Watch Company", "cincinnatiwatch.com", listOf("Cincinnati Watch Co.", "Cincinnati Watch")),
+        Manufacturer("Dennison", "dennisonwatch.com", listOf("Dennison Watch", "ALD")),
+        Manufacturer("DuFrane", "dufranewatches.com", listOf("Dufrane Watches")),
+        Manufacturer("echo/neutra", "echoneutra.com", listOf("Echo Neutra", "echoneutra")),
+        Manufacturer("Hegid", "hegid.com", listOf("Hegid Watches")),
+        Manufacturer("Traska", "www.traskawatch.com", listOf("Traska Watch Co.", "Traska Watches")),
+        Manufacturer("Isotope", "www.isotopewatches.com", listOf("Isotope Watches")),
+        Manufacturer("Albishorn", "albishorn-watches.ch", listOf("Albishorn Watches")),
+        Manufacturer("Naoya Hida", "naoyahidawatch.com", listOf("Naoya Hida & Co.", "NH Watch")),
+        Manufacturer("Berneron", "www.berneron.ch"),
+        Manufacturer("Fleming", "www.fleming.watch", listOf("Fleming Watches")),
+        Manufacturer("J.N. Shapiro", "www.jnshapirowatches.com", listOf("JN Shapiro", "Josh Shapiro", "Joshua Shapiro")),
+        Manufacturer("F.P. Journe", "www.fpjourne.com", listOf("FP Journe", "F.P.Journe", "FPJourne", "Journe")),
     )
 
     fun forUrl(url: String): Manufacturer? {

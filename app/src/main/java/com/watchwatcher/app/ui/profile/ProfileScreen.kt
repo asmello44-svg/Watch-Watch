@@ -1,0 +1,250 @@
+package com.watchwatcher.app.ui.profile
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LargeFlexibleTopAppBar
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialShapes
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.toShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewModelScope
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.watchwatcher.app.BuildConfig
+import com.watchwatcher.app.data.collection.CollectionStats
+import com.watchwatcher.app.data.price.Money
+import com.watchwatcher.app.data.settings.AppSettings
+import com.watchwatcher.app.di.AppContainer
+import com.watchwatcher.app.ui.common.ContentCard
+import com.watchwatcher.app.ui.common.PreferredDealerCard
+import com.watchwatcher.app.ui.common.PreferredDealerSheet
+import com.watchwatcher.app.ui.common.StatTile
+import com.watchwatcher.app.ui.common.appContainer
+import com.watchwatcher.app.ui.common.colorfulTopBarColors
+import com.watchwatcher.app.ui.common.headerBrush
+import com.watchwatcher.app.ui.common.readableWidth
+import com.watchwatcher.app.ui.settings.GoogleAccountContent
+import com.watchwatcher.app.ui.settings.GoogleAccountController
+import com.watchwatcher.app.ui.settings.GoogleSignInHost
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+data class ProfileUiState(
+    val loaded: Boolean = false,
+    val settings: AppSettings = AppSettings(),
+    val stats: CollectionStats = CollectionStats(),
+    /** Watches whose prices are being followed. */
+    val tracked: Int = 0,
+)
+
+class ProfileViewModel(private val c: AppContainer) : ViewModel() {
+    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 3)
+    val messages: SharedFlow<String> = _messages
+    val google = GoogleAccountController(c, viewModelScope) { _messages.emit(it) }
+
+    val state: StateFlow<ProfileUiState> = combine(c.settings.settings, c.collection.snapshot, c.prices.trackers) { settings, snapshot, trackers ->
+        ProfileUiState(true, settings, snapshot.stats, trackers.count { it.enabled })
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProfileUiState())
+
+    fun preferredDealer(dealer: String) = viewModelScope.launch { c.settings.setPreferredDealer(dealer) }
+}
+
+@Composable
+fun ProfileScreen(
+    onOpenCollection: () -> Unit,
+    onOpenWanted: () -> Unit,
+    onOpenPrices: () -> Unit,
+    onOpenSettings: () -> Unit,
+) {
+    val container = appContainer()
+    val vm: ProfileViewModel = viewModel { ProfileViewModel(container) }
+    val state by vm.state.collectAsStateWithLifecycle()
+    val s = state.settings
+    val busy by vm.google.busy.collectAsStateWithLifecycle()
+    val choice by vm.google.choice.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    var pickDealer by rememberSaveable { mutableStateOf(false) }
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
+    GoogleSignInHost(vm.google) { snackbar.showSnackbar("Couldn't open Google sign-in on this device") }
+
+    Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        snackbarHost = { SnackbarHost(snackbar) },
+        topBar = {
+            LargeFlexibleTopAppBar(
+                colors = colorfulTopBarColors(),
+                modifier = Modifier.background(headerBrush()),
+                title = { Text("Profile") },
+                subtitle = { Text(if (s.googleEmail.isBlank()) "Your watches, your dealer, your backup" else s.googleName.ifBlank { s.googleEmail }) },
+                actions = { IconButton(onClick = onOpenSettings) { Icon(Icons.Outlined.Settings, "Settings") } },
+                scrollBehavior = scrollBehavior,
+            )
+        },
+    ) { padding ->
+        Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            Column(
+                Modifier.readableWidth(820.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                ContentCard {
+                    Identity(s)
+                    Spacer(Modifier.size(12.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        GoogleAccountContent(s, busy, choice, vm.google, showIdentity = false)
+                    }
+                }
+
+                Text("Your watches", style = MaterialTheme.typography.titleLargeEmphasized)
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    maxItemsInEachRow = 2,
+                ) {
+                    val stats = state.stats
+                    StatTile("Owned", "${stats.ownedCount}", Modifier.weight(1f), supporting = brandsLine(stats), container = MaterialTheme.colorScheme.primaryContainer)
+                    StatTile(
+                        "Estimated value",
+                        Money.format(stats.estimatedValue, s.currency),
+                        Modifier.weight(1f),
+                        supporting = stats.gainPercent?.let { "%+.1f%% on what you paid".format(it) },
+                        container = MaterialTheme.colorScheme.tertiaryContainer,
+                    )
+                    StatTile("Wanted", "${stats.wishlistCount}", Modifier.weight(1f))
+                    StatTile("Prices followed", "${state.tracked}", Modifier.weight(1f), supporting = "Alerts at ${s.saleThresholdPercent}% off or more")
+                }
+                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    Column {
+                        Link("My collection", "Every watch you own, with wear and service history", onOpenCollection)
+                        Link("Wanted", "Watches you'd like to own, and their best prices", onOpenWanted)
+                        Link("Prices", "Price tracking and alerts", onOpenPrices)
+                    }
+                }
+
+                Text("Where you buy", style = MaterialTheme.typography.titleLargeEmphasized)
+                PreferredDealerCard(s.dealer, onChange = { pickDealer = true })
+
+                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    Link("Settings", "Theme and colors, notifications, shops, news sources", onOpenSettings)
+                }
+                Text(
+                    "Watch-Watcher ${BuildConfig.VERSION_NAME}",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.align(Alignment.CenterHorizontally),
+                )
+                Spacer(Modifier.size(24.dp))
+            }
+        }
+    }
+
+    if (pickDealer) {
+        PreferredDealerSheet(
+            current = s.dealer,
+            trusted = s.trustedSellers,
+            onPick = { vm.preferredDealer(it); pickDealer = false },
+            onDismiss = { pickDealer = false },
+        )
+    }
+}
+
+private fun brandsLine(stats: CollectionStats): String? = when (val n = stats.brands.size) {
+    0 -> null
+    1 -> "1 brand"
+    else -> "$n brands"
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun Identity(s: AppSettings) {
+    val signedIn = s.googleEmail.isNotBlank()
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+        Box(
+            Modifier.size(72.dp).clip(MaterialShapes.Cookie9Sided.toShape()).background(MaterialTheme.colorScheme.primary),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (signedIn) {
+                Text(
+                    s.googleName.ifBlank { s.googleEmail }.take(1).uppercase(),
+                    style = MaterialTheme.typography.headlineMediumEmphasized,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                )
+            } else {
+                Icon(Icons.Outlined.Person, null, Modifier.size(36.dp), tint = MaterialTheme.colorScheme.onPrimary)
+            }
+        }
+        Column(Modifier.weight(1f).widthIn(min = 0.dp)) {
+            Text(
+                if (signedIn) s.googleName.ifBlank { s.googleEmail.substringBefore('@') } else "Not signed in",
+                style = MaterialTheme.typography.titleLargeEmphasized,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                if (signedIn) s.googleEmail else "Your watches are saved on this device",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Link(title: String, subtitle: String, onClick: () -> Unit) {
+    ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = { Text(subtitle) },
+        trailingContent = { Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null) },
+        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+        modifier = Modifier.clickable(onClick = onClick),
+    )
+}
