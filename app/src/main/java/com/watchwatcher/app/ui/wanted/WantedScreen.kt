@@ -242,7 +242,7 @@ fun WantedScreen(
                         EmptyState(
                             Icons.Outlined.FavoriteBorder,
                             "Nothing on your Wanted list yet",
-                            "Search for a model and tap Wanted. Watch-Watcher tracks its price at brand boutiques, Henne Jewelers and other reputable shops and notifies you when it goes on sale.",
+                            "Search for a model and tap Wanted. Watch-Watcher tracks its price at brand boutiques, your dealer and other reputable shops and notifies you when it goes on sale.",
                             actionLabel = "Search for a model",
                             onAction = onSearch,
                         )

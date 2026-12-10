@@ -61,6 +61,7 @@ class Android17SmokeTest {
                 "Search" to "Find any model by brand",
                 "Prices" to "Price tracker",
                 "News" to "Watch news",
+                "Profile" to "Prices followed",
             ).forEach { (tab, text) ->
                 compose.waitUntil(15_000) { compose.onAllNodes(hasText(tab)).fetchSemanticsNodes().isNotEmpty() }
                 compose.onAllNodes(hasText(tab)).onFirst().performClick()

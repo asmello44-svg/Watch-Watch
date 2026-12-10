@@ -1,11 +1,13 @@
 package com.watchwatcher.app.ui.navigation
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Newspaper
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Sell
 import androidx.compose.material.icons.filled.Watch
+import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Newspaper
 import androidx.compose.material.icons.outlined.Search
@@ -25,6 +27,7 @@ import kotlinx.serialization.Serializable
 )
 @Serializable data object PricesRoute
 @Serializable data object NewsRoute
+@Serializable data object ProfileRoute
 @Serializable data object SettingsRoute
 
 /** Detail page for a catalog watch and/or a watch in the user's collection. */
@@ -51,4 +54,5 @@ enum class TopLevel(
     Discover("Search", DiscoverRoute(), Icons.Filled.Search, Icons.Outlined.Search, "Ctrl+3"),
     Prices("Prices", PricesRoute, Icons.Filled.Sell, Icons.Outlined.Sell, "Ctrl+4"),
     News("News", NewsRoute, Icons.Filled.Newspaper, Icons.Outlined.Newspaper, "Ctrl+5"),
+    Profile("Profile", ProfileRoute, Icons.Filled.AccountCircle, Icons.Outlined.AccountCircle, "Ctrl+6"),
 }

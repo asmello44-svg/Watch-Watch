@@ -9,6 +9,7 @@ import com.watchwatcher.app.data.db.PriceTrackerEntity
 import com.watchwatcher.app.data.price.SourceStatus
 import com.watchwatcher.app.data.settings.AppSettings
 import com.watchwatcher.app.di.AppContainer
+import com.watchwatcher.app.ui.common.preferredFirst
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -111,7 +112,7 @@ class TrackerViewModel(private val c: AppContainer, private val trackerId: Long)
         c.prices.history(trackerId),
         c.settings.settings,
         refreshing,
-    ) { t, offers, history, settings, r -> TrackerUiState(true, t, offers, history, settings, r) }
+    ) { t, offers, history, settings, r -> TrackerUiState(true, t, offers.preferredFirst(t?.brand.orEmpty(), settings.dealer), history, settings, r) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrackerUiState())
 
     private fun edit(transform: (PriceTrackerEntity) -> PriceTrackerEntity) = viewModelScope.launch {

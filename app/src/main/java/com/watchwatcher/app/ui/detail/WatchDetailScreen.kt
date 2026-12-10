@@ -1,6 +1,12 @@
 package com.watchwatcher.app.ui.detail
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -24,14 +30,14 @@ import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Factory
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material.icons.outlined.PlayCircle
-import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.RateReview
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Watch
 import androidx.compose.material3.AlertDialog
@@ -80,13 +86,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
-import com.watchwatcher.app.data.net.PictureUrls
+import com.watchwatcher.app.data.catalog.WatchSummary
 import com.watchwatcher.app.data.db.CatalogWatchEntity
 import com.watchwatcher.app.data.db.OwnershipStatus
 import com.watchwatcher.app.data.db.PriceOfferEntity
-import com.watchwatcher.app.data.catalog.WatchSummary
+import com.watchwatcher.app.data.net.PictureUrls
 import com.watchwatcher.app.data.price.Money
 import com.watchwatcher.app.data.price.PriceRepository
+import com.watchwatcher.app.data.price.Shops
 import com.watchwatcher.app.data.reviews.ReviewRepository
 import com.watchwatcher.app.data.specs.Manufacturers
 import com.watchwatcher.app.data.video.VideoRepository
@@ -101,6 +108,7 @@ import com.watchwatcher.app.ui.common.SpecRow
 import com.watchwatcher.app.ui.common.StatTile
 import com.watchwatcher.app.ui.common.WatchArt
 import com.watchwatcher.app.ui.common.WhereToBuy
+import com.watchwatcher.app.ui.common.YourDealerBadge
 import com.watchwatcher.app.ui.common.appContainer
 import com.watchwatcher.app.ui.common.openUrl
 import com.watchwatcher.app.ui.common.shareText
@@ -355,7 +363,14 @@ private fun OwnershipCard(state: DetailUiState) {
 
 @Composable
 private fun TabContent(tab: Int, state: DetailUiState, vm: WatchDetailViewModel, onOpenTracker: (Long) -> Unit) {
-    AnimatedContent(targetState = tab, label = "tab") { t ->
+    // A quick fade; the height changes at once rather than animating, so the page doesn't jump.
+    AnimatedContent(
+        targetState = tab,
+        transitionSpec = {
+            fadeIn(tween(150, delayMillis = 60)) togetherWith fadeOut(tween(60)) using SizeTransform(clip = false) { _, _ -> snap() }
+        },
+        label = "tab",
+    ) { t ->
         Column(verticalArrangement = Arrangement.spacedBy(16.dp), modifier = Modifier.fillMaxWidth()) {
             when (t) {
                 0 -> OverviewTab(state)
@@ -529,7 +544,7 @@ private fun PricesTab(state: DetailUiState, vm: WatchDetailViewModel, onOpenTrac
         ContentCard(container = MaterialTheme.colorScheme.primaryContainer) {
             Text("Get alerted when it goes on sale", style = MaterialTheme.typography.titleMediumEmphasized)
             Text(
-                "Watch-Watcher checks the brand boutique, Henne Jewelers and other reputable shops in the background and sends a notification when the price drops, a sale starts or your target is hit. Marketplaces are never used.",
+                "Watch-Watcher checks the brand boutique, your dealer and other reputable shops in the background and sends a notification when the price drops, a sale starts or your target is hit. Marketplaces are never used.",
                 style = MaterialTheme.typography.bodyMedium,
             )
             Spacer(Modifier.size(8.dp))
@@ -552,21 +567,22 @@ private fun PricesTab(state: DetailUiState, vm: WatchDetailViewModel, onOpenTrac
             Text("Checked ${Fmt.relative(tracker.lastCheckedAt)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         tracker.lastError?.let { MessageCard(it) }
-        state.offers.take(8).forEach { OfferRow(it) }
+        state.offers.take(8).forEach { OfferRow(it, yourDealer = Shops.isPreferredOffer(it.seller, it.url, state.brand, state.dealer)) }
         FilledTonalButton(onClick = { onOpenTracker(tracker.id) }, shapes = ButtonDefaults.shapes()) { Text("Alerts, target price & all offers") }
     }
     WhereToBuy(state.brand, state.model, state.reference)
 }
 
 @Composable
-fun OfferRow(offer: PriceOfferEntity, modifier: Modifier = Modifier) {
+fun OfferRow(offer: PriceOfferEntity, modifier: Modifier = Modifier, yourDealer: Boolean = false) {
     val context = LocalContext.current
     Surface(onClick = { context.openUrl(offer.url) }, shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = modifier.fillMaxWidth()) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(offer.seller ?: offer.sourceName, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(offer.title, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (yourDealer) YourDealerBadge()
                     if (offer.reputable) ReputableBadge(offer.reputationNote?.take(32))
                     offer.condition?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                 }

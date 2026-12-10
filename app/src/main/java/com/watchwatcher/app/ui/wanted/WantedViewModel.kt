@@ -31,7 +31,7 @@ data class WantedEntry(
     val tracker: PriceTrackerEntity?,
     val bestOffer: PriceOfferEntity?,
     val imageUrl: String?,
-    /** Where to buy, the featured shop first. */
+    /** Where to buy: the preferred dealer, or else the first shop listed. */
     val shop: QuickLink?,
 ) {
     val bestPrice: Double? get() = bestOffer?.price ?: tracker?.lastBestPrice
@@ -85,13 +85,13 @@ class WantedViewModel(private val c: AppContainer) : ViewModel() {
             val tracker = trackers.firstOrNull { it.collectionItemId == item.id }
                 ?: item.catalogId?.let { id -> trackers.firstOrNull { it.catalogId == id } }
             val best = tracker?.let { offersBy[it.id] }?.minByOrNull { it.price }
-            val links = PriceRepository.shopLinks(item.brand, item.model, item.reference, settings.trustedSellers)
+            val links = PriceRepository.shopLinks(item.brand, item.model, item.reference, settings.trustedSellers, settings.dealer)
             WantedEntry(
                 item = item,
                 tracker = tracker,
                 bestOffer = best,
                 imageUrl = item.imageUri ?: item.catalogId?.let { images[it] } ?: best?.imageUrl,
-                shop = links.firstOrNull { it.featured } ?: links.firstOrNull(),
+                shop = links.firstOrNull { it.preferred } ?: links.firstOrNull(),
             )
         }
         val sorted = when (s) {

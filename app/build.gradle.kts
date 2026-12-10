@@ -51,6 +51,16 @@ android {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-debug"
         }
+        // For trying the app on a phone at full speed: optimized like release (R8, not
+        // debuggable) but signed with the debug key and installed as the debug app, so it
+        // updates a debug build already on the phone and keeps its data.
+        create("preview") {
+            initWith(getByName("release"))
+            signingConfig = signingConfigs.getByName("debug")
+            applicationIdSuffix = ".debug"
+            versionNameSuffix = "-preview"
+            matchingFallbacks += listOf("release")
+        }
     }
 
     compileOptions {

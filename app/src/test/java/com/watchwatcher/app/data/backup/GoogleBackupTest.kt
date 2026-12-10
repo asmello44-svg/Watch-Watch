@@ -101,6 +101,7 @@ class GoogleBackupTest {
             ),
         )
         settings.setCurrency("EUR")
+        settings.setPreferredDealer("Bob's Watches")
         settings.setSerpApiKey("secret-serp-key")
         return wanted
     }
@@ -116,6 +117,7 @@ class GoogleBackupTest {
         db.close()
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), WatchDatabase::class.java).allowMainThreadQueries().build()
         settings.setCurrency("USD")
+        settings.setPreferredDealer("Henne Jewelers")
         BackupSnapshots(db, settings).restore(BackupSnapshots.decode(text))
 
         val items = db.collectionDao().getAll().associateBy { it.id }
@@ -135,6 +137,7 @@ class GoogleBackupTest {
         assertEquals(listOf("saved"), db.newsDao().bookmarked().map { it.id })
         assertEquals("Smiths", db.catalogDao().get("user-mine")?.brand)
         assertEquals("EUR", settings.current().currency)
+        assertEquals("Bob's Watches", settings.current().preferredDealer)
         assertEquals("secret-serp-key", settings.current().serpApiKey) // this device's key is left alone
     }
 

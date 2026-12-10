@@ -26,14 +26,14 @@ import com.watchwatcher.app.data.price.PriceRepository
 import com.watchwatcher.app.data.settings.AppSettings
 
 /**
- * Links to search for a watch at reputable shops only: the brand's boutique, the featured shop
- * (Henne Jewelers) and the authorized and pre-owned dealers the user keeps on their list.
+ * Links to search for a watch at reputable shops only: the brand's boutique, the user's preferred
+ * dealer and the authorized and pre-owned dealers they keep on their list.
  */
 @Composable
 fun WhereToBuy(brand: String, model: String, reference: String, modifier: Modifier = Modifier, limit: Int = 6) {
     val settings by appContainer().settings.settings.collectAsStateWithLifecycle(AppSettings())
     val context = LocalContext.current
-    val links = PriceRepository.shopLinks(brand, model, reference, settings.trustedSellers).take(limit)
+    val links = PriceRepository.shopLinks(brand, model, reference, settings.trustedSellers, settings.dealer).take(limit)
     if (links.isEmpty()) return
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Where to buy", style = MaterialTheme.typography.titleMediumEmphasized)
@@ -46,14 +46,14 @@ fun WhereToBuy(brand: String, model: String, reference: String, modifier: Modifi
             Surface(
                 onClick = { context.openUrl(link.url) },
                 shape = MaterialTheme.shapes.large,
-                color = if (link.featured) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+                color = if (link.preferred) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Icon(if (link.featured) Icons.Outlined.Verified else Icons.Outlined.Storefront, null)
+                    Icon(if (link.preferred) Icons.Outlined.Verified else Icons.Outlined.Storefront, null)
                     Column(Modifier.weight(1f)) {
                         Text(
-                            if (link.featured) "${link.name} · Featured" else link.name,
+                            if (link.preferred) "${link.name} · Your dealer" else link.name,
                             style = MaterialTheme.typography.titleSmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,

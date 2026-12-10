@@ -14,6 +14,7 @@ import com.watchwatcher.app.data.reviews.Review
 import com.watchwatcher.app.data.specs.SpecsLookupResult
 import com.watchwatcher.app.data.video.Video
 import com.watchwatcher.app.di.AppContainer
+import com.watchwatcher.app.ui.common.preferredFirst
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
@@ -63,6 +64,8 @@ data class DetailUiState(
     val wears: List<WearEntity> = emptyList(),
     val currency: String = "USD",
     val hasYoutubeKey: Boolean = false,
+    /** The user's preferred dealer, whose offers are listed first. */
+    val dealer: String = "",
     val online: OnlineState = OnlineState(),
 ) {
     val brand: String get() = catalog?.brand ?: item?.brand.orEmpty()
@@ -124,8 +127,9 @@ class WatchDetailViewModel(
             wears = wears,
             currency = settings.currency,
             hasYoutubeKey = settings.hasYoutube,
+            dealer = settings.dealer,
             online = onlineState,
-        )
+        ).let { it.copy(offers = it.offers.preferredFirst(it.brand, it.dealer)) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DetailUiState())
 
     init {

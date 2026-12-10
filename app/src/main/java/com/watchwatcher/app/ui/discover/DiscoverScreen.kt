@@ -90,21 +90,25 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
-import com.watchwatcher.app.ui.common.pageWashBrush
 import com.watchwatcher.app.data.catalog.SearchOptions
 import com.watchwatcher.app.data.catalog.SearchSuggestion
 import com.watchwatcher.app.data.catalog.SizeRange
 import com.watchwatcher.app.data.catalog.SuggestionKind
 import com.watchwatcher.app.data.db.CatalogWatchEntity
 import com.watchwatcher.app.data.price.Money
+import com.watchwatcher.app.data.price.Shops
+import com.watchwatcher.app.data.settings.AppSettings
+import com.watchwatcher.app.data.specs.Manufacturers
 import com.watchwatcher.app.ui.common.BrandMark
 import com.watchwatcher.app.ui.common.ContentCard
 import com.watchwatcher.app.ui.common.EmptyState
 import com.watchwatcher.app.ui.common.Fmt
 import com.watchwatcher.app.ui.common.SectionHeader
 import com.watchwatcher.app.ui.common.WatchArt
+import com.watchwatcher.app.ui.common.YourDealerBadge
 import com.watchwatcher.app.ui.common.appContainer
 import com.watchwatcher.app.ui.common.openUrl
+import com.watchwatcher.app.ui.common.pageWashBrush
 import com.watchwatcher.app.ui.detail.Section
 
 @Composable
@@ -415,6 +419,8 @@ private fun WebSection(state: DiscoverUiState, onAddCustom: () -> Unit, onImport
                 LoadingIndicator(Modifier.size(32.dp)); Spacer(Modifier.width(8.dp)); Text("Checking your shops…")
             }
             is Section.Ready -> if (web.data.isNotEmpty()) {
+                val settings by appContainer().settings.settings.collectAsStateWithLifecycle(AppSettings())
+                val brand = remember(state.search.query) { Manufacturers.detect(state.search.query)?.brand.orEmpty() }
                 SectionHeader("At authorized dealers", Modifier.padding(horizontal = 0.dp))
                 web.data.forEach { offer ->
                     Surface(onClick = { onOpenUrl(offer.url) }, shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
@@ -429,6 +435,7 @@ private fun WebSection(state: DiscoverUiState, onAddCustom: () -> Unit, onImport
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
+                                if (Shops.isPreferredOffer(offer.seller, offer.url, brand, settings.dealer)) YourDealerBadge(Modifier.padding(top = 4.dp))
                             }
                             Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, Modifier.size(18.dp))
                         }

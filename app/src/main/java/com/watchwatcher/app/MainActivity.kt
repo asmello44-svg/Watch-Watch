@@ -89,6 +89,7 @@ class MainActivity : ComponentActivity() {
                 KeyEvent.KEYCODE_3 -> AppCommand.Go(TopLevel.Discover)
                 KeyEvent.KEYCODE_4 -> AppCommand.Go(TopLevel.Prices)
                 KeyEvent.KEYCODE_5 -> AppCommand.Go(TopLevel.News)
+                KeyEvent.KEYCODE_6 -> AppCommand.Go(TopLevel.Profile)
                 KeyEvent.KEYCODE_F, KeyEvent.KEYCODE_K -> AppCommand.Search
                 KeyEvent.KEYCODE_N -> AppCommand.AddWatch
                 KeyEvent.KEYCODE_L -> AppCommand.Import("")

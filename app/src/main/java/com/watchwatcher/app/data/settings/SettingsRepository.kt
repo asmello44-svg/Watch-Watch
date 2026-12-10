@@ -55,6 +55,8 @@ data class AppSettings(
     val trustedSellers: Set<String> = Shops.DEFAULT_NAMES,
     /** Shop websites the user added (domains), searched directly when they run on Shopify. */
     val shopSites: Set<String> = emptySet(),
+    /** Dealer listed first wherever a watch can be bought: a shop name, [Shops.BRAND_STORE_CHOICE], or blank for none. */
+    val preferredDealer: String = Shops.DEFAULT_PREFERRED,
     val disabledFeedIds: Set<String> = emptySet(),
     val customFeeds: Set<String> = emptySet(),
     val newsKeywords: Set<String> = emptySet(),
@@ -80,6 +82,8 @@ data class AppSettings(
 ) {
     val hasSerpApi: Boolean get() = serpApiKey.isNotBlank()
     val hasYoutube: Boolean get() = youtubeApiKey.isNotBlank()
+    /** The preferred dealer in effect; blank when none, or when it's switched off in the user's shops. */
+    val dealer: String get() = Shops.effectivePreferred(preferredDealer, trustedSellers)
 }
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -101,6 +105,7 @@ class SettingsRepository(private val context: Context) {
         val saleThreshold = intPreferencesKey("sale_threshold")
         val trustedSellers = stringSetPreferencesKey("trusted_sellers")
         val shopSites = stringSetPreferencesKey("shop_sites")
+        val preferredDealer = stringPreferencesKey("preferred_dealer")
         val knownShops = stringSetPreferencesKey("known_shops")
         val disabledFeeds = stringSetPreferencesKey("disabled_feeds")
         val customFeeds = stringSetPreferencesKey("custom_feeds")
@@ -139,6 +144,7 @@ class SettingsRepository(private val context: Context) {
             saleThresholdPercent = p[Keys.saleThreshold] ?: d.saleThresholdPercent,
             trustedSellers = p[Keys.trustedSellers]?.let { Shops.withNewShops(it, p[Keys.knownShops]) } ?: d.trustedSellers,
             shopSites = p[Keys.shopSites] ?: d.shopSites,
+            preferredDealer = p[Keys.preferredDealer] ?: d.preferredDealer,
             disabledFeedIds = p[Keys.disabledFeeds] ?: d.disabledFeedIds,
             customFeeds = p[Keys.customFeeds] ?: d.customFeeds,
             newsKeywords = p[Keys.newsKeywords] ?: d.newsKeywords,
@@ -179,6 +185,7 @@ class SettingsRepository(private val context: Context) {
         it[Keys.knownShops] = Shops.DEFAULT_NAMES
     }
     suspend fun setShopSites(domains: Set<String>) = edit { it[Keys.shopSites] = domains }
+    suspend fun setPreferredDealer(dealer: String) = edit { it[Keys.preferredDealer] = dealer }
 
     /** Back to the built-in shop directory: every directory shop on, and shops the user added removed. */
     suspend fun resetShops() = edit {
@@ -232,6 +239,7 @@ class SettingsRepository(private val context: Context) {
             trustedSellers = s.trustedSellers,
             knownShops = Shops.DEFAULT_NAMES,
             shopSites = s.shopSites,
+            preferredDealer = s.preferredDealer,
             disabledFeedIds = s.disabledFeedIds,
             customFeeds = s.customFeeds,
             newsKeywords = s.newsKeywords,
@@ -256,6 +264,7 @@ class SettingsRepository(private val context: Context) {
         p[Keys.trustedSellers] = b.trustedSellers
         p[Keys.knownShops] = b.knownShops
         p[Keys.shopSites] = b.shopSites
+        b.preferredDealer?.let { p[Keys.preferredDealer] = it }
         p[Keys.disabledFeeds] = b.disabledFeedIds
         p[Keys.customFeeds] = b.customFeeds
         p[Keys.newsKeywords] = b.newsKeywords

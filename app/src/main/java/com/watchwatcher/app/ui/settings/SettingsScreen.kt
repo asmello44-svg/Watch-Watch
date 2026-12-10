@@ -1,12 +1,8 @@
 package com.watchwatcher.app.ui.settings
 
-import android.app.Activity
-import android.app.PendingIntent
 import android.content.ContentResolver
-import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -29,7 +25,6 @@ import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
 import androidx.compose.material.icons.outlined.PhoneAndroid
-import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.FilledTonalButton
@@ -73,29 +68,25 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.watchwatcher.app.BuildConfig
-import com.watchwatcher.app.data.backup.BackupOutcome
 import com.watchwatcher.app.data.backup.Connected
-import com.watchwatcher.app.data.backup.GoogleBackup
-import com.watchwatcher.app.data.backup.GoogleSignInException
-import com.watchwatcher.app.data.backup.SignInStep
 import com.watchwatcher.app.data.news.NewsFeed
 import com.watchwatcher.app.data.price.ShopType
 import com.watchwatcher.app.data.price.Shops
-import com.watchwatcher.app.data.settings.AppSettings
 import com.watchwatcher.app.data.settings.AppPalette
+import com.watchwatcher.app.data.settings.AppSettings
 import com.watchwatcher.app.data.settings.ColorStyle
 import com.watchwatcher.app.data.settings.ThemeMode
 import com.watchwatcher.app.di.AppContainer
 import com.watchwatcher.app.notifications.PushManager
 import com.watchwatcher.app.ui.common.ConnectedChoice
 import com.watchwatcher.app.ui.common.Fmt
+import com.watchwatcher.app.ui.common.PreferredDealerCard
+import com.watchwatcher.app.ui.common.PreferredDealerSheet
 import com.watchwatcher.app.ui.common.appContainer
 import com.watchwatcher.app.ui.common.openUrl
 import com.watchwatcher.app.ui.common.readableWidth
-import kotlin.coroutines.cancellation.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -106,17 +97,12 @@ import kotlinx.coroutines.withContext
 
 data class SettingsUiState(val settings: AppSettings = AppSettings(), val catalogCount: Int = 0, val feeds: List<Pair<NewsFeed, Boolean>> = emptyList())
 
-class SettingsViewModel(private val c: AppContainer) : ViewModel(), GoogleAccountActions {
+class SettingsViewModel(private val c: AppContainer) : ViewModel() {
     private val s = c.settings
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 3)
     val messages: SharedFlow<String> = _messages
 
-    /** True while signing in, backing up or restoring. */
-    val googleBusy = MutableStateFlow(false)
-    /** Set after signing in when both the backup and this device have data: the user picks one. */
-    val backupChoice = MutableStateFlow<Connected.Choose?>(null)
-    /** Google screens (account picker, consent) the UI has to show. */
-    val signInRequests = MutableSharedFlow<PendingIntent>(extraBufferCapacity = 1)
+    val google = GoogleAccountController(c, viewModelScope) { _messages.emit(it) }
     val pushAvailable: Boolean get() = c.push.isAvailable
 
     val state: StateFlow<SettingsUiState> = combine(s.settings, c.catalog.count) { settings, count ->
@@ -159,6 +145,7 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel(), GoogleAccoun
         s.setShopSites(current.shopSites - entry)
     }
     fun resetShops() = io { s.resetShops() }
+    fun preferredDealer(dealer: String) = io { s.setPreferredDealer(dealer) }
     fun addKeyword(k: String) = io { if (k.isNotBlank()) s.setNewsKeywords(current.newsKeywords + k.trim()) }
     fun removeKeyword(k: String) = io { s.setNewsKeywords(current.newsKeywords - k) }
     fun saveSerp(key: String) = io { s.setSerpApiKey(key); _messages.emit("SerpApi key saved") }
@@ -182,79 +169,6 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel(), GoogleAccoun
                 { it.message ?: "Couldn't update the watch database" },
             ),
         )
-    }
-
-    private fun google(block: suspend () -> Unit) = viewModelScope.launch {
-        googleBusy.value = true
-        try {
-            block()
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            GoogleBackup.describe(e).let { _messages.emit(it) }
-        } finally {
-            googleBusy.value = false
-        }
-    }
-
-    override fun signIn() { google {
-        when (val step = c.googleAuth.begin(current.googleEmail.ifBlank { null })) {
-            is SignInStep.Granted -> connect(step.token)
-            is SignInStep.NeedsUser -> signInRequests.emit(step.intent)
-        }
-    } }
-
-    fun onSignInResult(resultCode: Int, data: Intent?) = google {
-        if (resultCode != Activity.RESULT_OK && data == null) return@google // the user closed the Google screen
-        val token = try {
-            c.googleAuth.finish(data)
-        } catch (e: GoogleSignInException) {
-            e.message?.let { _messages.emit(it) }
-            return@google
-        }
-        connect(token)
-    }
-
-    private suspend fun connect(token: String) {
-        when (val result = c.googleBackup.connect(token)) {
-            is Connected.BackedUp -> _messages.emit("Signed in. Backed up ${result.counts.describe()}.")
-            is Connected.Restored -> _messages.emit("Restored ${result.counts.describe()} from your Google backup.")
-            Connected.UpToDate -> _messages.emit("Signed in. Your backup is up to date.")
-            is Connected.Choose -> backupChoice.value = result
-        }
-    }
-
-    override fun backUpNow() { google {
-        val message = when (val outcome = c.googleBackup.backUp(force = true)) {
-            BackupOutcome.Uploaded, BackupOutcome.Unchanged -> "Backed up to Google Drive"
-            BackupOutcome.Conflict -> "Pick which copy to keep first"
-            BackupOutcome.NotSignedIn -> "Sign in with Google first"
-            is BackupOutcome.Failed -> outcome.message
-        }
-        _messages.emit(message)
-    } }
-
-    override fun restore() = keepBackup()
-
-    override fun keepBackup() { google {
-        backupChoice.value = null
-        val counts = c.googleBackup.keepBackup()
-        _messages.emit("Restored ${counts.describe()} from your Google backup.")
-    } }
-
-    override fun keepDevice() { google {
-        backupChoice.value = null
-        val counts = c.googleBackup.keepDevice()
-        _messages.emit("Backed up ${counts.describe()}. Your Google backup now matches this device.")
-    } }
-
-    override fun signOut() { google {
-        c.googleBackup.signOut()
-        _messages.emit("Signed out. Your backup stays in your Google account.")
-    } }
-
-    override fun dismissChoice() {
-        backupChoice.value = null
     }
 
     fun export(resolver: ContentResolver, uri: Uri) = io {
@@ -289,15 +203,9 @@ fun SettingsScreen(notificationsAllowed: Boolean, onRequestNotifications: () -> 
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri -> uri?.let { vm.export(context.contentResolver, it) } }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> uri?.let { vm.import(context.contentResolver, it) } }
-    val googleBusy by vm.googleBusy.collectAsStateWithLifecycle()
-    val backupChoice by vm.backupChoice.collectAsStateWithLifecycle()
-    val signInLauncher = rememberLauncherForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r -> vm.onSignInResult(r.resultCode, r.data) }
-    LaunchedEffect(Unit) {
-        vm.signInRequests.collect { intent ->
-            runCatching { signInLauncher.launch(IntentSenderRequest.Builder(intent).build()) }
-                .onFailure { snackbar.showSnackbar("Couldn't open Google sign-in on this device") }
-        }
-    }
+    val googleBusy by vm.google.busy.collectAsStateWithLifecycle()
+    val backupChoice by vm.google.choice.collectAsStateWithLifecycle()
+    GoogleSignInHost(vm.google) { snackbar.showSnackbar("Couldn't open Google sign-in on this device") }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbar) },
@@ -314,7 +222,7 @@ fun SettingsScreen(notificationsAllowed: Boolean, onRequestNotifications: () -> 
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 Group("Google account") {
-                    GoogleAccountContent(s, googleBusy, backupChoice, vm)
+                    GoogleAccountContent(s, googleBusy, backupChoice, vm.google)
                 }
 
                 Group("Appearance") {
@@ -343,7 +251,7 @@ fun SettingsScreen(notificationsAllowed: Boolean, onRequestNotifications: () -> 
                         Button(onClick = onRequestNotifications, shapes = ButtonDefaults.shapes()) { Text("Allow notifications") }
                     }
                     Toggle("Price drops & targets", null, s.notifyPriceDrops, vm::notifyDrops)
-                    Toggle("Sales at reputable shops", "Brand boutiques, Henne Jewelers and the other shops below",  s.notifySales, vm::notifySales)
+                    Toggle("Sales at reputable shops", "Brand boutiques, your dealer and the other shops below", s.notifySales, vm::notifySales)
                     Toggle("Launches & news", "New releases and stories about watches you follow", s.notifyNews, vm::notifyNews)
                     Toggle("Only brands I own or want", "Skip general launch alerts", s.notifyLaunchesOnlyForMyBrands, vm::notifyMyBrands)
                     Toggle("Service reminders", null, s.notifyServiceReminders, vm::notifyService)
@@ -360,25 +268,13 @@ fun SettingsScreen(notificationsAllowed: Boolean, onRequestNotifications: () -> 
                     "Shops",
                     "Prices and alerts come only from reputable businesses: brand boutiques, authorized dealers and established pre-owned dealers. Marketplaces such as eBay and Chrono24 are never used.",
                 ) {
-                    val henne = Shops.HENNE
-                    Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.secondaryContainer, modifier = Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 8.dp)) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Icon(Icons.Outlined.Storefront, null)
-                                Column(Modifier.weight(1f)) {
-                                    Text("Featured · ${henne.name}", style = MaterialTheme.typography.titleMediumEmphasized)
-                                    Text(
-                                        "Authorized ${henne.authorizedBrands.joinToString()} dealer · ${henne.location}",
-                                        style = MaterialTheme.typography.bodySmall,
-                                    )
-                                }
-                                Switch(Shops.isTrusted(henne, s.trustedSellers), { vm.setShopTrusted(henne.name, it) })
-                            }
-                            TextButton(onClick = { context.openUrl(henne.homepage) }, modifier = Modifier.padding(start = 24.dp)) { Text("Visit hennejewelers.com") }
-                        }
+                    var pickDealer by remember { mutableStateOf(false) }
+                    PreferredDealerCard(s.dealer, onChange = { pickDealer = true })
+                    if (pickDealer) {
+                        PreferredDealerSheet(s.dealer, s.trustedSellers, onPick = { vm.preferredDealer(it); pickDealer = false }, onDismiss = { pickDealer = false })
                     }
                     ShopType.entries.forEach { type ->
-                        val shops = Shops.all.filter { it.type == type && !it.featured }
+                        val shops = Shops.all.filter { it.type == type }
                         if (shops.isNotEmpty()) {
                             Text(type.label + "s", style = MaterialTheme.typography.labelLarge)
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
