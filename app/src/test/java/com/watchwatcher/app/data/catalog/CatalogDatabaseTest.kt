@@ -100,6 +100,24 @@ class CatalogDatabaseTest {
     }
 
     @Test
+    fun `a missing online database gives a plain explanation`() = runBlocking {
+        catalog.upsert(submariner.toEntity(CatalogWatchEntity.SOURCE_BUNDLED))
+        val original = settings.current()
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setResponseCode(404))
+            server.start()
+            try {
+                settings.setCatalogUrl(server.url("/watches.json").toString())
+                val error = runCatching { catalog.syncRemote() }.exceptionOrNull()
+                assertTrue(error is CatalogSyncException)
+                assertEquals("The online watch database isn't available at its address yet. The watch already in the app still works.", error!!.message)
+            } finally {
+                settings.setCatalogUrl(original.catalogUrl)
+            }
+        }
+    }
+
+    @Test
     fun `saved stories stay in Saved however many newer stories arrive`() = runBlocking {
         val dao = db.newsDao()
         val now = System.currentTimeMillis()

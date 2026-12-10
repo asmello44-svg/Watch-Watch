@@ -156,8 +156,8 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
     fun syncCatalog() = io {
         _messages.emit(
             runCatching { c.catalog.syncRemote() }.fold(
-                { "Database updated: ${it.added} new, ${it.updated} updated" },
-                { "Update failed: ${it.message}" },
+                { if (it.added + it.updated == 0) "Your watch database is up to date" else "Database updated: ${it.added} new, ${it.updated} updated" },
+                { it.message ?: "Couldn't update the watch database" },
             ),
         )
     }

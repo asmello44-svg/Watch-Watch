@@ -130,7 +130,7 @@ class DiscoverViewModel(private val c: AppContainer, initialQuery: String) : Vie
             DiscoverEvent.Message(
                 result.fold(
                     { r -> if (r.added + r.updated == 0) "Your watch database is up to date" else "Database updated: ${r.added} new, ${r.updated} updated" },
-                    { e -> "Couldn't update the database (${e.message ?: "network error"})" },
+                    { e -> e.message ?: "Couldn't update the watch database" },
                 ),
             ),
         )

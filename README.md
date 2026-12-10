@@ -96,7 +96,7 @@ Send **data** messages with these keys:
 
 `catalog/watches.json` is the catalog's source. The same file is bundled in `app/src/main/assets/catalog/`, and a unit test keeps the two copies identical. The app checks the catalog address in Settings every three days on unmetered networks, and whenever a `catalog_update` push arrives. New references are added and existing ones updated. Watches you enriched from a manufacturer page or created yourself are never overwritten.
 
-The default address is this repository's raw GitHub URL. **While the repository is private, the app can't download it**, so it keeps using the bundled catalog. To use your own catalog, host the file anywhere public (a public repo, GitHub Pages or a gist) and paste its URL in Settings → Watch database.
+The default address is `catalog/watches.json` on this repository's `main` branch, read through raw GitHub. **While the repository is private, or before the file is on `main`, the app can't download it**: "Update now" says so, and the app keeps using the bundled catalog. To use your own catalog, host the file anywhere public (a public repo, GitHub Pages or a gist) and paste its URL in Settings → Watch database.
 
 ```json
 {

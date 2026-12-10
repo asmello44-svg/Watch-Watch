@@ -4,6 +4,7 @@ import android.content.Context
 import com.watchwatcher.app.data.db.CatalogDao
 import com.watchwatcher.app.data.db.CatalogWatchEntity
 import com.watchwatcher.app.data.net.Http
+import com.watchwatcher.app.data.net.HttpException
 import com.watchwatcher.app.data.settings.SettingsRepository
 import com.watchwatcher.app.data.specs.ExtractedProduct
 import com.watchwatcher.app.data.specs.Manufacturers
@@ -12,6 +13,9 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.withContext
 
 data class CatalogSyncResult(val added: Int, val updated: Int, val version: Int)
+
+/** An online update that failed, with a message written for the user rather than the network log. */
+class CatalogSyncException(message: String, cause: Throwable) : Exception(message, cause)
 
 data class CatalogFilters(
     val brand: String? = null,
@@ -64,11 +68,19 @@ class CatalogRepository(
         }
     }
 
-    /** Pulls the community catalog from the configured URL and merges any new or updated watches. */
+    /**
+     * Pulls the community catalog from the configured URL and merges any new or updated watches.
+     * @throws CatalogSyncException with a message to show the user.
+     */
     suspend fun syncRemote(): CatalogSyncResult {
         val s = settings.current()
-        val body = http.get(s.catalogUrl, asBrowser = false)
-        val file = Http.json.decodeFromString(CatalogFile.serializer(), body)
+        val file = try {
+            Http.json.decodeFromString(CatalogFile.serializer(), http.get(s.catalogUrl, asBrowser = false))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            throw CatalogSyncException(syncErrorMessage(e, dao.count()), e)
+        }
         val (added, updated) = merge(file, CatalogWatchEntity.SOURCE_REMOTE)
         settings.setCatalogSynced(System.currentTimeMillis(), maxOf(file.version, s.catalogVersion))
         return CatalogSyncResult(added, updated, file.version)
@@ -152,6 +164,18 @@ class CatalogRepository(
         val nicknames = WatchNicknames.startingWith(q)
             .map { (nick, brand) -> SearchSuggestion(SuggestionKind.NICKNAME, "\u201c${nick.replaceFirstChar(Char::uppercase)}\u201d · $brand", brand, nick) }
         (brands + collections + nicknames).distinctBy { it.label }.take(limit)
+    }
+
+    private fun syncErrorMessage(e: Exception, watches: Int): String {
+        val kept = if (watches == 1) "The watch already in the app still works." else "The $watches watches already in the app still work."
+        return when {
+            e is HttpException && e.code in setOf(401, 403, 404) ->
+                "The online watch database isn't available at its address yet. $kept"
+            e is HttpException -> "The watch database server had a problem (error ${e.code}). Try again later. $kept"
+            e is kotlinx.serialization.SerializationException || e is IllegalArgumentException ->
+                "The online watch database couldn't be read. $kept"
+            else -> "Couldn't reach the online watch database. Check your internet connection. $kept"
+        }
     }
 
     private fun score(w: CatalogWatchEntity, tokens: List<String>, compactQuery: String): Int {
