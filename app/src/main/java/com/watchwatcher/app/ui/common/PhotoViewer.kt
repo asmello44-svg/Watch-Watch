@@ -81,6 +81,7 @@ data class PhotoZoom(val scale: Float = 1f, val offset: Offset = Offset.Zero) {
  */
 @Composable
 fun PhotoViewer(imageUrl: String, title: String, onDismiss: () -> Unit) {
+    if (!LocalTabInView.current) return
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         var zoom by remember { mutableStateOf(PhotoZoom()) }
         var dismissDrag by remember { mutableFloatStateOf(0f) }

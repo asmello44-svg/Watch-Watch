@@ -70,6 +70,7 @@ import com.watchwatcher.app.ui.common.SectionHeader
 import com.watchwatcher.app.ui.common.WatchArt
 import com.watchwatcher.app.ui.common.appContainer
 import com.watchwatcher.app.ui.common.readableWidth
+import com.watchwatcher.app.ui.common.LocalTabInView
 
 private val CONDITIONS = listOf("New / unworn", "Excellent", "Very good", "Good", "Fair")
 
@@ -224,7 +225,7 @@ fun EditItemScreen(
         }
     }
 
-    datePickerFor?.let { which ->
+    datePickerFor?.takeIf { LocalTabInView.current }?.let { which ->
         val initial = when (which) {
             "purchase" -> state.form.purchaseDate
             "warranty" -> state.form.warrantyUntil

@@ -51,6 +51,7 @@ import com.watchwatcher.app.data.backup.Connected
 import com.watchwatcher.app.data.backup.GoogleBackup
 import com.watchwatcher.app.data.settings.AppSettings
 import com.watchwatcher.app.ui.common.Fmt
+import com.watchwatcher.app.ui.common.LocalTabInView
 
 /** What a "Sign in with Google" section can ask the view model to do. */
 interface GoogleAccountActions {
@@ -134,7 +135,7 @@ fun ColumnScope.GoogleAccountContent(
     }
     if (busy) LinearWavyProgressIndicator(Modifier.fillMaxWidth())
 
-    if (choice != null) {
+    if (choice != null && LocalTabInView.current) {
         AlertDialog(
             onDismissRequest = actions::dismissChoice,
             icon = { Icon(Icons.Outlined.SyncProblem, null) },
@@ -149,7 +150,7 @@ fun ColumnScope.GoogleAccountContent(
             dismissButton = { TextButton(onClick = actions::keepDevice) { Text("Keep this device's") } },
         )
     }
-    if (confirmRestore) {
+    if (confirmRestore && LocalTabInView.current) {
         AlertDialog(
             onDismissRequest = { confirmRestore = false },
             title = { Text("Restore from Google?") },
@@ -158,7 +159,7 @@ fun ColumnScope.GoogleAccountContent(
             dismissButton = { TextButton(onClick = { confirmRestore = false }) { Text("Cancel") } },
         )
     }
-    if (confirmOverwrite) {
+    if (confirmOverwrite && LocalTabInView.current) {
         AlertDialog(
             onDismissRequest = { confirmOverwrite = false },
             title = { Text("Replace your Google backup?") },

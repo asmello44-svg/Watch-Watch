@@ -1,5 +1,6 @@
 package com.watchwatcher.app.ui
 
+import android.view.KeyEvent
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
@@ -145,7 +146,7 @@ class GestureNavigationTest {
 
             compose.mainClock.autoAdvance = false
             compose.onAllNodes(hasText("Wanted")).onFirst().performClick()
-            compose.mainClock.advanceTimeBy(ScreenMotion.TAB_MS / 2L)
+            compose.stepFrames(ScreenMotion.TAB_MS / 2L)
             val width = compose.onRoot().fetchSemanticsNode().boundsInRoot.width
             // Where each title is drawn, including off screen.
             val leaving = compose.onAllNodesWithText("My collection").onFirst().fetchSemanticsNode().positionInRoot.x
@@ -176,7 +177,7 @@ class GestureNavigationTest {
             // not as a screen opened on top of Wanted.
             compose.mainClock.autoAdvance = false
             compose.onAllNodes(hasText("Collection")).onFirst().performClick()
-            compose.mainClock.advanceTimeBy(ScreenMotion.TAB_MS / 2L)
+            compose.stepFrames(ScreenMotion.TAB_MS / 2L)
             val width = compose.onRoot().fetchSemanticsNode().boundsInRoot.width
             val arriving = compose.onAllNodesWithText("Overview").onFirst().fetchSemanticsNode().positionInRoot.x
             val leaving = compose.onAllNodesWithText("Submariner Date").onFirst().fetchSemanticsNode().positionInRoot.x
@@ -185,6 +186,27 @@ class GestureNavigationTest {
             compose.mainClock.autoAdvance = true
             compose.waitUntilGone("Submariner Date")
             compose.waitForText("Overview")
+        }
+    }
+
+    @Test
+    fun `a sheet opened on a tab doesn't stay up over another tab, and comes back with its tab`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            fun ctrl(key: Int) {
+                scenario.onActivity { it.dispatchKeyShortcutEvent(KeyEvent(0, 0, KeyEvent.ACTION_DOWN, key, 0, KeyEvent.META_CTRL_ON)) }
+                compose.waitForIdle()
+            }
+            compose.waitForText("My collection")
+            compose.clickText("Profile", exact = true)
+            compose.waitForText("Prices followed")
+            compose.onAllNodes(hasText("Change")).onFirst().performScrollTo().performClick()
+            compose.waitForText("Only shops on your list appear here")
+            // A switch from outside the screen, as a notification or a keyboard shortcut does.
+            ctrl(KeyEvent.KEYCODE_5)
+            compose.waitForText("News")
+            compose.waitUntilGone("Only shops on your list appear here")
+            ctrl(KeyEvent.KEYCODE_6)
+            compose.waitForText("Only shops on your list appear here")
         }
     }
 
@@ -404,6 +426,18 @@ class GestureNavigationTest {
     private fun ComposeTestRule.waitForText(text: String) {
         waitUntil(timeoutMillis = 15_000) { onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
         waitForIdle()
+    }
+
+    /**
+     * Plays [ms] of frames one by one, as a phone does: one big jump of the clock is a single frame.
+     * Between frames the main thread runs its queued work (as it does on a phone), and the switch
+     * gets two extra frames, because an animation starts moving on the frame after it starts.
+     */
+    private fun ComposeTestRule.stepFrames(ms: Long) {
+        repeat((ms / 16 + 2).toInt()) {
+            mainClock.advanceTimeByFrame()
+            waitForIdle()
+        }
     }
 
     private fun ComposeTestRule.waitUntilGone(text: String) {

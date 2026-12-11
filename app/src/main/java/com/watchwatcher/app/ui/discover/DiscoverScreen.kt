@@ -85,6 +85,7 @@ import androidx.compose.material3.carousel.rememberCarouselState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -126,6 +127,7 @@ import com.watchwatcher.app.ui.common.openUrl
 import com.watchwatcher.app.ui.common.pageWashBrush
 import com.watchwatcher.app.ui.detail.Section
 import kotlinx.coroutines.launch
+import com.watchwatcher.app.ui.common.LocalTabInView
 
 @Composable
 fun DiscoverScreen(
@@ -141,6 +143,8 @@ fun DiscoverScreen(
     onOpenSettings: () -> Unit,
     onEditItem: (Long) -> Unit = {},
     onCompare: (String) -> Unit = {},
+    // Goes up each time the search box is asked for again (the Collection tab's "Search", Ctrl + K).
+    focusRequest: Int = 0,
 ) {
     val container = appContainer()
     val vm: DiscoverViewModel = viewModel { DiscoverViewModel(container, initialQuery) }
@@ -155,9 +159,11 @@ fun DiscoverScreen(
     // Open the keyboard only the first time: not again when coming back from a watch page or
     // after rotating, which would cover the results the person was looking at.
     var focusedOnce by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(focusSearch) {
-        if (focusSearch && !focusedOnce) {
+    var answeredRequest by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(focusSearch, focusRequest) {
+        if ((focusSearch && !focusedOnce) || focusRequest > answeredRequest) {
             focusedOnce = true
+            answeredRequest = focusRequest
             runCatching { focus.requestFocus() }
         }
     }
@@ -370,7 +376,7 @@ private fun <T> MenuFilterChip(title: String, selectedLabel: String?, options: L
             label = { Text(selectedLabel ?: title) },
             trailingIcon = { Icon(Icons.Outlined.ArrowDropDown, null, Modifier.size(FilterChipDefaults.IconSize)) },
         )
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        DropdownMenu(expanded = open && LocalTabInView.current, onDismissRequest = { open = false }) {
             if (selectedLabel != null) {
                 DropdownMenuItem(text = { Text("Any ${title.lowercase()}") }, onClick = { open = false; onSelect(null) })
             }

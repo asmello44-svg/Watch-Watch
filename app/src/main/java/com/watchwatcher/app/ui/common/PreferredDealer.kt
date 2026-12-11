@@ -88,6 +88,7 @@ fun PreferredDealerCard(dealer: String, onChange: () -> Unit, modifier: Modifier
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PreferredDealerSheet(current: String, trusted: Set<String>, onPick: (String) -> Unit, onDismiss: () -> Unit) {
+    if (!LocalTabInView.current) return
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val dealers = Shops.dealerChoices(trusted)
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheet) {

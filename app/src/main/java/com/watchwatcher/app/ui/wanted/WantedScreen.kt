@@ -96,6 +96,7 @@ import com.watchwatcher.app.ui.common.WatchArt
 import com.watchwatcher.app.ui.common.appContainer
 import com.watchwatcher.app.ui.common.openUrl
 import kotlinx.coroutines.launch
+import com.watchwatcher.app.ui.common.LocalTabInView
 
 /** The watches the user wants, with their best price at reputable shops and where to buy them. */
 @Composable
@@ -280,7 +281,7 @@ fun WantedScreen(
         }
     }
 
-    confirmRemove?.let { entry ->
+    confirmRemove?.takeIf { LocalTabInView.current }?.let { entry ->
         AlertDialog(
             onDismissRequest = { confirmRemove = null },
             title = { Text("Remove from Wanted?") },
@@ -395,7 +396,7 @@ private fun CardMenu(onBought: () -> Unit, onRemove: () -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) { Icon(Icons.Outlined.MoreVert, "More options") }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        DropdownMenu(expanded = open && LocalTabInView.current, onDismissRequest = { open = false }) {
             DropdownMenuItem(
                 text = { Text("I bought it") },
                 leadingIcon = { Icon(Icons.Outlined.CheckCircle, null) },
@@ -415,7 +416,7 @@ private fun WantedSortMenu(current: WantedSort, onSelect: (WantedSort) -> Unit) 
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) { Icon(Icons.AutoMirrored.Outlined.Sort, "Sort") }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        DropdownMenu(expanded = open && LocalTabInView.current, onDismissRequest = { open = false }) {
             WantedSort.entries.forEach { s ->
                 DropdownMenuItem(
                     text = { Text(s.label) },

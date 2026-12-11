@@ -100,6 +100,24 @@ class CatalogTest {
     }
 
     @Test
+    fun `the Omega collection has prices, photos and Omega's own references`() {
+        val catalog = json.decodeFromString(CatalogFile.serializer(), File("src/main/assets/catalog/watches.json").readText())
+        assertTrue(catalog.version >= 11)
+        val omega = catalog.watches.filter { it.brand == "Omega" }
+        assertTrue("Omega lineup", omega.size >= 300)
+        // Two discontinued references from before the dealer's collection have no current photo.
+        assertTrue("Omega watches have pictures", omega.count { it.imageUrl.isNullOrBlank() } <= 2)
+        assertTrue("almost all have a US price", omega.count { it.msrp != null && it.msrpCurrency == "USD" } >= omega.size - 5)
+        assertEquals("one entry per reference", omega.size, omega.map { it.reference }.toSet().size)
+        omega.forEach { w -> assertTrue("${w.model}: ${w.reference}", w.reference.orEmpty().matches(Regex("""\d{3}\.\d{2}\.\d{2}\.\d{2}\.\d{2}\.\d{3}"""))) }
+        assertEquals(setOf("Speedmaster", "Seamaster", "Constellation", "De Ville"), omega.mapNotNull { it.family }.toSet())
+        // Every Speedmaster is a chronograph, and divers are rated as named.
+        assertTrue(omega.filter { it.model.startsWith("Speedmaster") }.all { "Chronograph" in it.complications })
+        assertTrue(omega.filter { "Diver 300M" in it.model }.all { it.waterResistanceM == 300 })
+        assertEquals(omega.size, omega.map { it.model }.toSet().size)
+    }
+
+    @Test
     fun `featured watches are one per brand, newest first, with pictures`() {
         val catalog = json.decodeFromString(CatalogFile.serializer(), File("src/main/assets/catalog/watches.json").readText())
         val featured = CatalogRepository.featuredFrom(catalog.watches.map { it.toEntity("bundled") }, 12)

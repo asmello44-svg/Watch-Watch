@@ -54,6 +54,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.watchwatcher.app.ui.common.WatchArt
 import com.watchwatcher.app.ui.common.appContainer
 import com.watchwatcher.app.ui.common.readableWidth
+import com.watchwatcher.app.ui.common.LocalTabInView
 
 /** Two watches side by side, with the better water resistance, power reserve and price marked. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -120,7 +121,7 @@ fun CompareScreen(
         }
     }
 
-    if (picking >= 0) {
+    if (picking >= 0 && LocalTabInView.current) {
         ModalBottomSheet(onDismissRequest = { picking = -1; vm.setQuery("") }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 Text(if (picking == 0) "First watch" else "Second watch", style = MaterialTheme.typography.titleMedium)

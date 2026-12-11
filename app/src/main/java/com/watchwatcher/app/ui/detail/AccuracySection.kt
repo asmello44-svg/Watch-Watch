@@ -55,6 +55,7 @@ import java.time.ZoneId
 import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.delay
+import com.watchwatcher.app.ui.common.LocalTabInView
 
 /** How the watch keeps time, from checks against network time. Shown for watches the user owns. */
 @Composable
@@ -126,7 +127,7 @@ fun AccuracyCard(state: DetailUiState, vm: WatchDetailViewModel) {
             Text("  Check accuracy")
         }
     }
-    if (checking) {
+    if (checking && LocalTabInView.current) {
         AccuracyCheckDialog(
             suggestNewRun = summary.run.isEmpty() || (summary.run.first().takenAt < System.currentTimeMillis() - 30L * 86_400_000),
             onDismiss = { checking = false },

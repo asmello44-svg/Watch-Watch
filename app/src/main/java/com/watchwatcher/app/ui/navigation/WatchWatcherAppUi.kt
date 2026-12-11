@@ -6,7 +6,6 @@ import com.watchwatcher.app.ui.common.swipeBetweenPages
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.Box
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -30,6 +29,13 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.MutableIntState
+import androidx.navigation.NavOptionsBuilder
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.key
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -48,8 +54,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
-import androidx.navigation.NavDestination.Companion.hasRoute
-import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -88,22 +92,89 @@ sealed interface AppCommand {
 /** Marks the bottom bar and rail items, so tests can tell them apart from a screen's own tabs. */
 internal const val NAV_ITEM_TAG = "navItem"
 
+/**
+ * Moves between tabs and opens screens on them. Each tab has its own history (its own NavHost), kept
+ * while another tab is in view; a tab's screens exist once the tab has been shown, so work for a tab
+ * that hasn't been opened yet waits until it's built.
+ */
+@Stable
+internal class TabNavigator(
+    val navs: Map<TopLevel, NavHostController>,
+    private val selectedState: MutableState<TopLevel>,
+    private val searchFocusState: MutableIntState,
+    private val onSwitch: () -> Unit,
+) {
+    val selected: TopLevel get() = selectedState.value
+    val nav: NavHostController get() = navs.getValue(selected)
+
+    private val ready = mutableSetOf<TopLevel>()
+    private val pending = mutableMapOf<TopLevel, MutableList<(NavHostController) -> Unit>>()
+
+    fun select(tab: TopLevel) {
+        // Work waiting for a tab that never got opened is dropped: it would run, unasked, whenever
+        // that tab opens later (the keyboard popping up on Search, say).
+        pending.keys.retainAll { it == tab }
+        if (tab == selected) return
+        onSwitch()
+        selectedState.value = tab
+    }
+
+    /** Shows [tab] and runs [action] on its history, as soon as its screens exist. */
+    fun on(tab: TopLevel, action: (NavHostController) -> Unit) {
+        select(tab)
+        if (tab in ready) action(navs.getValue(tab)) else pending.getOrPut(tab) { mutableListOf() } += action
+    }
+
+    /** Opens [route] on the tab in view. */
+    fun open(route: Any, builder: NavOptionsBuilder.() -> Unit = {}) = on(selected) { it.navigate(route, builder) }
+
+    /** Goes up each time the Search tab's box should take the keyboard again. */
+    val searchFocus: Int get() = searchFocusState.intValue
+
+    /**
+     * The Search tab's first screen, with the search box focused. Only the box is focused: replacing
+     * the screen would slide a new one in while the tab itself slides into view.
+     */
+    fun openSearch() = on(TopLevel.Discover) { d ->
+        if (d.previousBackStackEntry != null) d.popBackStack(d.graph.startDestinationId, inclusive = false)
+        searchFocusState.intValue++
+    }
+
+    /** Back to the first screen of the tab in view, from a watch page or another screen opened on it. */
+    fun toTabRoot() {
+        val n = nav
+        if (n.previousBackStackEntry != null) n.popBackStack(n.graph.startDestinationId, inclusive = false)
+    }
+
+    /** Called once [tab]'s NavHost has its graph: runs what was waiting for it. */
+    fun built(tab: TopLevel) {
+        ready += tab
+        pending.remove(tab)?.forEach { it(navs.getValue(tab)) }
+    }
+}
+
 @Composable
 fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
     val container = appContainer()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val nav = rememberNavController()
-    val entry by nav.currentBackStackEntryAsState()
-    val destination = entry?.destination
-    val currentTab = TopLevel.entries.firstOrNull { tab -> destination?.hierarchy?.any { it.hasRoute(tab.route::class) } == true }
-    // On detail screens the rail/bar keeps highlighting the section the user came from.
-    var lastTab by rememberSaveable { mutableStateOf(TopLevel.Collection) }
-    LaunchedEffect(currentTab) { currentTab?.let { lastTab = it } }
-    val highlightedTab = currentTab ?: lastTab
-    val tabOwners = remember { TabOwners() }
-    val motion = remember { ScreenMotion(tabOwners) }
-    LaunchedEffect(nav) { nav.currentBackStackEntryFlow.collect { tabOwners.record(it, nav.previousBackStackEntry) } }
+    val keyboard = LocalSoftwareKeyboardController.current
+    val navs = TopLevel.entries.associateWith { tab -> key(tab) { rememberNavController() } }
+    val selectedState = rememberSaveable { mutableStateOf(TopLevel.Collection) }
+    val searchFocusState = rememberSaveable { mutableIntStateOf(0) }
+    // The keyboard closes when the tab changes, instead of staying up over the tab you just opened...
+    val currentKeyboard by rememberUpdatedState(keyboard)
+    val navigator = remember { TabNavigator(navs, selectedState, searchFocusState) { currentKeyboard?.hide() } }
+    val selected = selectedState.value
+    val nav = navigator.nav
+    val top by nav.currentBackStackEntryAsState()
+    // ...and when a screen opens or closes within the tab. A screen that wants it (Search, "Add to
+    // Wanted") opens it again itself.
+    DisposableEffect(nav, keyboard) {
+        val hide = NavController.OnDestinationChangedListener { _, _, _ -> keyboard?.hide() }
+        nav.addOnDestinationChangedListener(hide)
+        onDispose { nav.removeOnDestinationChangedListener(hide) }
+    }
     val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = null)
 
     // Notification permission, re-checked whenever the app returns to the foreground.
@@ -114,11 +185,13 @@ fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
         askedOnce = true
         notificationsAllowed = container.notifier.canPost()
     }
-    val requestNotifications: () -> Unit = {
-        val needsRuntime = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-        if (needsRuntime && !askedOnce) permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        else openNotificationSettings(context)
+    val requestNotifications: () -> Unit = remember(permissionLauncher, context) {
+        {
+            val needsRuntime = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+            if (needsRuntime && !askedOnce) permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            else openNotificationSettings(context)
+        }
     }
 
     // Navigation chrome: bottom bar on phones, rail on tablets/foldables, expanded rail on large screens
@@ -131,46 +204,25 @@ fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
         NavigationSuiteScaffoldDefaults.navigationSuiteType(adaptiveInfo)
     }
 
-    // The keyboard closes when the screen changes, instead of staying up over the watch page or tab
-    // you just opened. A screen that wants it (Search, "Add to Wanted") opens it again itself.
-    val keyboard = LocalSoftwareKeyboardController.current
-    DisposableEffect(nav, keyboard) {
-        val hide = NavController.OnDestinationChangedListener { _, _, _ -> keyboard?.hide() }
-        nav.addOnDestinationChangedListener(hide)
-        onDispose { nav.removeOnDestinationChangedListener(hide) }
-    }
-
-    // Each tab keeps its own history, and only the open tab's is on the back stack. So Back steps
-    // through the tab you're in (a watch page back to the list) and, on the tab's first screen,
-    // leaves the app instead of jumping to the Collection tab; reopening the app shows the same tab.
-    fun goTop(tab: TopLevel, route: Any = tab.route, restore: Boolean = true) {
-        nav.navigate(route) {
-            popUpTo(nav.graph.id) { saveState = true }
-            launchSingleTop = true
-            restoreState = restore
-        }
-        // Before the switch animates, so it knows the screen it opens is on another tab.
-        tabOwners.record(nav.currentBackStackEntry, nav.previousBackStackEntry)
-    }
-
-    LaunchedEffect(nav) {
+    // Keyboard shortcuts, notifications, widgets and links: screens open on the tab in view.
+    LaunchedEffect(navigator) {
         commands.collect { cmd ->
             when (cmd) {
-                is AppCommand.Go -> goTop(cmd.tab)
-                AppCommand.Search -> goTop(TopLevel.Discover, DiscoverRoute(focus = true), restore = false)
-                AppCommand.AddWatch -> nav.navigate(EditItemRoute())
-                AppCommand.Settings -> nav.navigate(SettingsRoute) { launchSingleTop = true }
-                is AppCommand.Import -> nav.navigate(ImportRoute(cmd.url))
+                is AppCommand.Go -> navigator.select(cmd.tab)
+                AppCommand.Search -> navigator.openSearch()
+                AppCommand.AddWatch -> navigator.open(EditItemRoute())
+                AppCommand.Settings -> navigator.open(SettingsRoute) { launchSingleTop = true }
+                is AppCommand.Import -> navigator.open(ImportRoute(cmd.url))
                 is AppCommand.Open -> when (val link = cmd.link) {
-                    is DeepLink.Tracker -> nav.navigate(TrackerRoute(link.id))
-                    is DeepLink.Item -> nav.navigate(WatchRoute(itemId = link.id))
-                    is DeepLink.Catalog -> nav.navigate(WatchRoute(catalogId = link.id))
+                    is DeepLink.Tracker -> navigator.open(TrackerRoute(link.id))
+                    is DeepLink.Item -> navigator.open(WatchRoute(itemId = link.id))
+                    is DeepLink.Catalog -> navigator.open(WatchRoute(catalogId = link.id))
                     is DeepLink.Url -> context.openUrl(link.url)
-                    DeepLink.News -> goTop(TopLevel.News)
-                    DeepLink.Prices -> goTop(TopLevel.Prices)
-                    DeepLink.Collection -> goTop(TopLevel.Collection)
-                    DeepLink.Wanted -> goTop(TopLevel.Wanted)
-                    DeepLink.Discover -> goTop(TopLevel.Discover)
+                    DeepLink.News -> navigator.select(TopLevel.News)
+                    DeepLink.Prices -> navigator.select(TopLevel.Prices)
+                    DeepLink.Collection -> navigator.select(TopLevel.Collection)
+                    DeepLink.Wanted -> navigator.select(TopLevel.Wanted)
+                    DeepLink.Discover -> navigator.select(TopLevel.Discover)
                 }
             }
         }
@@ -180,24 +232,15 @@ fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
         navigationSuiteType = suiteType,
         navigationItems = {
             TopLevel.entries.forEach { tab ->
-                val selected = tab == highlightedTab
+                val isSelected = tab == selected
                 NavigationSuiteItem(
                     modifier = Modifier.testTag(NAV_ITEM_TAG),
-                    selected = selected,
+                    selected = isSelected,
                     onClick = {
-                        when (tab) {
-                            currentTab -> Unit
-                            // On a screen inside this tab (a watch page): back to the tab's first screen.
-                            highlightedTab -> {
-                                // Whatever arguments it was opened with (Search can start as "focus the search box").
-                                val root = nav.currentBackStackEntry?.let { tabOwners.rootDestinationOf(it) }
-                                val popped = if (root != null) nav.popBackStack(root, inclusive = false) else nav.popBackStack(tab.route::class, inclusive = false)
-                                if (!popped) goTop(tab)
-                            }
-                            else -> goTop(tab)
-                        }
+                        // The tab in view: from a screen inside it (a watch page), back to its first screen.
+                        if (isSelected) navigator.toTabRoot() else navigator.select(tab)
                     },
-                    icon = { Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null) },
+                    icon = { Icon(if (isSelected) tab.selectedIcon else tab.icon, contentDescription = null) },
                     // One line, shrinking to fit: with six tabs and a large system font, "Collection"
                     // would otherwise break mid-word onto a second line.
                     label = {
@@ -213,19 +256,24 @@ fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
             }
         },
     ) {
+        // Back steps through the tab you're in (a watch page back to the list) and, on the tab's first
+        // screen, leaves the app instead of jumping to the Collection tab; reopening shows the same tab.
         // Swiping sideways on a tab moves to the neighbouring tab, in the bar's order.
-        Box(
+        TabStack(
+            selected = selected,
             // Clipped so a screen sliding out doesn't pass over the navigation rail.
-            Modifier.fillMaxSize().clipToBounds().swipeBetweenPages(
+            modifier = Modifier.fillMaxSize().clipToBounds().swipeBetweenPages(
                 // Only on a tab's first screen: not on a watch page, or the search opened from Wanted.
-                enabled = currentTab != null && nav.previousBackStackEntry == null,
-                canGo = { step -> currentTab != null && (currentTab.ordinal + step) in TopLevel.entries.indices },
-                onGo = { step -> currentTab?.let { goTop(TopLevel.entries[it.ordinal + step]) } },
+                enabled = top != null && nav.previousBackStackEntry == null,
+                canGo = { step -> (navigator.selected.ordinal + step) in TopLevel.entries.indices },
+                onGo = { step -> navigator.select(TopLevel.entries[navigator.selected.ordinal + step]) },
                 // The page finishes the swipe's movement on the tab switch's own curve, so the two move as one.
                 followThrough = tween(ScreenMotion.TAB_MS, easing = ScreenMotion.TabEasing),
             ),
-        ) {
-            AppNavHost(nav, motion, notificationsAllowed, requestNotifications, ::goTop)
+        ) { tab ->
+            val tabNav = navs.getValue(tab)
+            TabNavHost(tab, tabNav, navigator, notificationsAllowed, requestNotifications)
+            LaunchedEffect(tabNav) { navigator.built(tab) }
         }
     }
 
@@ -260,30 +308,31 @@ fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
 }
 
 @Composable
-private fun AppNavHost(
+private fun TabNavHost(
+    tab: TopLevel,
     nav: NavHostController,
-    motion: ScreenMotion,
+    navigator: TabNavigator,
     notificationsAllowed: Boolean,
     requestNotifications: () -> Unit,
-    goTop: (TopLevel, Any, Boolean) -> Unit,
 ) {
     // Each screen navigates only while it's the one on top (see SettledNavigation.kt).
     val openSettings: (NavBackStackEntry) -> Unit = { from -> nav.push(from, SettingsRoute) { launchSingleTop = true } }
     val back: (NavBackStackEntry) -> Unit = { from -> nav.goBack(from) }
 
+    // Every tab can open every screen (a watch from Wanted, a search from Prices); each starts on its own.
     NavHost(
         navController = nav,
-        startDestination = CollectionRoute,
-        enterTransition = motion.enter,
-        exitTransition = motion.exit,
-        popEnterTransition = motion.popEnter,
-        popExitTransition = motion.popExit,
+        startDestination = tab.route,
+        enterTransition = ScreenMotion.enter,
+        exitTransition = ScreenMotion.exit,
+        popEnterTransition = ScreenMotion.popEnter,
+        popExitTransition = ScreenMotion.popExit,
     ) {
         composable<CollectionRoute> { e ->
             CollectionScreen(
                 onOpenItem = { nav.push(e, WatchRoute(itemId = it)) },
                 onAddManual = { wishlist -> nav.push(e, EditItemRoute(wishlist = wishlist)) },
-                onSearch = { goTop(TopLevel.Discover, DiscoverRoute(focus = true), false) },
+                onSearch = { navigator.openSearch() },
                 onImport = { nav.push(e, ImportRoute()) },
                 onOpenSettings = { openSettings(e) },
                 onEditItem = { nav.push(e, EditItemRoute(itemId = it)) },
@@ -320,6 +369,8 @@ private fun AppNavHost(
                 onOpenSettings = { openSettings(e) },
                 onEditItem = { nav.push(e, EditItemRoute(itemId = it)) },
                 onCompare = { key -> nav.push(e, CompareRoute(first = key)) },
+                // Only the Search tab's own first screen answers "Search" from elsewhere.
+                focusRequest = if (tab == TopLevel.Discover && !r.pickForWanted && !r.pickForTracking) navigator.searchFocus else 0,
             )
         }
         composable<PricesRoute> { e ->
@@ -334,9 +385,9 @@ private fun AppNavHost(
         composable<NewsRoute> { e -> NewsScreen(onOpenSettings = { openSettings(e) }) }
         composable<ProfileRoute> { e ->
             ProfileScreen(
-                onOpenCollection = { goTop(TopLevel.Collection, CollectionRoute, true) },
-                onOpenWanted = { goTop(TopLevel.Wanted, WantedRoute, true) },
-                onOpenPrices = { goTop(TopLevel.Prices, PricesRoute, true) },
+                onOpenCollection = { navigator.select(TopLevel.Collection) },
+                onOpenWanted = { navigator.select(TopLevel.Wanted) },
+                onOpenPrices = { navigator.select(TopLevel.Prices) },
                 onOpenSettings = { openSettings(e) },
             )
         }
