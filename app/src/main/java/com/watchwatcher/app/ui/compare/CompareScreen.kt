@@ -39,6 +39,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -68,7 +69,7 @@ fun CompareScreen(
     val state by vm.state.collectAsStateWithLifecycle()
     val picker by vm.picker.collectAsStateWithLifecycle()
     // Which side the picker fills: 0 or 1, or -1 when it's closed.
-    var picking by rememberSaveable { mutableStateOf(-1) }
+    var picking by rememberSaveable { mutableIntStateOf(-1) }
     var autoOpened by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(state.loading) {
         if (!state.loading && !autoOpened) {

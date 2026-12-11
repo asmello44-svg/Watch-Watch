@@ -1,5 +1,6 @@
 package com.watchwatcher.app.data.report
 
+import androidx.core.graphics.withTranslation
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -311,11 +312,7 @@ private class PdfWriter(private val sink: PageSink, size: Pair<Int, Int>, privat
     }
 
     private fun drawLayout(l: StaticLayout, x: Float, top: Float): Float {
-        val c = canvas
-        c.save()
-        c.translate(x, top)
-        l.draw(c)
-        c.restore()
+        canvas.withTranslation(x, top) { l.draw(this) }
         return top + l.height
     }
 
