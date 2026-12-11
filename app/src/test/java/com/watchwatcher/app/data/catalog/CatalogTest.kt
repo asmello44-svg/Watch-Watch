@@ -45,7 +45,8 @@ class CatalogTest {
             if (Shops.brandStore(w.brand) == null && w.brand !in NO_PUBLISHED_REFERENCES) assertTrue("${w.brand} ${w.model} has no reference", w.reference.isNotBlank())
             w.imageUrl?.let { assertTrue("${w.model} picture $it", it.startsWith("https://")) }
             assertNotNull("No official site known for ${w.brand}", Manufacturers.forBrand(w.brand))
-            w.caseDiameterMm?.let { assertTrue("${w.model} diameter $it", it in 20.0..60.0) }
+            // Small ladies' watches such as Cartier's Tank Américaine Mini are about 15 mm across.
+            w.caseDiameterMm?.let { assertTrue("${w.model} diameter $it", it in 14.0..60.0) }
             w.waterResistanceM?.let { assertTrue("${w.model} WR $it", it in 0..12_000) }
         }
     }

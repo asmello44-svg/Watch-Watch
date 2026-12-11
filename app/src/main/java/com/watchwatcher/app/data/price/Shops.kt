@@ -81,6 +81,23 @@ object Shops {
         aliases = listOf("Teddy Baldassarre Watches"),
     )
 
+    val WATCHES_OF_SWITZERLAND = Shop(
+        name = "Watches of Switzerland",
+        domains = listOf("watchesofswitzerland.com", "watches-of-switzerland.co.uk"),
+        type = ShopType.AUTHORIZED,
+        // The brands it sells new online, as an official retailer. Its Rolex listings are Rolex Certified
+        // Pre-Owned, which only official Rolex retailers may sell.
+        authorizedBrands = listOf(
+            "Cartier", "Omega", "Tudor", "Rolex", "Breitling", "Patek Philippe", "TAG Heuer", "IWC", "Grand Seiko", "Zenith",
+            "Vacheron Constantin", "Audemars Piguet", "A. Lange & Söhne", "Blancpain", "Panerai", "Longines", "Tissot", "Hamilton",
+            "Oris", "Doxa", "Hublot", "Jaeger-LeCoultre", "Breguet", "Glashütte Original", "Ulysse Nardin", "Girard-Perregaux",
+            "H. Moser & Cie.", "Citizen", "Seiko", "Casio",
+        ),
+        searchUrl = "https://www.watchesofswitzerland.com/search?q={q}",
+        shopify = true,
+        aliases = listOf("WOS", "Watches of Switzerland US"),
+    )
+
     /** Independent brands that sell direct from their own stores, so their own price is the real one. */
     val BRAND_STORES: List<Shop> = listOf(
         brandStore("Trafford Watch Co.", "traffordwatchco.com", shopify = true),
@@ -131,7 +148,7 @@ object Shops {
         HENNE,
         LOUIS_ANTHONY,
         TEDDY_BALDASSARRE,
-        Shop("Watches of Switzerland", listOf("watchesofswitzerland.com", "watches-of-switzerland.co.uk"), ShopType.AUTHORIZED),
+        WATCHES_OF_SWITZERLAND,
         Shop("Mayors", listOf("mayors.com"), ShopType.AUTHORIZED, aliases = listOf("Mayors Jewelers")),
         Shop("Bucherer", listOf("bucherer.com", "tourneau.com"), ShopType.AUTHORIZED, aliases = listOf("Tourneau", "Bucherer Tourneau")),
         Shop("Wempe", listOf("wempe.com"), ShopType.AUTHORIZED),

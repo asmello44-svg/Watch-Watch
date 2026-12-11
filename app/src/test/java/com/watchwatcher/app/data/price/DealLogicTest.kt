@@ -258,6 +258,21 @@ class DealLogicTest {
     }
 
     @Test
+    fun `watches of switzerland is an authorized cartier dealer`() {
+        val trusted = Shops.DEFAULT_NAMES
+        val wos = Shops.WATCHES_OF_SWITZERLAND
+        assertTrue(wos.name in trusted)
+        assertTrue(wos.isAuthorizedFor("Cartier"))
+        assertTrue(ReputableSellers.evaluate(found("x", 1.0, seller = null, url = "https://www.watchesofswitzerland.com/products/cartier-santos-wssa0029-17310952"), trusted).reputable)
+        assertEquals(1, Shops.all.count { it.name == wos.name })
+        // Your dealer stays first; Watches of Switzerland comes ahead of shops that don't sell new Cartier.
+        val order = Shops.forBrand("Cartier", trusted, Shops.DEFAULT_PREFERRED)
+        assertEquals(Shops.HENNE, order.first())
+        assertTrue(order.indexOf(wos) < order.indexOf(Shops.TEDDY_BALDASSARRE))
+        assertTrue(order.indexOf(wos) < order.indexOf(Shops.LOUIS_ANTHONY))
+    }
+
+    @Test
     fun `microbrands sell from their own store, which only shows up for that brand`() {
         val trusted = Shops.DEFAULT_NAMES
         val monta = Shops.brandStore("Monta")!!

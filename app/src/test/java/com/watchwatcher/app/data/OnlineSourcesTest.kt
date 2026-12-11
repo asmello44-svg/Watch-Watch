@@ -114,6 +114,27 @@ class OnlineSourcesTest {
     }
 
     @Test
+    fun `watches of switzerland lists cartier with the reference only in the handle`() = runBlocking {
+        val searched = mutableListOf<String?>()
+        routes["www.watchesofswitzerland.com/search/suggest.json"] = { r ->
+            val term = r.requestUrl!!.queryParameter("q")
+            searched += term
+            if (term == "WSSA0029") shopProducts()
+            else shopProducts(
+                """{"title":"Santos de Cartier Medium Model | 35mm, Steel, Silver Dial","vendor":"Cartier","type":"Watches","handle":"cartier-santos-wssa0029-17310952","tags":["No Discounts"],"price":"8400.00","compare_at_price_max":"0.00","available":true,"url":"/products/cartier-santos-wssa0029-17310952","image":null,"variants":[]}""",
+                """{"title":"Santos de Cartier Medium Model | 35mm, Steel, Green Dial","vendor":"Cartier","type":"Watches","handle":"cartier-santos-wssa0061-17311435","tags":[],"price":"8400.00","compare_at_price_max":"0.00","available":true,"url":"/products/cartier-santos-wssa0061-17311435","image":null,"variants":[]}""",
+            )
+        }
+        val q = query("Cartier", "Santos de Cartier Medium, Steel, Silver Dial", "WSSA0029")
+        val offers = ShopSiteSource(http).search(q, context(ShopSite("Watches of Switzerland", "watchesofswitzerland.com", userAdded = false, currency = "USD")))
+        val relevant = offers.filter { OfferFilter.isRelevant(it.title, q, it.matchText) }
+
+        assertEquals(listOf("WSSA0029", "Cartier Santos de Cartier Medium, Steel, Silver Dial"), searched)
+        assertEquals("https://www.watchesofswitzerland.com/products/cartier-santos-wssa0029-17310952", relevant.single().url)
+        assertEquals(8400.0, relevant.single().price, 0.0)
+    }
+
+    @Test
     fun `when the reference finds nothing, the shop is searched by model and the reference is matched in its tags`() = runBlocking {
         // Teddy Baldassarre stores Omega's 310.30.42.50.01.002 as the tag "O31030425001002", which its search can't find.
         val searched = mutableListOf<String?>()
