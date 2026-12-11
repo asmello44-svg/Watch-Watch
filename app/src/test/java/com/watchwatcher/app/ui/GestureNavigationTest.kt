@@ -294,9 +294,10 @@ class GestureNavigationTest {
             compose.waitForText("Track a watch")
             compose.mainClock.autoAdvance = false
             compose.onAllNodesWithText("Track a watch").onFirst().performClick()
-            compose.mainClock.advanceTimeBy(160)
+            compose.mainClock.advanceTimeBy(64)
             val width = compose.onRoot().fetchSemanticsNode().size.width
-            val x = compose.onAllNodesWithText("Featured references").onFirst().fetchSemanticsNode().positionInRoot.x
+            // The search box is drawn from the first frame (the results below it load later).
+            val x = compose.onAllNodes(hasSetTextAction()).onFirst().fetchSemanticsNode().positionInRoot.x
             compose.mainClock.autoAdvance = true
             // Opened screens come in from the end side (the right); Search is left of Prices on the
             // bar, so a tab switch would have brought it in from the left.

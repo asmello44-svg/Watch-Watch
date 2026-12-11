@@ -71,6 +71,40 @@ class CollectionCareTest {
     private fun reading(at: Long, offsetSeconds: Double, startsRun: Boolean = false, id: Long = 0) =
         AccuracyReadingEntity(id = id, itemId = 1, takenAt = at, offsetMs = (offsetSeconds * 1000).toLong(), startsRun = startsRun)
 
+    // ---- JSON export ---------------------------------------------------------------------------
+
+    @Test
+    fun `a JSON export keeps how a watch was bought, its papers and certificates`() = runBlocking {
+        val repo = CollectionRepository(db.collectionDao(), db.priceDao())
+        db.collectionDao().insert(
+            CollectionItemEntity(
+                brand = "Tudor", model = "Black Bay 58", reference = "M79030N-0001", serialNumber = "X1234",
+                purchasedFrom = "Henne Jewelers", purchaseChannel = "Authorized dealer", papersDate = at("2025-11-06T12:00:00"),
+                certifications = listOf("COSC", "Certified pre-owned"), extras = listOf("Spare strap", "Hang tags"),
+                hasBox = true, hasPapers = true,
+            ),
+        )
+        val json = repo.exportJson()
+        db.collectionDao().getAll().forEach { db.collectionDao().delete(it) }
+        assertEquals(1, repo.importJson(json))
+        val back = db.collectionDao().getAll().single()
+        assertEquals("Authorized dealer", back.purchaseChannel)
+        assertEquals(at("2025-11-06T12:00:00"), back.papersDate)
+        assertEquals(listOf("COSC", "Certified pre-owned"), back.certifications)
+        assertEquals(listOf("Spare strap", "Hang tags"), back.extras)
+        assertEquals("X1234", back.serialNumber)
+    }
+
+    @Test
+    fun `an export from before provenance was recorded still imports`() = runBlocking {
+        val repo = CollectionRepository(db.collectionDao(), db.priceDao())
+        val old = """{"version":1,"items":[{"id":7,"brand":"Omega","model":"Speedmaster","status":"OWNED"}],"wears":[]}"""
+        assertEquals(1, repo.importJson(old))
+        val back = db.collectionDao().getAll().single()
+        assertNull(back.purchaseChannel)
+        assertTrue(back.certifications.isEmpty())
+    }
+
     // ---- Accuracy ----------------------------------------------------------------------------
 
     @Test

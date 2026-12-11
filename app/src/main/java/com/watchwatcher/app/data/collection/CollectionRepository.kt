@@ -214,6 +214,11 @@ private data class BackupItem(
     val imageUri: String? = null,
     val estimatedValue: Double? = null,
     val addedAt: Long = 0,
+    // Provenance, added later: defaults keep older exports readable.
+    val purchaseChannel: String? = null,
+    val papersDate: Long? = null,
+    val certifications: List<String> = emptyList(),
+    val extras: List<String> = emptyList(),
 ) {
     fun toEntity() = CollectionItemEntity(
         catalogId = catalogId, brand = brand, model = model, reference = reference, nickname = nickname,
@@ -223,6 +228,7 @@ private data class BackupItem(
         lastServiceDate = lastServiceDate, serviceIntervalYears = serviceIntervalYears, warrantyUntil = warrantyUntil, notes = notes,
         imageUri = imageUri?.takeIf { it.startsWith("http") }, estimatedValue = estimatedValue,
         addedAt = if (addedAt > 0) addedAt else System.currentTimeMillis(),
+        purchaseChannel = purchaseChannel, papersDate = papersDate, certifications = certifications, extras = extras,
     )
 
     companion object {
@@ -233,6 +239,7 @@ private data class BackupItem(
             hasBox = e.hasBox, hasPapers = e.hasPapers, lastServiceDate = e.lastServiceDate,
             serviceIntervalYears = e.serviceIntervalYears, warrantyUntil = e.warrantyUntil, notes = e.notes, imageUri = e.imageUri,
             estimatedValue = e.estimatedValue, addedAt = e.addedAt,
+            purchaseChannel = e.purchaseChannel, papersDate = e.papersDate, certifications = e.certifications, extras = e.extras,
         )
     }
 }
