@@ -107,6 +107,14 @@ class GoogleBackupTest {
     }
 
     @Test
+    fun `Google's catch-all sign-in error says where to look`() {
+        val message = PlayServicesDriveAuth.messageFor(8)!!
+        assertTrue(message.contains("isn't registered with Google yet") && message.contains("README"))
+        assertTrue(PlayServicesDriveAuth.messageFor(10)!!.contains("registered with Google first"))
+        assertEquals(null, PlayServicesDriveAuth.messageFor(16)) // the user closed the Google screen
+    }
+
+    @Test
     fun `a backup brings back watches, wear days, price tracking, saved stories and settings`() = runBlocking {
         val wanted = seed()
         val snapshots = BackupSnapshots(db, settings)

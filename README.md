@@ -58,7 +58,7 @@ Google only lets an app use Google sign-in once the app is registered in a Googl
 6. **Audience**: click **Publish app**. While an app is in *Testing*, Google ends its access after 7 days, and only accounts listed under *Test users* can sign in. The app only asks for its own folder, which Google lists as a non-sensitive scope.
 7. In Watch-Watcher, open **Settings → Sign in with Google**.
 
-The SHA-1 belongs to the key that signed the APK (`keytool -list -v -keystore ~/.android/debug.keystore -storepass android` shows it). If the app is ever signed with a different key, add another Android client with the new fingerprint. Until the app is registered, signing in shows "Google sign-in isn't set up for this copy of Watch-Watcher yet."
+The SHA-1 belongs to the key that signed the APK (`keytool -list -v -keystore ~/.android/debug.keystore -storepass android` shows it). If the app is ever signed with a different key, add another Android client with the new fingerprint. Until the app is registered, signing in shows "Google sign-in isn't set up for this copy of Watch-Watcher yet." or "Google couldn't sign you in (error 8)", depending on the phone.
 
 ## Android 17
 

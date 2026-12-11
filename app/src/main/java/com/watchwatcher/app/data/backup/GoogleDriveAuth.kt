@@ -106,6 +106,11 @@ class PlayServicesDriveAuth(private val context: Context) : GoogleDriveAuth {
             CommonStatusCodes.CANCELED, 12501 -> null // the user closed the Google screen
             CommonStatusCodes.DEVELOPER_ERROR ->
                 "Google sign-in isn't set up for this copy of Watch-Watcher yet. The app has to be registered with Google first: see \"Back up with Google\" in the README."
+            // Google's catch-all. An app Google doesn't recognise is a common cause, so say where to look.
+            CommonStatusCodes.INTERNAL_ERROR ->
+                "Google couldn't sign you in (error 8). If Watch-Watcher isn't registered with Google yet, do that first: " +
+                    "see \"Back up with Google\" in the README. If it is, check that the registration matches this copy of the app, " +
+                    "update Google Play services, and try again."
             CommonStatusCodes.NETWORK_ERROR -> "Couldn't reach Google. Check your connection and try again."
             CommonStatusCodes.SIGN_IN_REQUIRED -> GoogleBackup.SIGN_IN_AGAIN
             else -> "Google sign-in didn't work (error $status). Try again."
