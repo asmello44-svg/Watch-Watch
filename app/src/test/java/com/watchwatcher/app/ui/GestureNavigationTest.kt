@@ -26,6 +26,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
+import androidx.activity.BackEventCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -291,6 +292,48 @@ class GestureNavigationTest {
             compose.waitForIdle()
             compose.waitForText("Featured references")
             assertTrue(compose.onAllNodesWithText("Price tracker").fetchSemanticsNodes().isEmpty())
+        }
+    }
+
+    @Test
+    fun `a back swipe slides the watch page with the finger and finishes the slide when let go`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            fun node(text: String) = compose.onAllNodesWithText(text).onFirst().fetchSemanticsNode()
+            compose.waitForText("My collection")
+            compose.clickText("Wanted", exact = true)
+            compose.waitForText("Submariner Date")
+            val listAtRest = node("Submariner Date").positionInRoot.x
+            compose.clickText("Submariner Date")
+            compose.waitForText("Specs")
+            compose.waitForIdle()
+            val width = compose.onRoot().fetchSemanticsNode().boundsInRoot.width
+            val pageAtRest = node("Specs").boundsInRoot
+
+            // A swipe in from the left edge, 40% of the way.
+            scenario.onActivity {
+                it.onBackPressedDispatcher.dispatchOnBackStarted(BackEventCompat(5f, 900f, 0f, BackEventCompat.EDGE_LEFT))
+                it.onBackPressedDispatcher.dispatchOnBackProgressed(BackEventCompat(width * 0.4f, 900f, 0.4f, BackEventCompat.EDGE_LEFT))
+            }
+            compose.waitForIdle()
+            val page = node("Specs").boundsInRoot
+            // The page has slid right with the finger, at full size (Navigation's default shrank it to 70%).
+            assertEquals("the page keeps its size", pageAtRest.width, page.width, 1f)
+            assertEquals("the page follows the finger", pageAtRest.left + width * 0.4f, page.left, width * 0.02f)
+            // The list is there beneath it. (Its picture drifts into place with the slide; the list itself,
+            // which takes touches and accessibility, stays put, so it can't be measured here.)
+            assertTrue(compose.onAllNodesWithText("Submariner Date").fetchSemanticsNodes().isNotEmpty())
+
+            // Let go: the slide carries on from there straight away, then the list is back in place.
+            compose.mainClock.autoAdvance = false
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            compose.stepFrames(80)
+            val moving = compose.onAllNodesWithText("Specs").fetchSemanticsNodes().firstOrNull()?.boundsInRoot?.left
+            assertTrue("the page keeps sliding after the finger lifts: $moving", moving == null || moving > page.left + width * 0.05f)
+            compose.mainClock.autoAdvance = true
+            compose.waitUntilGone("Specs")
+            compose.waitForIdle()
+            assertEquals(listAtRest, node("Submariner Date").positionInRoot.x, 1f)
+            assertTrue(compose.onAllNodesWithText("My collection").fetchSemanticsNodes().isEmpty())
         }
     }
 

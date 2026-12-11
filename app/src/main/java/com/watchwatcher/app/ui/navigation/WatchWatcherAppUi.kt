@@ -337,6 +337,8 @@ private fun TabNavHost(
             exitTransition = ScreenMotion.exit,
             popEnterTransition = ScreenMotion.popEnter,
             popExitTransition = ScreenMotion.popExit,
+            predictivePopEnterTransition = ScreenMotion.predictivePopEnter,
+            predictivePopExitTransition = ScreenMotion.predictivePopExit,
         ) {
             // A tab's first screen is drawn by [TabRootLayer] below; here it only marks where it shows.
             composable<CollectionRoute> { e -> if (e.isTabRoot()) root.Slot() else rootScreen(TopLevel.Collection, e) }
