@@ -32,6 +32,24 @@ class ThemeTest {
     }
 
     @Test
+    fun `accent text stays readable on containers in dark mode`() {
+        AppPalette.entries.filter { it != AppPalette.WALLPAPER }.forEach { p ->
+            ColorStyle.entries.forEach { style ->
+                val s = schemeFor(p.seed, style, dark = true)
+                for ((name, container) in listOf("primary" to s.primaryContainer, "secondary" to s.secondaryContainer, "tertiary" to s.tertiaryContainer)) {
+                    assertTrue("$p $style $name container is dark", container.luminance() < 0.5f)
+                }
+                assertTrue("$p $style chips", contrast(s.onSecondaryContainer, s.secondaryContainer) >= 4.5)
+                for ((name, container) in listOf("primary" to s.primaryContainer, "tertiary" to s.tertiaryContainer)) {
+                    assertTrue("$p $style captions on $name cards", contrast(s.onSurfaceVariant, container) >= 3.0)
+                }
+                assertTrue("$p $style accent on primary container", contrast(s.primary, s.primaryContainer) >= 3.0)
+                assertTrue("$p $style accent on tertiary container", contrast(s.tertiary, s.tertiaryContainer) >= 3.0)
+            }
+        }
+    }
+
+    @Test
     fun `styles change how colorful a palette is`() {
         val seed = AppPalette.BURGUNDY.seed
         val calm = schemeFor(seed, ColorStyle.CALM, dark = false)

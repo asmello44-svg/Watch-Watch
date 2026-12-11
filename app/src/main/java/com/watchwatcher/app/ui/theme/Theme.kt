@@ -89,7 +89,22 @@ fun schemeFor(seed: Long, style: ColorStyle, dark: Boolean): ColorScheme {
         onSecondaryFixed = c(s.onSecondaryFixed), onSecondaryFixedVariant = c(s.onSecondaryFixedVariant),
         tertiaryFixed = c(s.tertiaryFixed), tertiaryFixedDim = c(s.tertiaryFixedDim),
         onTertiaryFixed = c(s.onTertiaryFixed), onTertiaryFixedVariant = c(s.onTertiaryFixedVariant),
-    )
+    ).let { if (dark) it.withDarkContainers() else it }
+}
+
+/**
+ * In dark mode the 2025 color spec can make a container pale, with dark text on it. Screens
+ * put accent text (primary, tertiary, onSurfaceVariant) on containers and expect a container
+ * to be as dark as the page around it, so a pale container trades places with its text color.
+ */
+internal fun ColorScheme.withDarkContainers(): ColorScheme {
+    fun Color.paler(than: Color) = luminance() > than.luminance()
+    var s = this
+    if (primaryContainer.paler(onPrimaryContainer)) s = s.copy(primaryContainer = onPrimaryContainer, onPrimaryContainer = primaryContainer)
+    if (secondaryContainer.paler(onSecondaryContainer)) s = s.copy(secondaryContainer = onSecondaryContainer, onSecondaryContainer = secondaryContainer)
+    if (tertiaryContainer.paler(onTertiaryContainer)) s = s.copy(tertiaryContainer = onTertiaryContainer, onTertiaryContainer = tertiaryContainer)
+    if (errorContainer.paler(onErrorContainer)) s = s.copy(errorContainer = onErrorContainer, onErrorContainer = errorContainer)
+    return s
 }
 
 /** Whether "Your wallpaper" can be offered: Android builds wallpaper colors from Android 12. */
