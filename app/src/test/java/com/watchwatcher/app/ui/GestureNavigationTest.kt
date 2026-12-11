@@ -33,6 +33,7 @@ import com.watchwatcher.app.data.db.CollectionItemEntity
 import com.watchwatcher.app.data.db.OwnershipStatus
 import com.watchwatcher.app.ui.common.PhotoZoom
 import com.watchwatcher.app.ui.common.SwipeDecision
+import com.watchwatcher.app.ui.navigation.ScreenMotion
 import androidx.compose.ui.geometry.Offset
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -126,6 +127,60 @@ class GestureNavigationTest {
             compose.onRoot().performTouchInput { swipeRight() }
             compose.waitForIdle()
             compose.waitForText("My collection")
+        }
+    }
+
+    @Test
+    fun `switching tabs moves the two screens side by side, fully drawn`() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.waitForText("My collection")
+            compose.clickText("Wanted", exact = true)
+            compose.waitForText("Submariner Date")
+            compose.clickText("Collection", exact = true)
+            compose.waitForText("My collection")
+
+            compose.mainClock.autoAdvance = false
+            compose.onAllNodes(hasText("Wanted")).onFirst().performClick()
+            compose.mainClock.advanceTimeBy(ScreenMotion.TAB_MS / 2L)
+            val width = compose.onRoot().fetchSemanticsNode().boundsInRoot.width
+            // Where each title is drawn, including off screen.
+            val leaving = compose.onAllNodesWithText("My collection").onFirst().fetchSemanticsNode().positionInRoot.x
+            val arriving = compose.onAllNodesWithText("Submariner Date").onFirst().fetchSemanticsNode().positionInRoot.x
+            // Halfway through, Collection is well on its way out to the left with Wanted right behind it:
+            // the pages travel a whole width, edge to edge. (A short slide with a fade-through left both
+            // pages nearly transparent at this point, so the screen blinked.)
+            assertTrue("Collection has moved most of the way out: $leaving of $width", leaving < -width / 4)
+            assertTrue("Wanted follows a page width behind", arriving - leaving > width * 0.9f)
+            compose.mainClock.autoAdvance = true
+            compose.waitUntilGone("My collection")
+        }
+    }
+
+    @Test
+    fun `a tab that reopens on a watch page slides like a tab`() {
+        RuntimeEnvironment.setQualifiers("w1280dp-h800dp-land-mdpi")
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.waitForText("Speedmaster")
+            // Open the watch from Collection; the rail stays, so Wanted is one click away.
+            compose.onAllNodes(hasText("310.30.42.50.01.001", substring = true)).onFirst().performClick()
+            compose.waitForText("Overview")
+            compose.clickText("Wanted", exact = true)
+            compose.waitForText("Submariner Date")
+            compose.waitUntilGone("Overview")
+
+            // Back to Collection: it reopens on the watch page, coming in from the left as a whole page,
+            // not as a screen opened on top of Wanted.
+            compose.mainClock.autoAdvance = false
+            compose.onAllNodes(hasText("Collection")).onFirst().performClick()
+            compose.mainClock.advanceTimeBy(ScreenMotion.TAB_MS / 2L)
+            val width = compose.onRoot().fetchSemanticsNode().boundsInRoot.width
+            val arriving = compose.onAllNodesWithText("Overview").onFirst().fetchSemanticsNode().positionInRoot.x
+            val leaving = compose.onAllNodesWithText("Submariner Date").onFirst().fetchSemanticsNode().positionInRoot.x
+            assertTrue("the watch page comes from the left", arriving < leaving)
+            assertTrue("a page apart: ${leaving - arriving} of $width", leaving - arriving > width * 0.5f)
+            compose.mainClock.autoAdvance = true
+            compose.waitUntilGone("Submariner Date")
+            compose.waitForText("Overview")
         }
     }
 

@@ -1,5 +1,7 @@
 package com.watchwatcher.app.ui.navigation
 
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.clipToBounds
 import com.watchwatcher.app.ui.common.swipeBetweenPages
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -87,6 +90,9 @@ fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
     var lastTab by rememberSaveable { mutableStateOf(TopLevel.Collection) }
     LaunchedEffect(currentTab) { currentTab?.let { lastTab = it } }
     val highlightedTab = currentTab ?: lastTab
+    val tabOwners = remember { TabOwners() }
+    val motion = remember { ScreenMotion(tabOwners) }
+    LaunchedEffect(nav) { nav.currentBackStack.collect { tabOwners.record(it) } }
     val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = null)
 
     // Notification permission, re-checked whenever the app returns to the foreground.
@@ -124,6 +130,8 @@ fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
             launchSingleTop = true
             restoreState = restore
         }
+        // Before the switch animates, so it knows the screen it opens is on another tab.
+        tabOwners.record(nav.currentBackStack.value)
     }
 
     LaunchedEffect(nav) {
@@ -166,14 +174,17 @@ fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
     ) {
         // Swiping sideways on a tab moves to the neighbouring tab, in the bar's order.
         Box(
-            Modifier.fillMaxSize().swipeBetweenPages(
+            // Clipped so a screen sliding out doesn't pass over the navigation rail.
+            Modifier.fillMaxSize().clipToBounds().swipeBetweenPages(
                 // Only on a tab's first screen: not on a watch page, or the search opened from Wanted.
                 enabled = currentTab != null && nav.previousBackStackEntry == null,
                 canGo = { step -> currentTab != null && (currentTab.ordinal + step) in TopLevel.entries.indices },
                 onGo = { step -> currentTab?.let { goTop(TopLevel.entries[it.ordinal + step]) } },
+                // The page finishes the swipe's movement on the tab switch's own curve, so the two move as one.
+                followThrough = tween(ScreenMotion.TAB_MS, easing = ScreenMotion.TabEasing),
             ),
         ) {
-            AppNavHost(nav, notificationsAllowed, requestNotifications, ::goTop)
+            AppNavHost(nav, motion, notificationsAllowed, requestNotifications, ::goTop)
         }
     }
 
@@ -210,6 +221,7 @@ fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
 @Composable
 private fun AppNavHost(
     nav: NavHostController,
+    motion: ScreenMotion,
     notificationsAllowed: Boolean,
     requestNotifications: () -> Unit,
     goTop: (TopLevel, Any, Boolean) -> Unit,
@@ -220,10 +232,10 @@ private fun AppNavHost(
     NavHost(
         navController = nav,
         startDestination = CollectionRoute,
-        enterTransition = ScreenMotion.enter,
-        exitTransition = ScreenMotion.exit,
-        popEnterTransition = ScreenMotion.popEnter,
-        popExitTransition = ScreenMotion.popExit,
+        enterTransition = motion.enter,
+        exitTransition = motion.exit,
+        popEnterTransition = motion.popEnter,
+        popExitTransition = motion.popExit,
     ) {
         composable<CollectionRoute> {
             CollectionScreen(

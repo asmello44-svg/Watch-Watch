@@ -1,6 +1,7 @@
 package com.watchwatcher.app.ui.common
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -49,9 +50,11 @@ fun Modifier.swipeBetweenPages(
     enabled: Boolean = true,
     canGo: (direction: Int) -> Boolean,
     onGo: (direction: Int) -> Unit,
+    followThrough: AnimationSpec<Float> = spring(stiffness = Spring.StiffnessMediumLow),
 ): Modifier = composed {
     val currentCanGo by rememberUpdatedState(canGo)
     val currentOnGo by rememberUpdatedState(onGo)
+    val currentFollowThrough by rememberUpdatedState(followThrough)
     val offset = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -64,15 +67,22 @@ fun Modifier.swipeBetweenPages(
         .pointerInput(rtl) {
             val velocity = VelocityTracker()
             var dragged = 0f
-            fun settle() = scope.launch { offset.animateTo(0f, spring(stiffness = Spring.StiffnessMediumLow)) }
+            fun settle(spec: AnimationSpec<Float>) = scope.launch { offset.animateTo(0f, spec) }
+            val springBack = spring<Float>(stiffness = Spring.StiffnessMediumLow)
             detectHorizontalDragGestures(
                 onDragStart = { velocity.resetTracking(); dragged = 0f },
                 onDragEnd = {
                     val dir = SwipeDecision.direction(dragged, velocity.calculateVelocity().x, distancePx, flingPx, rtl)
-                    if (dir != 0 && currentCanGo(dir)) currentOnGo(dir)
-                    settle()
+                    if (dir != 0 && currentCanGo(dir)) {
+                        // The next page slides in on [followThrough]; easing the offset away on the same
+                        // curve keeps both pages moving one way, without a bounce back first.
+                        currentOnGo(dir)
+                        settle(currentFollowThrough)
+                    } else {
+                        settle(springBack)
+                    }
                 },
-                onDragCancel = { settle() },
+                onDragCancel = { settle(springBack) },
             ) { change, dx ->
                 change.consume()
                 velocity.addPosition(change.uptimeMillis, change.position)
