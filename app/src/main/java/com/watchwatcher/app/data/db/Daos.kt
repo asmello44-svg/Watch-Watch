@@ -103,6 +103,23 @@ interface CatalogDao {
 
     @Query("UPDATE catalog_watches SET imageCheckedAt = :at WHERE id = :id")
     suspend fun markImageChecked(id: String, at: Long)
+
+    @Query("UPDATE collection_items SET catalogId = :to WHERE catalogId = :from")
+    suspend fun relinkCollectionItems(from: String, to: String)
+
+    @Query("UPDATE price_trackers SET catalogId = :to WHERE catalogId = :from")
+    suspend fun relinkPriceTrackers(from: String, to: String)
+
+    @Query("DELETE FROM catalog_watches WHERE id = :id")
+    suspend fun deleteById(id: String)
+
+    /** Replaces catalog entry [from] with [to]: whatever pointed at [from] now points at [to]. */
+    @Transaction
+    suspend fun retire(from: String, to: String) {
+        relinkCollectionItems(from, to)
+        relinkPriceTrackers(from, to)
+        deleteById(from)
+    }
 }
 
 @Dao
@@ -118,6 +135,9 @@ interface CollectionDao {
 
     @Query("SELECT * FROM collection_items WHERE catalogId = :catalogId")
     fun observeByCatalogId(catalogId: String): Flow<List<CollectionItemEntity>>
+
+    @Query("SELECT * FROM collection_items WHERE catalogId = :catalogId ORDER BY id")
+    suspend fun byCatalogId(catalogId: String): List<CollectionItemEntity>
 
     @Query("SELECT * FROM collection_items")
     suspend fun getAll(): List<CollectionItemEntity>

@@ -12,6 +12,7 @@ import com.watchwatcher.app.data.accuracy.AccuracyMath
 import com.watchwatcher.app.data.accuracy.Verdict
 import com.watchwatcher.app.data.backup.BackupSnapshots
 import com.watchwatcher.app.data.db.AccuracyReadingEntity
+import com.watchwatcher.app.data.db.CatalogWatchEntity
 import com.watchwatcher.app.data.db.CollectionItemEntity
 import com.watchwatcher.app.data.db.DocumentKind
 import com.watchwatcher.app.data.db.OwnershipStatus
@@ -70,6 +71,58 @@ class CollectionCareTest {
 
     private fun reading(at: Long, offsetSeconds: Double, startsRun: Boolean = false, id: Long = 0) =
         AccuracyReadingEntity(id = id, itemId = 1, takenAt = at, offsetMs = (offsetSeconds * 1000).toLong(), startsRun = startsRun)
+
+    // ---- JSON export ---------------------------------------------------------------------------
+
+    @Test
+    fun `a JSON export keeps how a watch was bought, its papers and certificates`() = runBlocking {
+        val repo = CollectionRepository(db.collectionDao(), db.priceDao())
+        db.collectionDao().insert(
+            CollectionItemEntity(
+                brand = "Tudor", model = "Black Bay 58", reference = "M79030N-0001", serialNumber = "X1234",
+                purchasedFrom = "Henne Jewelers", purchaseChannel = "Authorized dealer", papersDate = at("2025-11-06T12:00:00"),
+                certifications = listOf("COSC", "Certified pre-owned"), extras = listOf("Spare strap", "Hang tags"),
+                hasBox = true, hasPapers = true,
+            ),
+        )
+        val json = repo.exportJson()
+        db.collectionDao().getAll().forEach { db.collectionDao().delete(it) }
+        assertEquals(1, repo.importJson(json))
+        val back = db.collectionDao().getAll().single()
+        assertEquals("Authorized dealer", back.purchaseChannel)
+        assertEquals(at("2025-11-06T12:00:00"), back.papersDate)
+        assertEquals(listOf("COSC", "Certified pre-owned"), back.certifications)
+        assertEquals(listOf("Spare strap", "Hang tags"), back.extras)
+        assertEquals("X1234", back.serialNumber)
+    }
+
+    @Test
+    fun `an export from before provenance was recorded still imports`() = runBlocking {
+        val repo = CollectionRepository(db.collectionDao(), db.priceDao())
+        val old = """{"version":1,"items":[{"id":7,"brand":"Omega","model":"Speedmaster","status":"OWNED"}],"wears":[]}"""
+        assertEquals(1, repo.importJson(old))
+        val back = db.collectionDao().getAll().single()
+        assertNull(back.purchaseChannel)
+        assertTrue(back.certifications.isEmpty())
+    }
+
+    @Test
+    fun `marking a Wanted watch as owned moves it instead of adding a second copy`() = runBlocking {
+        val repo = CollectionRepository(db.collectionDao(), db.priceDao())
+        val bb58 = CatalogWatchEntity(id = "tudor-bb58", brand = "Tudor", model = "Black Bay 58", reference = "M7939G1A0NRU-0001")
+        val wantedId = repo.addFromCatalog(bb58, OwnershipStatus.WISHLIST)
+        assertEquals(wantedId, repo.addFromCatalog(bb58, OwnershipStatus.WISHLIST))
+
+        val ownedId = repo.addFromCatalog(bb58, OwnershipStatus.OWNED)
+        assertEquals(wantedId, ownedId)
+        val items = db.collectionDao().getAll()
+        assertEquals(1, items.size)
+        assertEquals(OwnershipStatus.OWNED, items.single().status)
+
+        // Owning one doesn't stop the user from adding the same model to Wanted again.
+        assertTrue(repo.addFromCatalog(bb58, OwnershipStatus.WISHLIST) != ownedId)
+        assertEquals(2, db.collectionDao().getAll().size)
+    }
 
     // ---- Accuracy ----------------------------------------------------------------------------
 

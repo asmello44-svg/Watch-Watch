@@ -5,10 +5,14 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
@@ -33,6 +37,7 @@ import com.watchwatcher.app.data.db.CollectionItemEntity
 import com.watchwatcher.app.data.db.OwnershipStatus
 import com.watchwatcher.app.ui.common.PhotoZoom
 import com.watchwatcher.app.ui.common.SwipeDecision
+import com.watchwatcher.app.ui.navigation.ScreenMotion
 import androidx.compose.ui.geometry.Offset
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -130,6 +135,76 @@ class GestureNavigationTest {
     }
 
     @Test
+    fun `switching tabs moves the two screens side by side, fully drawn`() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.waitForText("My collection")
+            compose.clickText("Wanted", exact = true)
+            compose.waitForText("Submariner Date")
+            compose.clickText("Collection", exact = true)
+            compose.waitForText("My collection")
+
+            compose.mainClock.autoAdvance = false
+            compose.onAllNodes(hasText("Wanted")).onFirst().performClick()
+            compose.mainClock.advanceTimeBy(ScreenMotion.TAB_MS / 2L)
+            val width = compose.onRoot().fetchSemanticsNode().boundsInRoot.width
+            // Where each title is drawn, including off screen.
+            val leaving = compose.onAllNodesWithText("My collection").onFirst().fetchSemanticsNode().positionInRoot.x
+            val arriving = compose.onAllNodesWithText("Submariner Date").onFirst().fetchSemanticsNode().positionInRoot.x
+            // Halfway through, Collection is well on its way out to the left with Wanted right behind it:
+            // the pages travel a whole width, edge to edge. (A short slide with a fade-through left both
+            // pages nearly transparent at this point, so the screen blinked.)
+            assertTrue("Collection has moved most of the way out: $leaving of $width", leaving < -width / 4)
+            assertTrue("Wanted follows a page width behind", arriving - leaving > width * 0.9f)
+            compose.mainClock.autoAdvance = true
+            compose.waitUntilGone("My collection")
+        }
+    }
+
+    @Test
+    fun `a tab that reopens on a watch page slides like a tab`() {
+        RuntimeEnvironment.setQualifiers("w1280dp-h800dp-land-mdpi")
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.waitForText("Speedmaster")
+            // Open the watch from Collection; the rail stays, so Wanted is one click away.
+            compose.onAllNodes(hasText("310.30.42.50.01.001", substring = true)).onFirst().performClick()
+            compose.waitForText("Overview")
+            compose.clickText("Wanted", exact = true)
+            compose.waitForText("Submariner Date")
+            compose.waitUntilGone("Overview")
+
+            // Back to Collection: it reopens on the watch page, coming in from the left as a whole page,
+            // not as a screen opened on top of Wanted.
+            compose.mainClock.autoAdvance = false
+            compose.onAllNodes(hasText("Collection")).onFirst().performClick()
+            compose.mainClock.advanceTimeBy(ScreenMotion.TAB_MS / 2L)
+            val width = compose.onRoot().fetchSemanticsNode().boundsInRoot.width
+            val arriving = compose.onAllNodesWithText("Overview").onFirst().fetchSemanticsNode().positionInRoot.x
+            val leaving = compose.onAllNodesWithText("Submariner Date").onFirst().fetchSemanticsNode().positionInRoot.x
+            assertTrue("the watch page comes from the left", arriving < leaving)
+            assertTrue("a page apart: ${leaving - arriving} of $width", leaving - arriving > width * 0.5f)
+            compose.mainClock.autoAdvance = true
+            compose.waitUntilGone("Submariner Date")
+            compose.waitForText("Overview")
+        }
+    }
+
+    @Test
+    fun `swiping the featured carousel scrolls it and stays on Search`() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.waitForText("My collection")
+            compose.clickText("Search", exact = true)
+            compose.waitForText("Featured references")
+            val header = compose.onAllNodesWithText("Featured references").onFirst().fetchSemanticsNode().boundsInRoot
+            // Just below the header, over the carousel's cards.
+            val y = header.bottom + 120 * app.resources.displayMetrics.density
+            compose.onRoot().performTouchInput { swipe(Offset(width * 0.85f, y), Offset(width * 0.15f, y), durationMillis = 250) }
+            compose.waitForIdle()
+            compose.waitForText("Featured references")
+            assertTrue(compose.onAllNodesWithText("Price tracker").fetchSemanticsNodes().isEmpty())
+        }
+    }
+
+    @Test
     fun `back steps through the open tab and never jumps to Collection`() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             compose.waitForText("My collection")
@@ -146,6 +221,122 @@ class GestureNavigationTest {
             var appHandlesBack = true
             scenario.onActivity { appHandlesBack = it.onBackPressedDispatcher.hasEnabledCallbacks() }
             assertFalse(appHandlesBack)
+        }
+    }
+
+    @Test
+    fun `a quick double tap opens a watch once, and a double back goes back once`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            compose.waitForText("My collection")
+            compose.clickText("Wanted", exact = true)
+            compose.waitForText("Submariner Date")
+            compose.mainClock.autoAdvance = false
+            compose.onAllNodesWithText("Submariner Date").onFirst().performClick()
+            compose.mainClock.advanceTimeBy(48)
+            compose.onAllNodesWithText("Submariner Date").onFirst().performClick()
+            compose.mainClock.autoAdvance = true
+            compose.waitForText("Specs")
+            // One Back is enough to close it: only one watch page was opened.
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            compose.waitUntilGone("Specs")
+            compose.waitForText("Submariner Date")
+
+            // Two quick taps on the top bar's back arrow close the watch, and stay on the Wanted list
+            // instead of closing the list too and leaving an empty window.
+            compose.clickText("Submariner Date")
+            compose.waitForText("Specs")
+            compose.mainClock.autoAdvance = false
+            compose.onAllNodesWithContentDescription("Back").onFirst().performClick()
+            compose.mainClock.advanceTimeBy(48)
+            compose.onAllNodesWithContentDescription("Back").onFirst().performClick()
+            compose.mainClock.autoAdvance = true
+            compose.waitUntilGone("Specs")
+            compose.waitForText("Submariner Date")
+            assertTrue(compose.onAllNodesWithText("My collection").fetchSemanticsNodes().isEmpty())
+        }
+    }
+
+    @Test
+    fun `search opens the keyboard once, not again after rotating`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            compose.waitForText("My collection")
+            compose.clickText("Prices", exact = true)
+            compose.waitForText("Track a watch")
+            compose.clickText("Track a watch")
+            compose.waitUntil(15_000) { compose.onAllNodes(isFocused()).fetchSemanticsNodes().isNotEmpty() }
+            scenario.recreate()
+            compose.waitForText("Featured references")
+            compose.waitForIdle()
+            assertTrue(compose.onAllNodes(isFocused()).fetchSemanticsNodes().isEmpty())
+        }
+    }
+
+    @Test
+    fun `typing in the compare search box shows every letter right away`() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.waitForText("My collection")
+            compose.clickText("Wanted", exact = true)
+            compose.waitForText("Submariner Date")
+            compose.clickText("Submariner Date")
+            compose.waitForText("Specs")
+            compose.onAllNodes(hasContentDescription("Compare with another watch")).onFirst().performClick()
+            compose.waitForText("Your watches")
+            compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("GMT")
+            compose.onAllNodes(hasSetTextAction()).onFirst().assert(hasText("GMT"))
+        }
+    }
+
+    @Test
+    fun `a search opened from Prices slides in over it, not like a tab switch`() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.waitForText("My collection")
+            compose.clickText("Prices", exact = true)
+            compose.waitForText("Track a watch")
+            compose.mainClock.autoAdvance = false
+            compose.onAllNodesWithText("Track a watch").onFirst().performClick()
+            compose.mainClock.advanceTimeBy(64)
+            val width = compose.onRoot().fetchSemanticsNode().size.width
+            // The search box is drawn from the first frame (the results below it load later).
+            val x = compose.onAllNodes(hasSetTextAction()).onFirst().fetchSemanticsNode().positionInRoot.x
+            compose.mainClock.autoAdvance = true
+            // Opened screens come in from the end side (the right); Search is left of Prices on the
+            // bar, so a tab switch would have brought it in from the left.
+            assertTrue("search at x=$x of $width", x > 0f && x < width)
+        }
+    }
+
+    @Test
+    fun `the Search tab takes a watch page opened from search back to search`() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.waitForText("My collection")
+            // The Collection tab's "Search the watch database" opens the Search tab with the box focused.
+            compose.onAllNodes(hasContentDescription("Add a watch")).onFirst().performClick()
+            compose.clickText("Search the watch database")
+            compose.waitForText("Featured references")
+            compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("126610LN")
+            compose.waitForText("Submariner Date")
+            compose.clickText("Submariner Date")
+            compose.waitForText("Specs")
+            compose.onAllNodes(hasText("Search") and isSelected()).onFirst().performClick()
+            compose.waitUntilGone("Specs")
+            assertTrue(compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty())
+        }
+    }
+
+    @Test
+    fun `the bottom bar stays on a watch page, and its tab takes you back to the list`() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.waitForText("My collection")
+            compose.clickText("Wanted", exact = true)
+            compose.waitForText("Submariner Date")
+            compose.clickText("Submariner Date")
+            compose.waitForText("Specs")
+            val wantedTab = hasText("Wanted") and isSelected()
+            assertEquals(1, compose.onAllNodes(wantedTab).fetchSemanticsNodes().size)
+            compose.onAllNodes(wantedTab).onFirst().performClick()
+            compose.waitUntilGone("Specs")
+            compose.waitForText("Submariner Date")
+            assertTrue(compose.onAllNodesWithText("My collection").fetchSemanticsNodes().isEmpty())
         }
     }
 

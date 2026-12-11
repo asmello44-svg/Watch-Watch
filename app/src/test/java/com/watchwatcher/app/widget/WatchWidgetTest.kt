@@ -17,6 +17,7 @@ import com.watchwatcher.app.data.db.PriceTrackerEntity
 import com.watchwatcher.app.data.db.WearEntity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
@@ -236,8 +237,27 @@ class WatchWidgetTest {
             setAppWidgetSize(DpSize(300.dp, 200.dp))
             val empty = WidgetState(WidgetContent(wanted = 2))
             provideComposable { WidgetTheme(empty) { DealsWidgetBody(empty) } }
-            onNode(hasText("No sales on your Wanted list right now.")).assertExists()
+            onNode(hasText("No prices found yet for your Wanted watches.")).assertExists()
         }
+    }
+
+    @Test
+    fun `the empty deals message tells no sales apart from no prices yet`() {
+        assertEquals("Add watches to Wanted to follow their prices.", noPricesText(WidgetContent()))
+        assertEquals("No prices found yet for your Wanted watches.", noPricesText(WidgetContent(wanted = 3)))
+        val quiet = WidgetContent(wanted = 3, prices = listOf(WidgetDeal("Tudor Black Bay 58", 4400.0, "USD", "Henne Jewelers", null, false)))
+        assertEquals("No sales on your Wanted list right now.", noPricesText(quiet))
+    }
+
+    @Test
+    fun `the largest widget loads a picture for every watch it can show`() {
+        val prices = (1..8).map { WidgetDeal("Watch $it", 1000.0, "USD", null, null, false, imageUrl = "https://example.com/$it.jpg") }
+        val content = WidgetContent(
+            wearing = WidgetWatch(1, "Wearing", "Rolex", "https://example.com/wearing.jpg"),
+            suggestion = WidgetWatch(2, "Suggestion", "Omega", "https://example.com/suggestion.jpg"),
+            prices = prices,
+        )
+        assertTrue(content.imageUrls.size <= WidgetImages.MAX_PICTURES)
     }
 
     private fun offer(trackerId: Long, price: Double, original: Double?, seller: String, reputable: Boolean = true) = PriceOfferEntity(

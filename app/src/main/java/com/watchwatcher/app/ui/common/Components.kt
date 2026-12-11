@@ -35,6 +35,11 @@ import androidx.compose.material3.toShape
 import androidx.compose.material3.TopAppBarColors
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import kotlinx.coroutines.delay
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -248,11 +253,26 @@ fun EmptyState(
 
 @Composable
 fun LoadingBlock(modifier: Modifier = Modifier, label: String? = null) {
-    Column(modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    // Most screens load in a few frames. Showing the spinner straight away made it flash for an
+    // instant while a tab slid in, so it only fades in when loading takes noticeably long.
+    var shown by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        delay(LOADING_GRACE_MS)
+        shown = true
+    }
+    val alpha by animateFloatAsState(if (shown) 1f else 0f, tween(200), label = "loading")
+    Column(
+        modifier.fillMaxWidth().padding(32.dp).graphicsLayer { this.alpha = alpha },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
         ContainedLoadingIndicator()
         label?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
+
+/** How long a screen may take to load before a spinner appears. */
+const val LOADING_GRACE_MS = 350L
 
 @Composable
 fun MessageCard(

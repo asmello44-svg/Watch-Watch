@@ -304,8 +304,11 @@ internal fun DealRow(state: WidgetState, deal: WidgetDeal, thumb: Dp, modifier: 
 }
 
 /** What the deals area says when there's nothing to list. */
-internal fun noPricesText(content: WidgetContent): String =
-    if (content.wanted == 0) "Add watches to Wanted to follow their prices." else "No sales on your Wanted list right now."
+internal fun noPricesText(content: WidgetContent): String = when {
+    content.wanted == 0 -> "Add watches to Wanted to follow their prices."
+    content.prices.isEmpty() -> "No prices found yet for your Wanted watches."
+    else -> "No sales on your Wanted list right now."
+}
 
 /** A small heading inside a widget. */
 @Composable

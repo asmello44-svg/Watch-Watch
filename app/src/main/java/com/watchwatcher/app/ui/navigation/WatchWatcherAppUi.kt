@@ -1,7 +1,10 @@
 package com.watchwatcher.app.ui.navigation
 
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.clipToBounds
 import com.watchwatcher.app.ui.common.swipeBetweenPages
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.Box
 import android.Manifest
@@ -18,6 +21,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfoV2
@@ -26,17 +30,24 @@ import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffo
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteScaffoldDefaults
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavController
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavHostController
@@ -74,6 +85,9 @@ sealed interface AppCommand {
     data object Settings : AppCommand
 }
 
+/** Marks the bottom bar and rail items, so tests can tell them apart from a screen's own tabs. */
+internal const val NAV_ITEM_TAG = "navItem"
+
 @Composable
 fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
     val container = appContainer()
@@ -87,6 +101,9 @@ fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
     var lastTab by rememberSaveable { mutableStateOf(TopLevel.Collection) }
     LaunchedEffect(currentTab) { currentTab?.let { lastTab = it } }
     val highlightedTab = currentTab ?: lastTab
+    val tabOwners = remember { TabOwners() }
+    val motion = remember { ScreenMotion(tabOwners) }
+    LaunchedEffect(nav) { nav.currentBackStackEntryFlow.collect { tabOwners.record(it, nav.previousBackStackEntry) } }
     val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = null)
 
     // Notification permission, re-checked whenever the app returns to the foreground.
@@ -105,14 +122,22 @@ fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
     }
 
     // Navigation chrome: bottom bar on phones, rail on tablets/foldables, expanded rail on large screens
-    // (Googlebook / ChromeOS desktop windows). Detail screens go full-bleed on phones.
+    // (Googlebook / ChromeOS desktop windows). It stays on screens opened from a tab too: hiding it on
+    // phones made the page jump as a watch opened or closed, and each tab keeps its own history anyway.
     val adaptiveInfo = currentWindowAdaptiveInfoV2()
-    val defaultType = NavigationSuiteScaffoldDefaults.navigationSuiteType(adaptiveInfo)
-    val suiteType = when {
-        adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_LARGE_LOWER_BOUND) ->
-            NavigationSuiteType.WideNavigationRailExpanded
-        currentTab == null && defaultType == NavigationSuiteType.ShortNavigationBarCompact -> NavigationSuiteType.None
-        else -> defaultType
+    val suiteType = if (adaptiveInfo.windowSizeClass.isWidthAtLeastBreakpoint(WindowSizeClass.WIDTH_DP_LARGE_LOWER_BOUND)) {
+        NavigationSuiteType.WideNavigationRailExpanded
+    } else {
+        NavigationSuiteScaffoldDefaults.navigationSuiteType(adaptiveInfo)
+    }
+
+    // The keyboard closes when the screen changes, instead of staying up over the watch page or tab
+    // you just opened. A screen that wants it (Search, "Add to Wanted") opens it again itself.
+    val keyboard = LocalSoftwareKeyboardController.current
+    DisposableEffect(nav, keyboard) {
+        val hide = NavController.OnDestinationChangedListener { _, _, _ -> keyboard?.hide() }
+        nav.addOnDestinationChangedListener(hide)
+        onDispose { nav.removeOnDestinationChangedListener(hide) }
     }
 
     // Each tab keeps its own history, and only the open tab's is on the back stack. So Back steps
@@ -124,6 +149,8 @@ fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
             launchSingleTop = true
             restoreState = restore
         }
+        // Before the switch animates, so it knows the screen it opens is on another tab.
+        tabOwners.record(nav.currentBackStackEntry, nav.previousBackStackEntry)
     }
 
     LaunchedEffect(nav) {
@@ -155,10 +182,32 @@ fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
             TopLevel.entries.forEach { tab ->
                 val selected = tab == highlightedTab
                 NavigationSuiteItem(
+                    modifier = Modifier.testTag(NAV_ITEM_TAG),
                     selected = selected,
-                    onClick = { if (tab != currentTab) goTop(tab) },
+                    onClick = {
+                        when (tab) {
+                            currentTab -> Unit
+                            // On a screen inside this tab (a watch page): back to the tab's first screen.
+                            highlightedTab -> {
+                                // Whatever arguments it was opened with (Search can start as "focus the search box").
+                                val root = nav.currentBackStackEntry?.let { tabOwners.rootDestinationOf(it) }
+                                val popped = if (root != null) nav.popBackStack(root, inclusive = false) else nav.popBackStack(tab.route::class, inclusive = false)
+                                if (!popped) goTop(tab)
+                            }
+                            else -> goTop(tab)
+                        }
+                    },
                     icon = { Icon(if (selected) tab.selectedIcon else tab.icon, contentDescription = null) },
-                    label = { Text(tab.label) },
+                    // One line, shrinking to fit: with six tabs and a large system font, "Collection"
+                    // would otherwise break mid-word onto a second line.
+                    label = {
+                        Text(
+                            tab.label,
+                            maxLines = 1,
+                            softWrap = false,
+                            autoSize = TextAutoSize.StepBased(minFontSize = 8.sp, maxFontSize = LocalTextStyle.current.fontSize, stepSize = 0.5.sp),
+                        )
+                    },
                     navigationSuiteType = suiteType,
                 )
             }
@@ -166,14 +215,17 @@ fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
     ) {
         // Swiping sideways on a tab moves to the neighbouring tab, in the bar's order.
         Box(
-            Modifier.fillMaxSize().swipeBetweenPages(
+            // Clipped so a screen sliding out doesn't pass over the navigation rail.
+            Modifier.fillMaxSize().clipToBounds().swipeBetweenPages(
                 // Only on a tab's first screen: not on a watch page, or the search opened from Wanted.
                 enabled = currentTab != null && nav.previousBackStackEntry == null,
                 canGo = { step -> currentTab != null && (currentTab.ordinal + step) in TopLevel.entries.indices },
                 onGo = { step -> currentTab?.let { goTop(TopLevel.entries[it.ordinal + step]) } },
+                // The page finishes the swipe's movement on the tab switch's own curve, so the two move as one.
+                followThrough = tween(ScreenMotion.TAB_MS, easing = ScreenMotion.TabEasing),
             ),
         ) {
-            AppNavHost(nav, notificationsAllowed, requestNotifications, ::goTop)
+            AppNavHost(nav, motion, notificationsAllowed, requestNotifications, ::goTop)
         }
     }
 
@@ -210,43 +262,45 @@ fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
 @Composable
 private fun AppNavHost(
     nav: NavHostController,
+    motion: ScreenMotion,
     notificationsAllowed: Boolean,
     requestNotifications: () -> Unit,
     goTop: (TopLevel, Any, Boolean) -> Unit,
 ) {
-    val openSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } }
-    val back: () -> Unit = { nav.popBackStack() }
+    // Each screen navigates only while it's the one on top (see SettledNavigation.kt).
+    val openSettings: (NavBackStackEntry) -> Unit = { from -> nav.push(from, SettingsRoute) { launchSingleTop = true } }
+    val back: (NavBackStackEntry) -> Unit = { from -> nav.goBack(from) }
 
     NavHost(
         navController = nav,
         startDestination = CollectionRoute,
-        enterTransition = ScreenMotion.enter,
-        exitTransition = ScreenMotion.exit,
-        popEnterTransition = ScreenMotion.popEnter,
-        popExitTransition = ScreenMotion.popExit,
+        enterTransition = motion.enter,
+        exitTransition = motion.exit,
+        popEnterTransition = motion.popEnter,
+        popExitTransition = motion.popExit,
     ) {
-        composable<CollectionRoute> {
+        composable<CollectionRoute> { e ->
             CollectionScreen(
-                onOpenItem = { nav.navigate(WatchRoute(itemId = it)) },
-                onAddManual = { wishlist -> nav.navigate(EditItemRoute(wishlist = wishlist)) },
+                onOpenItem = { nav.push(e, WatchRoute(itemId = it)) },
+                onAddManual = { wishlist -> nav.push(e, EditItemRoute(wishlist = wishlist)) },
                 onSearch = { goTop(TopLevel.Discover, DiscoverRoute(focus = true), false) },
-                onImport = { nav.navigate(ImportRoute()) },
-                onOpenSettings = openSettings,
-                onEditItem = { nav.navigate(EditItemRoute(itemId = it)) },
-                onCompare = { key -> nav.navigate(CompareRoute(first = key)) },
+                onImport = { nav.push(e, ImportRoute()) },
+                onOpenSettings = { openSettings(e) },
+                onEditItem = { nav.push(e, EditItemRoute(itemId = it)) },
+                onCompare = { key -> nav.push(e, CompareRoute(first = key)) },
             )
         }
-        composable<WantedRoute> {
+        composable<WantedRoute> { e ->
             WantedScreen(
                 notificationsAllowed = notificationsAllowed,
                 onRequestNotifications = requestNotifications,
-                onOpenItem = { id, _ -> nav.navigate(WatchRoute(itemId = id, tab = 2)) },
-                onBought = { id -> nav.navigate(EditItemRoute(itemId = id)) },
-                onSearch = { nav.navigate(DiscoverRoute(pickForWanted = true, focus = true)) },
-                onImport = { nav.navigate(ImportRoute()) },
-                onAddManual = { nav.navigate(EditItemRoute(wishlist = true)) },
-                onCompare = { key -> nav.navigate(CompareRoute(first = key)) },
-                onOpenSettings = openSettings,
+                onOpenItem = { id, _ -> nav.push(e, WatchRoute(itemId = id, tab = 2)) },
+                onBought = { id -> nav.push(e, EditItemRoute(itemId = id)) },
+                onSearch = { nav.push(e, DiscoverRoute(pickForWanted = true, focus = true)) },
+                onImport = { nav.push(e, ImportRoute()) },
+                onAddManual = { nav.push(e, EditItemRoute(wishlist = true)) },
+                onCompare = { key -> nav.push(e, CompareRoute(first = key)) },
+                onOpenSettings = { openSettings(e) },
             )
         }
         composable<DiscoverRoute> { e ->
@@ -255,39 +309,39 @@ private fun AppNavHost(
                 initialQuery = r.query,
                 pickForTracking = r.pickForTracking,
                 pickForWanted = r.pickForWanted,
-                onPicked = { if (r.pickForWanted) nav.popBackStack() },
+                onPicked = { if (r.pickForWanted) nav.goBack(e) },
                 focusSearch = r.focus,
-                onOpenWatch = { nav.navigate(WatchRoute(catalogId = it)) },
+                onOpenWatch = { nav.push(e, WatchRoute(catalogId = it)) },
                 onOpenTracker = { id ->
-                    nav.navigate(TrackerRoute(id)) { if (r.pickForTracking) popUpTo<DiscoverRoute> { inclusive = true } }
+                    nav.push(e, TrackerRoute(id)) { if (r.pickForTracking) popUpTo<DiscoverRoute> { inclusive = true } }
                 },
-                onAddCustom = { query -> nav.navigate(EditItemRoute(prefill = query, wishlist = r.pickForWanted)) },
-                onImport = { nav.navigate(ImportRoute()) },
-                onOpenSettings = openSettings,
-                onEditItem = { nav.navigate(EditItemRoute(itemId = it)) },
-                onCompare = { key -> nav.navigate(CompareRoute(first = key)) },
+                onAddCustom = { query -> nav.push(e, EditItemRoute(prefill = query, wishlist = r.pickForWanted)) },
+                onImport = { nav.push(e, ImportRoute()) },
+                onOpenSettings = { openSettings(e) },
+                onEditItem = { nav.push(e, EditItemRoute(itemId = it)) },
+                onCompare = { key -> nav.push(e, CompareRoute(first = key)) },
             )
         }
-        composable<PricesRoute> {
+        composable<PricesRoute> { e ->
             PricesScreen(
                 notificationsAllowed = notificationsAllowed,
                 onRequestNotifications = requestNotifications,
-                onOpenTracker = { nav.navigate(TrackerRoute(it)) },
-                onTrackNew = { nav.navigate(DiscoverRoute(pickForTracking = true, focus = true)) },
-                onOpenSettings = openSettings,
+                onOpenTracker = { nav.push(e, TrackerRoute(it)) },
+                onTrackNew = { nav.push(e, DiscoverRoute(pickForTracking = true, focus = true)) },
+                onOpenSettings = { openSettings(e) },
             )
         }
-        composable<NewsRoute> { NewsScreen(onOpenSettings = openSettings) }
-        composable<ProfileRoute> {
+        composable<NewsRoute> { e -> NewsScreen(onOpenSettings = { openSettings(e) }) }
+        composable<ProfileRoute> { e ->
             ProfileScreen(
                 onOpenCollection = { goTop(TopLevel.Collection, CollectionRoute, true) },
                 onOpenWanted = { goTop(TopLevel.Wanted, WantedRoute, true) },
                 onOpenPrices = { goTop(TopLevel.Prices, PricesRoute, true) },
-                onOpenSettings = openSettings,
+                onOpenSettings = { openSettings(e) },
             )
         }
-        composable<SettingsRoute> {
-            SettingsScreen(notificationsAllowed = notificationsAllowed, onRequestNotifications = requestNotifications, onBack = back)
+        composable<SettingsRoute> { e ->
+            SettingsScreen(notificationsAllowed = notificationsAllowed, onRequestNotifications = requestNotifications, onBack = { back(e) })
         }
         composable<WatchRoute> { e ->
             val r = e.toRoute<WatchRoute>()
@@ -295,11 +349,11 @@ private fun AppNavHost(
                 catalogId = r.catalogId,
                 itemId = r.itemId,
                 initialTab = r.tab,
-                onBack = back,
-                onEdit = { nav.navigate(EditItemRoute(itemId = it)) },
-                onOpenItem = { id -> nav.navigate(WatchRoute(itemId = id)) { popUpTo<WatchRoute> { inclusive = true } } },
-                onOpenTracker = { nav.navigate(TrackerRoute(it)) },
-                onCompare = { key -> nav.navigate(CompareRoute(first = key)) },
+                onBack = { back(e) },
+                onEdit = { nav.push(e, EditItemRoute(itemId = it)) },
+                onOpenItem = { id -> nav.push(e, WatchRoute(itemId = id)) { popUpTo<WatchRoute> { inclusive = true } } },
+                onOpenTracker = { nav.push(e, TrackerRoute(it)) },
+                onCompare = { key -> nav.push(e, CompareRoute(first = key)) },
             )
         }
         composable<CompareRoute> { e ->
@@ -307,10 +361,10 @@ private fun AppNavHost(
             CompareScreen(
                 first = r.first,
                 second = r.second,
-                onBack = back,
+                onBack = { back(e) },
                 onOpenWatch = { key ->
                     val id = key.substringAfter(':')
-                    nav.navigate(if (key.startsWith("item:")) WatchRoute(itemId = id.toLong()) else WatchRoute(catalogId = id))
+                    nav.push(e, if (key.startsWith("item:")) WatchRoute(itemId = id.toLong()) else WatchRoute(catalogId = id))
                 },
             )
         }
@@ -323,9 +377,9 @@ private fun AppNavHost(
                 prefill = r.prefill,
                 onDone = { saved ->
                     if (saved != null && r.itemId == 0L) {
-                        nav.navigate(WatchRoute(itemId = saved)) { popUpTo<EditItemRoute> { inclusive = true } }
+                        nav.push(e, WatchRoute(itemId = saved)) { popUpTo<EditItemRoute> { inclusive = true } }
                     } else {
-                        nav.popBackStack()
+                        nav.goBack(e)
                     }
                 },
             )
@@ -334,18 +388,18 @@ private fun AppNavHost(
             val r = e.toRoute<TrackerRoute>()
             TrackerScreen(
                 trackerId = r.trackerId,
-                onBack = back,
-                onOpenWatch = { catalogId, itemId -> nav.navigate(WatchRoute(catalogId = catalogId, itemId = itemId, tab = 2)) },
+                onBack = { back(e) },
+                onOpenWatch = { catalogId, itemId -> nav.push(e, WatchRoute(catalogId = catalogId, itemId = itemId, tab = 2)) },
             )
         }
         composable<ImportRoute> { e ->
             val r = e.toRoute<ImportRoute>()
             ImportScreen(
                 initialUrl = r.url,
-                onBack = back,
-                onOpenWatch = { nav.navigate(WatchRoute(catalogId = it)) { popUpTo<ImportRoute> { inclusive = true } } },
-                onOpenItem = { nav.navigate(WatchRoute(itemId = it)) { popUpTo<ImportRoute> { inclusive = true } } },
-                onOpenTracker = { nav.navigate(TrackerRoute(it)) { popUpTo<ImportRoute> { inclusive = true } } },
+                onBack = { back(e) },
+                onOpenWatch = { nav.push(e, WatchRoute(catalogId = it)) { popUpTo<ImportRoute> { inclusive = true } } },
+                onOpenItem = { nav.push(e, WatchRoute(itemId = it)) { popUpTo<ImportRoute> { inclusive = true } } },
+                onOpenTracker = { nav.push(e, TrackerRoute(it)) { popUpTo<ImportRoute> { inclusive = true } } },
             )
         }
     }

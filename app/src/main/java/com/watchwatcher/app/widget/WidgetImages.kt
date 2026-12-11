@@ -22,7 +22,8 @@ import kotlinx.coroutines.withTimeoutOrNull
 object WidgetImages {
     /** Big enough to stay sharp on the largest tile, small enough for the launcher's memory limit. */
     const val SIZE_PX = 288
-    const val MAX_PICTURES = 6
+    /** Today's watch, the suggestion and the deal, plus the longest Wanted list a widget shows (8 rows). */
+    const val MAX_PICTURES = 11
 
     suspend fun load(context: Context, urls: List<String>): Map<String, Bitmap> = coroutineScope {
         urls.distinct().take(MAX_PICTURES)

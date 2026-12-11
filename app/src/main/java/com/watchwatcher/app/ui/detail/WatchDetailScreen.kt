@@ -147,14 +147,14 @@ fun WatchDetailScreen(
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var tab by rememberSaveable { mutableIntStateOf(initialTab.coerceIn(0, TABS.lastIndex)) }
-    var confirmDelete by remember { mutableStateOf(false) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var photoOpen by rememberSaveable { mutableStateOf(false) }
     val pullState = rememberPullToRefreshState()
 
     LaunchedEffect(Unit) {
         vm.events.collect { e ->
             when (e) {
-                is DetailEvent.Message -> snackbar.showSnackbar(e.text)
+                is DetailEvent.Message -> scope.launch { snackbar.showSnackbar(e.text) }
                 is DetailEvent.OpenTracker -> onOpenTracker(e.trackerId)
                 is DetailEvent.Deleted -> onBack()
                 is DetailEvent.AddedToCollection -> scope.launch {
@@ -498,7 +498,7 @@ private fun LinkRow(title: String, subtitle: String?, onClick: () -> Unit) {
 private fun SpecsTab(state: DetailUiState, vm: WatchDetailViewModel) {
     val context = LocalContext.current
     val w = state.catalog
-    var showPaste by remember { mutableStateOf(false) }
+    var showPaste by rememberSaveable { mutableStateOf(false) }
     var showAll by rememberSaveable { mutableStateOf(false) }
     val manufacturer = Manufacturers.forBrand(state.brand)
 
@@ -579,7 +579,7 @@ private fun SpecsTab(state: DetailUiState, vm: WatchDetailViewModel) {
     }
 
     if (showPaste) {
-        var url by remember { mutableStateOf("") }
+        var url by rememberSaveable { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showPaste = false },
             title = { Text("Import from a product page") },

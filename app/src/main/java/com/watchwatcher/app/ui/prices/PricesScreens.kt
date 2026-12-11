@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -66,6 +67,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -259,7 +261,7 @@ fun TrackerScreen(trackerId: Long, onBack: () -> Unit, onOpenWatch: (catalogId: 
     val state by vm.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
-    var confirmDelete by remember { mutableStateOf(false) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
     LaunchedEffect(Unit) { vm.deleted.collect { onBack() } }
@@ -287,7 +289,9 @@ fun TrackerScreen(trackerId: Long, onBack: () -> Unit, onOpenWatch: (catalogId: 
             if (!state.loaded) LoadingBlock(Modifier.padding(padding)) else MessageCard("This tracker was removed.", Modifier.padding(padding).padding(16.dp))
             return@Scaffold
         }
-        Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        // imePadding: the keyboard shrinks the scrolling area, so the field being typed in scrolls
+        // into view above it instead of staying hidden behind it.
+        Box(Modifier.padding(padding).fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier.readableWidth(900.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -368,7 +372,7 @@ private fun AlertsCard(t: com.watchwatcher.app.data.db.PriceTrackerEntity, vm: T
 
 @Composable
 private fun ListingsCard(urls: List<String>, vm: TrackerViewModel) {
-    var newUrl by remember { mutableStateOf("") }
+    var newUrl by rememberSaveable { mutableStateOf("") }
     val context = LocalContext.current
     ContentCard {
         Text("Tracked listings", style = MaterialTheme.typography.titleMediumEmphasized)

@@ -1,9 +1,11 @@
 package com.watchwatcher.app.ui.common
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -49,9 +51,11 @@ fun Modifier.swipeBetweenPages(
     enabled: Boolean = true,
     canGo: (direction: Int) -> Boolean,
     onGo: (direction: Int) -> Unit,
+    followThrough: AnimationSpec<Float> = spring(stiffness = Spring.StiffnessMediumLow),
 ): Modifier = composed {
     val currentCanGo by rememberUpdatedState(canGo)
     val currentOnGo by rememberUpdatedState(onGo)
+    val currentFollowThrough by rememberUpdatedState(followThrough)
     val offset = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -59,20 +63,31 @@ fun Modifier.swipeBetweenPages(
     val distancePx = with(density) { 72.dp.toPx() }
     val flingPx = with(density) { 500.dp.toPx() }
     val maxShiftPx = with(density) { 48.dp.toPx() }
-    if (!enabled) return@composed Modifier
+    // The offset stays applied when swiping turns off, e.g. because the tab a swipe opened reopens on
+    // a watch page: dropping it mid-way would make the page jump instead of easing back.
+    val follow = Modifier.graphicsLayer { translationX = offset.value }
+    LaunchedEffect(enabled) { if (!enabled && !offset.isRunning && offset.value != 0f) offset.animateTo(0f) }
+    if (!enabled) return@composed follow
     Modifier
         .pointerInput(rtl) {
             val velocity = VelocityTracker()
             var dragged = 0f
-            fun settle() = scope.launch { offset.animateTo(0f, spring(stiffness = Spring.StiffnessMediumLow)) }
+            fun settle(spec: AnimationSpec<Float>) = scope.launch { offset.animateTo(0f, spec) }
+            val springBack = spring<Float>(stiffness = Spring.StiffnessMediumLow)
             detectHorizontalDragGestures(
                 onDragStart = { velocity.resetTracking(); dragged = 0f },
                 onDragEnd = {
                     val dir = SwipeDecision.direction(dragged, velocity.calculateVelocity().x, distancePx, flingPx, rtl)
-                    if (dir != 0 && currentCanGo(dir)) currentOnGo(dir)
-                    settle()
+                    if (dir != 0 && currentCanGo(dir)) {
+                        // The next page slides in on [followThrough]; easing the offset away on the same
+                        // curve keeps both pages moving one way, without a bounce back first.
+                        currentOnGo(dir)
+                        settle(currentFollowThrough)
+                    } else {
+                        settle(springBack)
+                    }
                 },
-                onDragCancel = { settle() },
+                onDragCancel = { settle(springBack) },
             ) { change, dx ->
                 change.consume()
                 velocity.addPosition(change.uptimeMillis, change.position)
@@ -83,5 +98,5 @@ fun Modifier.swipeBetweenPages(
                 scope.launch { offset.snapTo((dragged * pull).coerceIn(-maxShiftPx, maxShiftPx)) }
             }
         }
-        .graphicsLayer { translationX = offset.value }
+        .then(follow)
 }

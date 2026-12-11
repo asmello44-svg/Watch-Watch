@@ -9,6 +9,7 @@ import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -38,7 +39,10 @@ import com.watchwatcher.app.data.db.OwnershipStatus
 import com.watchwatcher.app.data.db.PriceOfferEntity
 import com.watchwatcher.app.data.db.PricePointEntity
 import com.watchwatcher.app.data.db.WearEntity
+import com.watchwatcher.app.data.settings.AppPalette
+import com.watchwatcher.app.data.settings.ColorStyle
 import com.watchwatcher.app.data.settings.ThemeMode
+import com.watchwatcher.app.ui.navigation.NAV_ITEM_TAG
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
@@ -73,6 +77,11 @@ class AppScreenshotTest {
         c.catalog.ensureSeeded()
         c.settings.setOnboardingDone()
         c.settings.dismissShopsHint()
+        // Settings outlive a test in the same JVM, so start every test on the default theme: the dark
+        // mode test would otherwise leave every later screenshot dark.
+        c.settings.setThemeMode(ThemeMode.SYSTEM)
+        c.settings.setPalette(AppPalette.HOROLOGY)
+        c.settings.setColorStyle(ColorStyle.EXPRESSIVE)
 
         val dao = c.database.collectionDao()
         val catalog = c.database.catalogDao()
@@ -253,8 +262,10 @@ class AppScreenshotTest {
             compose.waitForText("Your watches")
             compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Submariner")
             compose.mainClock.advanceTimeBy(1_000)
-            compose.clickText("Rolex Submariner Date", exact = true)
-            compose.waitForText("Water resistance")
+            // Scrolled into view first: near the bottom of the list it can sit half under the bottom bar.
+            compose.onAllNodes(hasText("Rolex Submariner Date")).onFirst().performScrollTo().performClick()
+            compose.waitForIdle()
+            compose.waitForText("Case diameter")
             compose.shot("phone-21-compare")
             compose.scrollToText("Best price now")
             compose.shot("phone-22-compare-prices")
@@ -399,10 +410,11 @@ class AppScreenshotTest {
         waitForIdle()
     }
 
-    /** Clicks the last exact match, e.g. a screen's own tab rather than the navigation rail item. */
+    /** Clicks the last exact match that isn't a bottom bar or rail item, e.g. a watch page's own tab. */
     private fun ComposeTestRule.clickLastText(text: String) {
-        waitUntil(timeoutMillis = 15_000) { onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
-        onAllNodes(hasText(text)).onLast().performClick()
+        val onScreen = hasText(text) and !hasTestTag(NAV_ITEM_TAG)
+        waitUntil(timeoutMillis = 15_000) { onAllNodes(onScreen).fetchSemanticsNodes().isNotEmpty() }
+        onAllNodes(onScreen).onLast().performClick()
         waitForIdle()
     }
 

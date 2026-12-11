@@ -23,6 +23,7 @@ import com.watchwatcher.app.data.video.Video
 import com.watchwatcher.app.di.AppContainer
 import com.watchwatcher.app.ui.common.preferredFirst
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,6 +38,7 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 
 sealed interface Section<out T> {
@@ -58,6 +60,8 @@ data class OnlineState(
     val videos: Section<List<Video>> = Section.Idle,
     val specs: SpecsRefresh = SpecsRefresh.Idle,
     val pricesRefreshing: Boolean = false,
+    /** A pull-to-refresh is running. Reviews or videos loading on their own don't count. */
+    val pullRefreshing: Boolean = false,
 )
 
 data class DetailUiState(
@@ -78,8 +82,8 @@ data class DetailUiState(
     val online: OnlineState = OnlineState(),
 ) {
     val brand: String get() = catalog?.brand ?: item?.brand.orEmpty()
-    /** A pull-to-refresh is running: prices being checked, or reviews or videos reloading. */
-    val refreshing: Boolean get() = online.pricesRefreshing || online.reviews is Section.Loading || online.videos is Section.Loading
+    /** A pull-to-refresh is running: prices being checked, and reviews or videos reloading. */
+    val refreshing: Boolean get() = online.pullRefreshing
     val model: String get() = catalog?.model ?: item?.model.orEmpty()
     val reference: String get() = catalog?.reference?.takeIf { it.isNotBlank() } ?: item?.reference.orEmpty()
     val family: String? get() = catalog?.family
@@ -160,9 +164,9 @@ class WatchDetailViewModel(
         map { it.takeIf { s -> s.loaded && (s.catalog != null || s.item != null) } }.filterNotNull().first()
 
 
-    fun loadReviews(force: Boolean = false) {
-        if (!force && online.value.reviews !is Section.Idle) return
-        viewModelScope.launch {
+    fun loadReviews(force: Boolean = false): Job? {
+        if (!force && online.value.reviews !is Section.Idle) return null
+        return viewModelScope.launch {
             val s = state.filterNotNullLoaded()
             online.update { it.copy(reviews = Section.Loading) }
             val result = runCatching { c.reviews.reviewsFor(s.brand, s.model, s.reference) }
@@ -170,9 +174,9 @@ class WatchDetailViewModel(
         }
     }
 
-    fun loadVideos(force: Boolean = false) {
-        if (!force && online.value.videos !is Section.Idle) return
-        viewModelScope.launch {
+    fun loadVideos(force: Boolean = false): Job? {
+        if (!force && online.value.videos !is Section.Idle) return null
+        return viewModelScope.launch {
             val s = state.filterNotNullLoaded()
             val key = c.settings.current().youtubeApiKey
             if (key.isBlank()) {
@@ -251,11 +255,24 @@ class WatchDetailViewModel(
         refreshPrices(id)
     }
 
-    /** Pull-to-refresh: checks prices again (when tracked) and reloads reviews and videos already shown. */
+    /**
+     * Pull-to-refresh: checks prices again (when tracked) and reloads reviews and videos already shown.
+     * The pull spinner stays until all of them finish, and only for a pull.
+     */
     fun refreshAll() {
-        refreshPrices()
-        if (online.value.reviews !is Section.Idle) loadReviews(force = true)
-        if (online.value.videos !is Section.Idle) loadVideos(force = true)
+        if (online.value.pullRefreshing) return
+        online.update { it.copy(pullRefreshing = true) }
+        viewModelScope.launch {
+            try {
+                listOfNotNull(
+                    refreshPrices(),
+                    if (online.value.reviews !is Section.Idle) loadReviews(force = true) else null,
+                    if (online.value.videos !is Section.Idle) loadVideos(force = true) else null,
+                ).joinAll()
+            } finally {
+                online.update { it.copy(pullRefreshing = false) }
+            }
+        }
     }
 
     fun refreshPrices(trackerId: Long? = null) = viewModelScope.launch {

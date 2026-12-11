@@ -10,6 +10,12 @@ data class CatalogFile(
     val version: Int = 1,
     val updatedAt: String? = null,
     val watches: List<CatalogWatchDto> = emptyList(),
+    /**
+     * Entries folded into another one, such as a duplicate: old id to the id that replaces it. Watches
+     * in the collection and price trackers linked to the old entry move to the new one, then the old
+     * entry is removed.
+     */
+    val merged: Map<String, String> = emptyMap(),
 )
 
 @Serializable

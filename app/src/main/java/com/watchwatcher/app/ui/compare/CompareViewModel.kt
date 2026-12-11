@@ -1,5 +1,8 @@
 package com.watchwatcher.app.ui.compare
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.watchwatcher.app.data.db.OwnershipStatus
@@ -39,6 +42,14 @@ class CompareViewModel(private val c: AppContainer, first: String, second: Strin
     private val keys = MutableStateFlow(first to second)
     private val query = MutableStateFlow("")
 
+    /**
+     * What the search box shows. It's Compose state, set straight from the keyboard, so the box never
+     * waits for the (debounced) search: a box that showed the search's copy of the text dropped
+     * letters and jumped the cursor while typing.
+     */
+    var queryText by mutableStateOf("")
+        private set
+
     val state: StateFlow<CompareUiState> = combine(keys, c.settings.settings) { k, s -> k to s.currency }
         .mapLatest { (k, currency) ->
             val left = resolve(k.first)
@@ -66,11 +77,14 @@ class CompareViewModel(private val c: AppContainer, first: String, second: Strin
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PickerState())
 
-    fun setQuery(q: String) { query.value = q }
+    fun setQuery(q: String) {
+        queryText = q
+        query.value = q
+    }
 
     fun pick(side: Int, key: String) {
         keys.value = if (side == 0) key to keys.value.second else keys.value.first to key
-        query.value = ""
+        setQuery("")
     }
 
     fun swap() { keys.value = keys.value.second to keys.value.first }

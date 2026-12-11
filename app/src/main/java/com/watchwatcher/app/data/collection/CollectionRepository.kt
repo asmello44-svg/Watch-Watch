@@ -85,16 +85,32 @@ class CollectionRepository(private val dao: CollectionDao, private val priceDao:
         return itemId
     }
 
-    suspend fun addFromCatalog(watch: CatalogWatchEntity, status: OwnershipStatus): Long = dao.insert(
-        CollectionItemEntity(
-            catalogId = watch.id,
-            brand = watch.brand,
-            model = watch.model,
-            reference = watch.reference,
-            status = status,
-            imageUri = watch.imageUrl,
-        ),
-    )
+    /**
+     * Adds a database watch to the collection or the Wanted list, and returns the item's id.
+     * A watch already on the Wanted list isn't added twice: marking it owned moves that entry
+     * to the collection (keeping its notes and price tracking history), and adding it to Wanted
+     * again returns the existing entry.
+     */
+    suspend fun addFromCatalog(watch: CatalogWatchEntity, status: OwnershipStatus): Long {
+        val wanted = dao.byCatalogId(watch.id).firstOrNull { it.status == OwnershipStatus.WISHLIST }
+        when {
+            wanted != null && status == OwnershipStatus.WISHLIST -> return wanted.id
+            wanted != null && status == OwnershipStatus.OWNED -> {
+                dao.upsert(wanted.copy(status = OwnershipStatus.OWNED))
+                return wanted.id
+            }
+        }
+        return dao.insert(
+            CollectionItemEntity(
+                catalogId = watch.id,
+                brand = watch.brand,
+                model = watch.model,
+                reference = watch.reference,
+                status = status,
+                imageUri = watch.imageUrl,
+            ),
+        )
+    }
 
     /** Logs the watch as worn today; does nothing if it already is. */
     suspend fun wearToday(itemId: Long) {
@@ -214,6 +230,11 @@ private data class BackupItem(
     val imageUri: String? = null,
     val estimatedValue: Double? = null,
     val addedAt: Long = 0,
+    // Provenance, added later: defaults keep older exports readable.
+    val purchaseChannel: String? = null,
+    val papersDate: Long? = null,
+    val certifications: List<String> = emptyList(),
+    val extras: List<String> = emptyList(),
 ) {
     fun toEntity() = CollectionItemEntity(
         catalogId = catalogId, brand = brand, model = model, reference = reference, nickname = nickname,
@@ -223,6 +244,7 @@ private data class BackupItem(
         lastServiceDate = lastServiceDate, serviceIntervalYears = serviceIntervalYears, warrantyUntil = warrantyUntil, notes = notes,
         imageUri = imageUri?.takeIf { it.startsWith("http") }, estimatedValue = estimatedValue,
         addedAt = if (addedAt > 0) addedAt else System.currentTimeMillis(),
+        purchaseChannel = purchaseChannel, papersDate = papersDate, certifications = certifications, extras = extras,
     )
 
     companion object {
@@ -233,6 +255,7 @@ private data class BackupItem(
             hasBox = e.hasBox, hasPapers = e.hasPapers, lastServiceDate = e.lastServiceDate,
             serviceIntervalYears = e.serviceIntervalYears, warrantyUntil = e.warrantyUntil, notes = e.notes, imageUri = e.imageUri,
             estimatedValue = e.estimatedValue, addedAt = e.addedAt,
+            purchaseChannel = e.purchaseChannel, papersDate = e.papersDate, certifications = e.certifications, extras = e.extras,
         )
     }
 }
