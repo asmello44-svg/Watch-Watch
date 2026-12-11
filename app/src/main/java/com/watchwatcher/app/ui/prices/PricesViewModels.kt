@@ -58,12 +58,11 @@ class PricesViewModel(private val c: AppContainer) : ViewModel() {
         c.prices.trackers,
         c.prices.allOffers,
         c.prices.allHistory,
-        c.catalog.all,
+        c.catalog.linkedPictures,
         combine(c.settings.settings, refreshing, ::Pair),
-    ) { trackers, offers, history, catalog, (settings, isRefreshing) ->
+    ) { trackers, offers, history, images, (settings, isRefreshing) ->
         val offersBy = offers.groupBy { it.trackerId }
         val historyBy = history.groupBy { it.trackerId }
-        val images = catalog.associate { it.id to it.imageUrl }
         PricesUiState(
             loading = false,
             trackers = trackers.map { t ->

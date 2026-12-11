@@ -1,5 +1,8 @@
 package com.watchwatcher.app.data.news
 
+import org.junit.Assert.assertTrue
+import org.junit.Assert.assertFalse
+import com.watchwatcher.app.data.ExcludedSources
 import com.watchwatcher.app.data.db.NewsArticleEntity
 import com.watchwatcher.app.data.db.NewsCategory
 import org.junit.Assert.assertEquals
@@ -78,17 +81,17 @@ class NewsTest {
         val xml = """
             <rss version="2.0"><channel><title>Google News</title>
               <item>
-                <title>Hands-On With The New Grand Seiko SLGW003 - Hodinkee</title>
+                <title>Hands-On With The New Grand Seiko SLGW003 - Monochrome Watches</title>
                 <link>https://news.google.com/rss/articles/abc</link>
                 <pubDate>Wed, 9 Dec 2026 08:00:00 GMT</pubDate>
-                <source url="https://www.hodinkee.com">Hodinkee</source>
+                <source url="https://monochrome-watches.com">Monochrome Watches</source>
               </item>
             </channel></rss>
         """.trimIndent()
         val item = FeedParser.parse(xml, "https://news.google.com/rss/search?q=x").items.single()
         assertEquals("Hands-On With The New Grand Seiko SLGW003", item.title)
-        assertEquals("Hodinkee", item.sourceName)
-        assertEquals("https://www.hodinkee.com", item.sourceUrl)
+        assertEquals("Monochrome Watches", item.sourceName)
+        assertEquals("https://monochrome-watches.com", item.sourceUrl)
         assertNotNull(item.publishedAt)
     }
 
@@ -150,6 +153,17 @@ class NewsTest {
     }
 
     @Test
+    fun `Hodinkee is left out of the news, reviews, videos and shops`() {
+        assertTrue(NewsFeeds.defaults.none { ExcludedSources.matches(it.id, it.name, it.url) })
+        assertTrue(com.watchwatcher.app.data.reviews.ReviewRepository.PUBLICATIONS.none { ExcludedSources.matches(it.name, it.domain) })
+        assertTrue(com.watchwatcher.app.data.video.VideoRepository.TRUSTED_CHANNELS.none { ExcludedSources.matches(it) })
+        assertTrue(com.watchwatcher.app.data.price.Shops.all.none { s -> ExcludedSources.matches(s.name, *s.domains.toTypedArray()) })
+        assertTrue(ExcludedSources.matches("HODINKEE Shop"))
+        assertTrue(ExcludedSources.matches(null, "https://www.hodinkee.com/articles/x"))
+        assertFalse(ExcludedSources.matches("Fratello", "https://www.fratellowatches.com"))
+    }
+
+    @Test
     fun dates() {
         assertNotNull(FeedParser.parseDate("Tue, 08 Dec 2026 14:30:00 +0000"))
         assertNotNull(FeedParser.parseDate("Tue, 8 Dec 2026 14:30:00 GMT"))
@@ -185,7 +199,7 @@ class NewsTest {
     }
 
     private fun story(id: String, daysOld: Int, now: Long, title: String = "Rolex launches a new Submariner $id") = NewsArticleEntity(
-        id = id, title = title, url = "https://example.com/$id", sourceName = "Hodinkee", feedId = "hodinkee",
+        id = id, title = title, url = "https://example.com/$id", sourceName = "Fratello", feedId = "fratello",
         publishedAt = now - daysOld * 86_400_000L, category = NewsCategory.LAUNCH,
     )
 

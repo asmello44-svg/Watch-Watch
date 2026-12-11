@@ -1,5 +1,6 @@
 package com.watchwatcher.app.data.video
 
+import com.watchwatcher.app.data.ExcludedSources
 import com.watchwatcher.app.data.net.Http
 import com.watchwatcher.app.data.net.Urls
 import com.watchwatcher.app.data.news.FeedParser
@@ -34,6 +35,7 @@ class VideoRepository(private val http: Http) {
             val id = item.id?.videoId ?: return@mapNotNull null
             val s = item.snippet ?: return@mapNotNull null
             val channel = Parser.unescapeEntities(s.channelTitle ?: "", false)
+            if (ExcludedSources.matches(channel)) return@mapNotNull null
             Video(
                 id = id,
                 title = Parser.unescapeEntities(s.title ?: "", false),
@@ -60,7 +62,6 @@ class VideoRepository(private val http: Http) {
     companion object {
         /** Well-known watch review channels; their videos are ranked first and labelled. */
         val TRUSTED_CHANNELS = listOf(
-            "Hodinkee",
             "Teddy Baldassarre",
             "Watchfinder",
             "The Urban Gentry",
@@ -85,7 +86,7 @@ class VideoRepository(private val http: Http) {
         fun reviewSearchUrl(brand: String, model: String) = searchUrl("$brand $model review")
 
         fun channelSearches(brand: String, model: String): List<ChannelSearch> =
-            listOf("Hodinkee", "Teddy Baldassarre", "Watchfinder & Co.", "The Urban Gentry", "Federico Talks Watches")
+            listOf("Teddy Baldassarre", "Watchfinder & Co.", "The Urban Gentry", "Federico Talks Watches", "Fratello")
                 .map { ChannelSearch(it, searchUrl("$it $brand $model")) }
     }
 }

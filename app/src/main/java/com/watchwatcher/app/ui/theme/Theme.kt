@@ -120,7 +120,9 @@ fun WatchWatcherTheme(
     androidx.compose.runtime.CompositionLocalProvider(LocalExtendedColors provides extended) {
         MaterialExpressiveTheme(
             colorScheme = colors,
-            motionScheme = MotionScheme.expressive(),
+            // Standard motion: quicker, settled springs. Expressive's bouncier, slower springs made the
+            // app feel sluggish; shapes, colors and type stay expressive.
+            motionScheme = MotionScheme.standard(),
             shapes = ExpressiveShapes,
             typography = MaterialTheme.typography,
             content = content,

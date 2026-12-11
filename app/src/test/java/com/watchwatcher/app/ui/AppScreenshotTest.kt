@@ -66,6 +66,7 @@ class AppScreenshotTest {
 
     @Before
     fun seed(): Unit = runBlocking {
+        NativeGraphicsWarmUp.ensure()
         WorkManagerTestInitHelper.initializeTestWorkManager(app)
         val c = app.container
         c.catalog.ensureSeeded()
@@ -132,7 +133,7 @@ class AppScreenshotTest {
         )
 
         val stories = listOf(
-            Triple("Introducing: Grand Seiko's new Evolution 9 hi-beat in Mount Iwate blue", NewsCategory.LAUNCH, "Hodinkee"),
+            Triple("Introducing: Grand Seiko's new Evolution 9 hi-beat in Mount Iwate blue", NewsCategory.LAUNCH, "Monochrome"),
             Triple("Tudor unveils the Black Bay 58 in 18k gold for 2027", NewsCategory.LAUNCH, "Fratello"),
             Triple("Hands-on review: the Omega Speedmaster Moonwatch, two years later", NewsCategory.REVIEW, "Monochrome"),
             Triple("The best dive watches under $5,000, from Tudor to Oris", NewsCategory.REVIEW, "Teddy Baldassarre"),

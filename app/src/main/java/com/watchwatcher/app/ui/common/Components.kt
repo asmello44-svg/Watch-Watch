@@ -153,7 +153,9 @@ fun BrandMark(brand: String, modifier: Modifier = Modifier) {
 @Composable
 fun headerBrush(): Brush {
     val c = MaterialTheme.colorScheme
-    return Brush.verticalGradient(listOf(c.primaryContainer, lerp(c.primaryContainer, c.tertiaryContainer, 0.55f), c.surface))
+    // A clean fade from the palette's container color into the page (mixing in the tertiary color
+    // gave a muddy band halfway down).
+    return Brush.verticalGradient(listOf(c.primaryContainer, lerp(c.primaryContainer, c.surface, 0.55f), c.surface))
 }
 
 /** The same wash for screens without a large header: color at the top of the page, fading out a third of the way down. */
@@ -162,7 +164,7 @@ fun pageWashBrush(): Brush {
     val c = MaterialTheme.colorScheme
     return Brush.verticalGradient(
         0f to c.primaryContainer,
-        0.16f to lerp(c.primaryContainer, c.tertiaryContainer, 0.5f).copy(alpha = 0.7f),
+        0.16f to lerp(c.primaryContainer, c.surface, 0.5f),
         0.38f to c.surface,
     )
 }

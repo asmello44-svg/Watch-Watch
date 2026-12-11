@@ -30,6 +30,12 @@ data class CollectionStats(
     /** Owned watches whose warranty runs out within [WARRANTY_NOTICE_DAYS]. */
     val warrantyEnding: List<CollectionItemEntity> = emptyList(),
     val movementMix: Map<String, Int> = emptyMap(),
+    /** The owned watch logged as worn today (the latest one, if several). */
+    val wearingToday: CollectionItemEntity? = null,
+    /** Nothing worn yet today: the owned watch that has waited longest, never-worn ones first. */
+    val suggestion: CollectionItemEntity? = null,
+    /** Days since [suggestion] was last worn; null when it has never been worn. */
+    val suggestionIdleDays: Long? = null,
 ) {
     val gain: Double get() = estimatedValue - totalPaid
     val gainPercent: Double? get() = if (totalPaid > 0) gain / totalPaid * 100 else null
@@ -145,6 +151,12 @@ class CollectionRepository(private val dao: CollectionDao, private val priceDao:
                 val dueAt = last + years * 365L * 24 * 60 * 60 * 1000
                 dueAt <= nowMillis + 30L * DAY_MS
             }
+            val ownedIds = owned.map { it.id }.toSet()
+            val wearingToday = wears.filter { it.day == today && it.itemId in ownedIds }.maxByOrNull { it.id }
+                ?.let { w -> owned.firstOrNull { it.id == w.itemId } }
+            val lastWorn = wears.groupBy { it.itemId }.mapValues { (_, w) -> w.maxOf { it.day } }
+            val suggestion = if (wearingToday != null) null else
+                owned.minWithOrNull(compareBy<CollectionItemEntity>({ lastWorn[it.id] ?: Long.MIN_VALUE }, { it.addedAt }))
             val warrantyEnding = owned.filter { item ->
                 val until = item.warrantyUntil ?: return@filter false
                 CalendarDates.daysFrom(LocalDate.ofEpochDay(today), until) in 0..WARRANTY_NOTICE_DAYS
@@ -164,6 +176,9 @@ class CollectionRepository(private val dao: CollectionDao, private val priceDao:
                 wearCounts = wears.groupingBy { it.itemId }.eachCount(),
                 serviceDue = serviceDue,
                 warrantyEnding = warrantyEnding,
+                wearingToday = wearingToday,
+                suggestion = suggestion,
+                suggestionIdleDays = suggestion?.let { s -> lastWorn[s.id]?.let { today - it } },
             )
         }
     }

@@ -96,8 +96,8 @@ class GoogleBackupTest {
         db.priceDao().insertPricePoint(PricePointEntity(trackerId = tracker, timestamp = 5, bestPrice = 3_900.0, medianPrice = 4_000.0, offerCount = 3))
         db.newsDao().insertAll(
             listOf(
-                NewsArticleEntity(id = "saved", title = "A story worth keeping", url = "https://example.com/a", sourceName = "Hodinkee", feedId = "hodinkee", publishedAt = 1, isBookmarked = true),
-                NewsArticleEntity(id = "other", title = "Just news", url = "https://example.com/b", sourceName = "Hodinkee", feedId = "hodinkee", publishedAt = 2),
+                NewsArticleEntity(id = "saved", title = "A story worth keeping", url = "https://example.com/a", sourceName = "Fratello", feedId = "fratello", publishedAt = 1, isBookmarked = true),
+                NewsArticleEntity(id = "other", title = "Just news", url = "https://example.com/b", sourceName = "Fratello", feedId = "fratello", publishedAt = 2),
             ),
         )
         settings.setCurrency("EUR")

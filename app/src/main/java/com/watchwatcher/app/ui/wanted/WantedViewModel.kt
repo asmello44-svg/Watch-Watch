@@ -76,10 +76,9 @@ class WantedViewModel(private val c: AppContainer) : ViewModel() {
         c.collection.items,
         c.prices.trackers,
         c.prices.allOffers,
-        c.catalog.all,
+        c.catalog.linkedPictures,
         combine(c.settings.settings, sort, refreshing, ::Triple),
-    ) { items, trackers, offers, catalog, (settings, s, r) ->
-        val images = catalog.associate { it.id to it.imageUrl }
+    ) { items, trackers, offers, images, (settings, s, r) ->
         val offersBy = offers.filter { it.reputable }.groupBy { it.trackerId }
         val entries = items.filter { it.status == OwnershipStatus.WISHLIST }.map { item ->
             val tracker = trackers.firstOrNull { it.collectionItemId == item.id }

@@ -3,6 +3,7 @@ package com.watchwatcher.app.data.catalog
 import android.content.Context
 import com.watchwatcher.app.data.db.CatalogDao
 import com.watchwatcher.app.data.db.CatalogWatchEntity
+import com.watchwatcher.app.data.db.FeaturedKey
 import com.watchwatcher.app.data.net.Http
 import com.watchwatcher.app.data.net.HttpException
 import com.watchwatcher.app.data.settings.SettingsRepository
@@ -13,6 +14,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
 
 data class CatalogSyncResult(val added: Int, val updated: Int, val version: Int)
@@ -48,11 +50,24 @@ class CatalogRepository(
     private val http: Http,
     private val settings: SettingsRepository,
 ) {
-    val all: Flow<List<CatalogWatchEntity>> = dao.observeAll()
+    /** Pictures of the catalog watches the user keeps, wants or tracks, by catalog id. */
+    val linkedPictures: Flow<Map<String, String>> = dao.observeLinkedPictures()
+        .map { rows -> rows.associate { it.id to it.imageUrl } }
+        .distinctUntilChanged()
     val brands: Flow<List<String>> = dao.observeBrands()
     val count: Flow<Int> = dao.observeCount()
     /** One watch per brand, newest releases first, only watches with a picture. */
-    fun featured(limit: Int = 12): Flow<List<CatalogWatchEntity>> = all.map { featuredFrom(it, limit) }
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    fun featured(limit: Int = 12): Flow<List<CatalogWatchEntity>> = dao.observeFeaturedKeys()
+        .map { featuredIds(it, limit) }
+        .distinctUntilChanged()
+        .flatMapLatest { ids ->
+            if (ids.isEmpty()) flowOf(emptyList()) else dao.observeByIds(ids).map { found ->
+                val byId = found.associateBy { it.id }
+                ids.mapNotNull { byId[it] }
+            }
+        }
+        .distinctUntilChanged()
     /** Watches added by the new-release check, newest first. */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val newReleases: Flow<List<CatalogWatchEntity>> = settings.recentReleases.flatMapLatest { ids ->
@@ -287,11 +302,18 @@ class CatalogRepository(
                 .let { runCatching { java.net.URLDecoder.decode(it, Charsets.UTF_8.name()) }.getOrDefault(it) }
                 .lowercase().ifBlank { null }
 
-        fun featuredFrom(watches: List<CatalogWatchEntity>, limit: Int): List<CatalogWatchEntity> =
-            watches.filter { !it.imageUrl.isNullOrBlank() }
-                .sortedWith(compareByDescending<CatalogWatchEntity> { it.year ?: 0 }.thenByDescending { it.updatedAt })
+        /** One watch per brand, newest releases first. [keys] are watches with a picture. */
+        fun featuredIds(keys: List<FeaturedKey>, limit: Int): List<String> =
+            keys.sortedWith(compareByDescending<FeaturedKey> { it.year ?: 0 }.thenByDescending { it.updatedAt })
                 .distinctBy { it.brand }
                 .take(limit)
+                .map { it.id }
+
+        fun featuredFrom(watches: List<CatalogWatchEntity>, limit: Int): List<CatalogWatchEntity> {
+            val byId = watches.associateBy { it.id }
+            val keys = watches.filter { !it.imageUrl.isNullOrBlank() }.map { FeaturedKey(it.id, it.brand, it.year, it.updatedAt) }
+            return featuredIds(keys, limit).map(byId::getValue)
+        }
 
         const val BUNDLED_ASSET = "catalog/watches.json"
     }
