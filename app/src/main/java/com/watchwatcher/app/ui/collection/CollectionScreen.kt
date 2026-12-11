@@ -102,6 +102,7 @@ import com.watchwatcher.app.ui.common.LoadingBlock
 import com.watchwatcher.app.ui.common.WatchArt
 import com.watchwatcher.app.ui.common.appContainer
 import com.watchwatcher.app.ui.theme.WatchTheme
+import com.watchwatcher.app.ui.common.LocalTabInView
 
 @Composable
 fun CollectionScreen(
@@ -280,7 +281,7 @@ private fun SortMenu(current: CollectionSort, onSelect: (CollectionSort) -> Unit
     var open by remember { mutableStateOf(false) }
     Box {
         IconButton(onClick = { open = true }) { Icon(Icons.AutoMirrored.Outlined.Sort, "Sort") }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+        DropdownMenu(expanded = open && LocalTabInView.current, onDismissRequest = { open = false }) {
             CollectionSort.entries.forEach { s ->
                 DropdownMenuItem(
                     text = { Text(s.label) },

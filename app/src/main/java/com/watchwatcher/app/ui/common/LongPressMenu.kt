@@ -91,7 +91,7 @@ fun LongPressMenuBox(
         // positions always count from the left.
         val fromStart = if (layoutDirection == LayoutDirection.Rtl) size.width - pressAt.x else pressAt.x
         val offset = with(density) { DpOffset(fromStart.toDp(), (pressAt.y - size.height).toDp()) }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }, offset = offset, shape = MaterialTheme.shapes.large) {
+        DropdownMenu(expanded = open && LocalTabInView.current, onDismissRequest = { open = false }, offset = offset, shape = MaterialTheme.shapes.large) {
             Text(
                 title,
                 style = MaterialTheme.typography.titleSmallEmphasized,

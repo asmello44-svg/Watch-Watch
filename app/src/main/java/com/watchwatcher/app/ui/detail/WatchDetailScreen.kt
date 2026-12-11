@@ -126,6 +126,7 @@ import com.watchwatcher.app.ui.common.shareText
 import com.watchwatcher.app.ui.prices.PriceChart
 import com.watchwatcher.app.ui.theme.WatchTheme
 import kotlinx.coroutines.launch
+import com.watchwatcher.app.ui.common.LocalTabInView
 
 private val TABS = listOf("Overview", "Specs", "Prices", "Reviews", "Videos")
 
@@ -198,7 +199,7 @@ fun WatchDetailScreen(
                         var menu by remember { mutableStateOf(false) }
                         Box {
                             IconButton(onClick = { menu = true }) { Icon(Icons.Outlined.MoreVert, "More") }
-                            DropdownMenu(menu, { menu = false }) {
+                            DropdownMenu(menu && LocalTabInView.current, { menu = false }) {
                                 OwnershipStatus.entries.filter { it != item.status }.forEach { s ->
                                     DropdownMenuItem(text = { Text("Move to ${s.label()}") }, onClick = { menu = false; vm.setStatus(s) })
                                 }
@@ -280,7 +281,7 @@ fun WatchDetailScreen(
         PhotoViewer(photo, listOf(state.brand, state.model).filter { it.isNotBlank() }.joinToString(" ")) { photoOpen = false }
     }
 
-    if (confirmDelete) {
+    if (confirmDelete && LocalTabInView.current) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text("Delete this watch?") },
@@ -578,7 +579,7 @@ private fun SpecsTab(state: DetailUiState, vm: WatchDetailViewModel) {
         }
     }
 
-    if (showPaste) {
+    if (showPaste && LocalTabInView.current) {
         var url by rememberSaveable { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showPaste = false },

@@ -47,6 +47,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import androidx.test.espresso.Espresso
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -370,7 +371,10 @@ class AppScreenshotTest {
             compose.onAllNodes(hasText("Change")).onFirst().performScrollTo().performClick()
             compose.waitForText("Only shops on your list appear here")
             compose.shot("$prefix-18-dealer-picker")
-            back() // closes the picker without changing the dealer
+            // Back closes the picker without changing the dealer. The sheet is a window of its own, so
+            // Back goes to it, as on a phone, rather than to the app's screen underneath.
+            Espresso.pressBack()
+            compose.waitForIdle()
             compose.waitUntil(15_000) { compose.onAllNodesWithText("Only shops on your list appear here").fetchSemanticsNodes().isEmpty() }
 
             compose.onAllNodes(hasContentDescription("Settings")).onFirst().performClick()

@@ -49,6 +49,7 @@ import com.watchwatcher.app.ui.common.ContentCard
 import com.watchwatcher.app.ui.common.Fmt
 import com.watchwatcher.app.ui.common.appContainer
 import java.time.LocalDate
+import com.watchwatcher.app.ui.common.LocalTabInView
 
 /** Warranty date and photos of the receipt, warranty card and other papers for a watch the user owns. */
 @Composable
@@ -124,7 +125,7 @@ fun DocumentsCard(state: DetailUiState, vm: WatchDetailViewModel, onEdit: () -> 
                 Icon(Icons.Outlined.AddAPhoto, null, Modifier.size(18.dp))
                 Text("  Add a photo")
             }
-            DropdownMenu(menu, { menu = false }) {
+            DropdownMenu(menu && LocalTabInView.current, { menu = false }) {
                 DocumentKind.entries.forEach { kind ->
                     DropdownMenuItem(
                         text = { Text(kind.label) },
@@ -139,7 +140,7 @@ fun DocumentsCard(state: DetailUiState, vm: WatchDetailViewModel, onEdit: () -> 
         }
     }
 
-    viewing?.let { doc ->
+    viewing?.takeIf { LocalTabInView.current }?.let { doc ->
         AlertDialog(
             onDismissRequest = { viewing = null },
             title = { Text(doc.kind.label) },

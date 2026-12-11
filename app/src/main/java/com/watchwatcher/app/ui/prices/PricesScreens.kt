@@ -101,6 +101,7 @@ import com.watchwatcher.app.ui.common.openUrl
 import com.watchwatcher.app.ui.common.readableWidth
 import com.watchwatcher.app.ui.detail.OfferRow
 import com.watchwatcher.app.ui.theme.WatchTheme
+import com.watchwatcher.app.ui.common.LocalTabInView
 
 @Composable
 fun PricesScreen(
@@ -322,7 +323,7 @@ fun TrackerScreen(trackerId: Long, onBack: () -> Unit, onOpenWatch: (catalogId: 
         }
     }
 
-    if (confirmDelete) {
+    if (confirmDelete && LocalTabInView.current) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
             title = { Text("Stop tracking?") },
