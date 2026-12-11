@@ -1,5 +1,8 @@
 package com.watchwatcher.app.ui.edit
 
+import com.watchwatcher.app.data.price.Shops
+import com.watchwatcher.app.data.collection.Provenance
+import androidx.compose.material3.SuggestionChip
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -151,15 +154,34 @@ fun EditItemScreen(
                     Field("Price paid", f.purchasePrice, keyboard = KeyboardType.Decimal) { v -> vm.update { it.copy(purchasePrice = v) } }
                     DateField("Purchase date", f.purchaseDate) { datePickerFor = "purchase" }
                     Field("Bought from", f.purchasedFrom) { v -> vm.update { it.copy(purchasedFrom = v) } }
+                    // Quick picks: the user's dealer and the shops that sell this brand. Picking one also fills in
+                    // how it was bought, when the app knows the shop.
+                    val shops = remember(f.brand, state.trustedShops, state.preferredDealer) {
+                        Shops.forBrand(f.brand, state.trustedShops, state.preferredDealer).map { it.name }.take(6)
+                    }
+                    if (shops.isNotEmpty()) {
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            shops.forEach { name ->
+                                SuggestionChip(
+                                    onClick = {
+                                        vm.update { it.copy(purchasedFrom = name, purchaseChannel = Provenance.channelFor(name) ?: it.purchaseChannel) }
+                                    },
+                                    label = { Text(name) },
+                                )
+                            }
+                        }
+                    }
+                    ChoiceChips("Bought through", Provenance.CHANNELS, setOfNotNull(f.purchaseChannel.ifBlank { null })) { c ->
+                        vm.update { it.copy(purchaseChannel = if (it.purchaseChannel == c) "" else c) }
+                    }
                     if (f.status == OwnershipStatus.SOLD) {
                         Field("Sold for", f.soldPrice, keyboard = KeyboardType.Decimal) { v -> vm.update { it.copy(soldPrice = v) } }
                     }
+
+                    SectionHeader("Papers & authenticity", Modifier.padding(horizontal = 0.dp), subtitle = "For your records, a sale, or an insurance claim")
                     Field("Serial number", f.serialNumber) { v -> vm.update { it.copy(serialNumber = v) } }
-                    Text("Condition", style = MaterialTheme.typography.labelLarge)
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        CONDITIONS.forEach { c ->
-                            FilterChip(selected = f.condition == c, onClick = { vm.update { it.copy(condition = if (it.condition == c) "" else c) } }, label = { Text(c) })
-                        }
+                    ChoiceChips("Condition", CONDITIONS, setOfNotNull(f.condition.ifBlank { null })) { c ->
+                        vm.update { it.copy(condition = if (it.condition == c) "" else c) }
                     }
                     ListItem(
                         headlineContent = { Text("Original box") },
@@ -168,9 +190,19 @@ fun EditItemScreen(
                     )
                     ListItem(
                         headlineContent = { Text("Papers / warranty card") },
+                        supportingContent = { Text("The card or certificate the dealer stamped") },
                         trailingContent = { Switch(f.hasPapers, { v -> vm.update { it.copy(hasPapers = v) } }) },
                         colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     )
+                    if (f.hasPapers) {
+                        DateField("Date on the papers", f.papersDate) { datePickerFor = "papers" }
+                    }
+                    ChoiceChips("Certification", Provenance.CERTIFICATIONS, f.certifications) { c ->
+                        vm.update { it.copy(certifications = if (c in it.certifications) it.certifications - c else it.certifications + c) }
+                    }
+                    ChoiceChips("Also included", Provenance.EXTRAS, f.extras) { c ->
+                        vm.update { it.copy(extras = if (c in it.extras) it.extras - c else it.extras + c) }
+                    }
                     DateField("Warranty until", f.warrantyUntil) { datePickerFor = "warranty" }
                     if (f.warrantyUntil != null) TextButton(onClick = { vm.update { it.copy(warrantyUntil = null) } }) { Text("Clear warranty date") }
 
@@ -197,6 +229,7 @@ fun EditItemScreen(
             "purchase" -> state.form.purchaseDate
             "warranty" -> state.form.warrantyUntil
                 ?: state.form.purchaseDate?.let { CalendarDates.millisOf(CalendarDates.dayOf(it).plusYears(5)) }
+            "papers" -> state.form.papersDate ?: state.form.purchaseDate
             else -> state.form.lastServiceDate
         }
         // The picker works in midnight-UTC days; stored dates are read back the same way (see CalendarDates).
@@ -210,6 +243,7 @@ fun EditItemScreen(
                         when (which) {
                             "purchase" -> it.copy(purchaseDate = millis)
                             "warranty" -> it.copy(warrantyUntil = millis)
+                            "papers" -> it.copy(papersDate = millis)
                             else -> it.copy(lastServiceDate = millis)
                         }
                     }
@@ -218,6 +252,19 @@ fun EditItemScreen(
             },
             dismissButton = { TextButton(onClick = { datePickerFor = null }) { Text("Cancel") } },
         ) { DatePicker(pickerState) }
+    }
+}
+
+/** A label over a wrapping row of chips; tapping a chip toggles it. */
+@Composable
+private fun ChoiceChips(label: String, options: List<String>, selected: Set<String>, onToggle: (String) -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(label, style = MaterialTheme.typography.labelLarge)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            options.forEach { o ->
+                FilterChip(selected = o in selected, onClick = { onToggle(o) }, label = { Text(o) })
+            }
+        }
     }
 }
 

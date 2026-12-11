@@ -1,5 +1,6 @@
 package com.watchwatcher.app.data.price
 
+import com.watchwatcher.app.data.ExcludedSources
 import com.watchwatcher.app.data.net.Urls
 import com.watchwatcher.app.data.db.CatalogDao
 import com.watchwatcher.app.data.db.CollectionDao
@@ -183,6 +184,7 @@ class PriceRepository(
         val cleaned = OfferFilter.withoutOutliers(sameCurrency)
             .distinctBy { it.url }
             .mapNotNull { offer ->
+                if (ExcludedSources.matches(offer.seller, offer.url)) return@mapNotNull null
                 val verdict = ReputableSellers.evaluate(offer, s.trustedSellers + s.shopSites)
                 if (!verdict.reputable) return@mapNotNull null
                 PriceOfferEntity(

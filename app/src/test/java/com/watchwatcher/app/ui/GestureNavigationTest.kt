@@ -1,0 +1,227 @@
+package com.watchwatcher.app.ui
+
+import androidx.compose.ui.test.junit4.ComposeTestRule
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.performScrollToNode
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
+import androidx.test.core.app.ActivityScenario
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.work.testing.WorkManagerTestInitHelper
+import coil3.ImageLoader
+import coil3.SingletonImageLoader
+import com.watchwatcher.app.MainActivity
+import com.watchwatcher.app.WatchWatcherApp
+import com.watchwatcher.app.data.db.CollectionItemEntity
+import com.watchwatcher.app.data.db.OwnershipStatus
+import com.watchwatcher.app.ui.common.PhotoZoom
+import com.watchwatcher.app.ui.common.SwipeDecision
+import androidx.compose.ui.geometry.Offset
+import kotlinx.coroutines.runBlocking
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/** Swiping between tabs, Back staying in the open tab, and the long-press menus on watch cards. */
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.LEGACY)
+@Config(sdk = [37])
+class GestureNavigationTest {
+
+    @get:Rule val compose = createEmptyComposeRule()
+
+    private val app get() = ApplicationProvider.getApplicationContext<WatchWatcherApp>()
+    private var owned = 0L
+    private var wanted = 0L
+
+    @Before
+    fun setUp(): Unit = runBlocking {
+        RuntimeEnvironment.setQualifiers("w411dp-h891dp-port-xhdpi")
+        WorkManagerTestInitHelper.initializeTestWorkManager(app)
+        SingletonImageLoader.setUnsafe(ImageLoader.Builder(app).build())
+        val c = app.container
+        c.catalog.ensureSeeded()
+        c.settings.setOnboardingDone()
+        c.settings.dismissShopsHint()
+        suspend fun add(id: String, status: OwnershipStatus): Long {
+            val w = c.catalog.get(id)!!
+            return c.database.collectionDao().insert(
+                CollectionItemEntity(catalogId = w.id, brand = w.brand, model = w.model, reference = w.reference, status = status),
+            )
+        }
+        owned = add("omega-speedmaster-moonwatch-professional-310-30-42-50-01-001", OwnershipStatus.OWNED)
+        wanted = add("rolex-submariner-date-126610ln", OwnershipStatus.WISHLIST)
+    }
+
+    @After
+    fun tearDown() = SingletonImageLoader.reset()
+
+    @Test
+    fun `a swipe follows the finger's direction and needs some distance or speed`() {
+        val d = 100f
+        val f = 1000f
+        assertEquals(1, SwipeDecision.direction(-150f, 0f, d, f, rtl = false)) // dragged left far enough: next tab
+        assertEquals(-1, SwipeDecision.direction(150f, 0f, d, f, rtl = false))
+        assertEquals(0, SwipeDecision.direction(-40f, -200f, d, f, rtl = false)) // short and slow: stay
+        assertEquals(1, SwipeDecision.direction(-40f, -1500f, d, f, rtl = false)) // short but quick flick
+        assertEquals(-1, SwipeDecision.direction(-150f, 0f, d, f, rtl = true)) // mirrored right-to-left
+        assertEquals(0, SwipeDecision.direction(-150f, 1500f, d, f, rtl = false)) // dragged, then flicked back: stay
+    }
+
+    @Test
+    fun `pinching zooms around the fingers and the photo can't be dragged off screen`() {
+        val w = 1000f
+        val h = 2000f
+        // Zoom 2x with the fingers at the top-left quarter: that spot of the photo stays under them.
+        val focus = Offset(250f, 500f)
+        val z = PhotoZoom.zoomAround(PhotoZoom(), 2f, focus, Offset.Zero, w, h)
+        assertEquals(2f, z.scale)
+        val centre = Offset(w / 2, h / 2)
+        val photoPointUnderFingers = centre + (focus - centre - z.offset) / z.scale
+        assertEquals(focus.x, photoPointUnderFingers.x, 0.01f)
+        assertEquals(focus.y, photoPointUnderFingers.y, 0.01f)
+        // Panning far is stopped at the photo's edge, and zooming back out recentres it.
+        val panned = PhotoZoom.zoomAround(z, 1f, focus, Offset(5_000f, 5_000f), w, h)
+        assertEquals(w / 2, panned.offset.x, 0.01f)
+        assertEquals(h / 2, panned.offset.y, 0.01f)
+        assertEquals(PhotoZoom(), PhotoZoom.zoomAround(panned, 0.1f, focus, Offset.Zero, w, h))
+    }
+
+    @Test
+    fun `swiping sideways moves between tabs`() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.waitForText("My collection")
+            compose.onRoot().performTouchInput { swipeLeft() }
+            compose.waitForText("Wanted")
+            compose.waitForText("Submariner Date")
+            compose.waitUntilGone("My collection")
+            compose.onRoot().performTouchInput { swipeRight() }
+            compose.waitForText("My collection")
+            // There's no tab before Collection: a swipe that way stays put.
+            compose.onRoot().performTouchInput { swipeRight() }
+            compose.waitForIdle()
+            compose.waitForText("My collection")
+        }
+    }
+
+    @Test
+    fun `back steps through the open tab and never jumps to Collection`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            compose.waitForText("My collection")
+            compose.clickText("Wanted", exact = true)
+            compose.waitForText("Submariner Date")
+            compose.clickText("Submariner Date")
+            compose.waitForText("Specs")
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            compose.waitForText("Submariner Date")
+            compose.waitUntilGone("Specs")
+            assertTrue(compose.onAllNodesWithText("My collection").fetchSemanticsNodes().isEmpty())
+            // On the tab's first screen Back belongs to the system (the app goes to the background)
+            // instead of switching to the Collection tab.
+            var appHandlesBack = true
+            scenario.onActivity { appHandlesBack = it.onBackPressedDispatcher.hasEnabledCallbacks() }
+            assertFalse(appHandlesBack)
+        }
+    }
+
+    @Test
+    fun `tapping a watch photo opens it full screen, and swiping the page changes its tab`() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.waitForText("My collection")
+            compose.clickText("Wanted", exact = true)
+            compose.clickText("Submariner Date")
+            compose.waitForText("Overview")
+            compose.onAllNodes(hasClickLabel("Open photo")).onFirst().performClick()
+            compose.waitUntil(10_000) { compose.onAllNodes(hasContentDescription("Close photo")).fetchSemanticsNodes().isNotEmpty() }
+            compose.onAllNodes(hasContentDescription("Close photo")).onFirst().performClick()
+            compose.waitUntil(10_000) { compose.onAllNodes(hasContentDescription("Close photo")).fetchSemanticsNodes().isEmpty() }
+            // From Wanted the watch opens on its Prices tab; go to Overview, then swipe left over its
+            // content: the Specs tab opens.
+            compose.clickText("Overview", exact = true)
+            compose.waitForText("At a glance")
+            val glance = compose.onAllNodes(hasText("At a glance", substring = true)).onFirst()
+            glance.performScrollTo()
+            compose.waitForIdle()
+            val y = glance.fetchSemanticsNode().boundsInRoot.center.y
+            compose.onRoot().performTouchInput { swipe(Offset(width * 0.85f, y), Offset(width * 0.15f, y), durationMillis = 200) }
+            compose.waitForText("Water resistance")
+        }
+    }
+
+    @Test
+    fun `long press on a collection watch offers actions`() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.waitForText("Speedmaster")
+            // The card in the list (the header above it can name the same watch).
+            val card = hasText("310.30.42.50.01.001", substring = true)
+            compose.onAllNodes(hasScrollToNodeAction()).onFirst().performScrollToNode(card)
+            compose.onAllNodes(card).onFirst().performTouchInput { longClick() }
+            compose.waitForText("Edit details")
+            compose.waitForText("Compare")
+            compose.clickText("Mark as sold", exact = true)
+            compose.waitUntil(10_000) { runBlocking { app.container.collection.get(owned)?.status } == OwnershipStatus.SOLD }
+        }
+    }
+
+    @Test
+    fun `long press on a search result adds it to the collection`() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.waitForText("My collection")
+            compose.clickText("Search", exact = true)
+            compose.waitUntil(15_000) { compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty() }
+            compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("pepsi")
+            compose.waitForText("126710BLRO")
+            compose.waitForText("1 watch")
+            compose.onAllNodes(hasText("GMT-Master II", substring = true)).onFirst().performTouchInput { longClick() }
+            compose.waitForText("Add to my collection")
+            compose.waitForText("Add to Wanted")
+            compose.clickText("Add to my collection", exact = true)
+            compose.waitUntil(10_000) {
+                runBlocking { app.container.database.collectionDao().getAll() }.any { it.reference.contains("126710BLRO") && it.status == OwnershipStatus.OWNED }
+            }
+        }
+    }
+
+    private fun hasClickLabel(label: String) =
+        SemanticsMatcher("click label is $label") { it.config.getOrNull(SemanticsActions.OnClick)?.label == label }
+
+    private fun ComposeTestRule.waitForText(text: String) {
+        waitUntil(timeoutMillis = 15_000) { onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isNotEmpty() }
+        waitForIdle()
+    }
+
+    private fun ComposeTestRule.waitUntilGone(text: String) {
+        waitUntil(timeoutMillis = 15_000) { onAllNodesWithText(text, substring = true).fetchSemanticsNodes().isEmpty() }
+    }
+
+    private fun ComposeTestRule.clickText(text: String, exact: Boolean = false) {
+        waitUntil(timeoutMillis = 15_000) { onAllNodes(hasText(text, substring = !exact)).fetchSemanticsNodes().isNotEmpty() }
+        onAllNodes(hasText(text, substring = !exact)).onFirst().performClick()
+        waitForIdle()
+    }
+}

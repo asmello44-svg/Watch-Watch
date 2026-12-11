@@ -259,14 +259,16 @@ class OnlineSourcesTest {
     }
 
     @Test
-    fun `reviews use one name per publication and leave out the publications' online shops`() = runBlocking {
+    fun `reviews use one name per publication and leave out shops and Hodinkee`() = runBlocking {
         routes["news.google.com/rss/search"] = {
             MockResponse().setHeader("Content-Type", "application/rss+xml").setBody(
                 """<?xml version="1.0" encoding="UTF-8"?><rss version="2.0"><channel><title>Google News</title>
                 <item><title>Hands-on with the Tudor Black Bay Fifty-Eight - Fratello Watches</title><link>https://news.google.com/rss/articles/a</link>
                   <pubDate>Tue, 08 Dec 2026 10:00:00 GMT</pubDate><source url="https://www.fratellowatches.com">Fratello Watches</source></item>
-                <item><title>Tudor Black Bay Fifty-Eight 39mm - HODINKEE Shop</title><link>https://news.google.com/rss/articles/b</link>
-                  <pubDate>Mon, 07 Dec 2026 10:00:00 GMT</pubDate><source url="https://shop.hodinkee.com">HODINKEE Shop</source></item>
+                <item><title>Tudor Black Bay Fifty-Eight 39mm - Monochrome Shop</title><link>https://news.google.com/rss/articles/b</link>
+                  <pubDate>Mon, 07 Dec 2026 10:00:00 GMT</pubDate><source url="https://shop.monochrome-watches.com">Monochrome Shop</source></item>
+                <item><title>A week on the wrist with the Black Bay Fifty-Eight - Hodinkee</title><link>https://news.google.com/rss/articles/d</link>
+                  <pubDate>Mon, 07 Dec 2026 09:00:00 GMT</pubDate><source url="https://www.hodinkee.com">Hodinkee</source></item>
                 <item><title>Black Bay Fifty-Eight rubber strap - aBlogtoWatch Store</title><link>https://news.google.com/rss/articles/c</link>
                   <pubDate>Sun, 06 Dec 2026 10:00:00 GMT</pubDate><source url="https://store.ablogtowatch.com">aBlogtoWatch Store</source></item>
                 </channel></rss>""",

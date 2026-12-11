@@ -1,0 +1,5 @@
+# Watch-Watcher's own code, compiled ahead of time once Android has optimized the app
+# (the libraries ship their own rules). Without this, the app's screens run interpreted
+# or JIT-compiled, which makes the first frames of each screen and animation stutter.
+HSPLcom/watchwatcher/app/**->**(**)**
+Lcom/watchwatcher/app/**;

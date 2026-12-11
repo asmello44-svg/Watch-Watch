@@ -10,7 +10,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -38,7 +37,7 @@ class CollectionViewModel(private val c: AppContainer) : ViewModel() {
     private val filter = MutableStateFlow(OwnershipStatus.OWNED)
     private val sort = MutableStateFlow(CollectionSort.RECENT)
 
-    private val catalogImages = c.catalog.all.map { all -> all.mapNotNull { w -> w.imageUrl?.takeIf { it.isNotBlank() }?.let { w.id to it } }.toMap() }
+    private val catalogImages = c.catalog.linkedPictures
 
     val state: StateFlow<CollectionUiState> = combine(c.collection.snapshot, filter, sort, c.settings.settings, catalogImages) { snap, f, s, settings, images ->
         val filtered = snap.items.filter { it.status == f }
@@ -54,4 +53,9 @@ class CollectionViewModel(private val c: AppContainer) : ViewModel() {
     fun setFilter(status: OwnershipStatus) { filter.value = status }
     fun setSort(s: CollectionSort) { sort.value = s }
     fun toggleWorn(itemId: Long) = viewModelScope.launch { c.collection.toggleWornToday(itemId) }
+
+    /** Moves a watch between owned and sold (a long-press shortcut; the watch keeps all its details). */
+    fun setStatus(item: CollectionItemEntity, status: OwnershipStatus) = viewModelScope.launch {
+        c.collection.get(item.id)?.let { c.collection.save(it.copy(status = status)) }
+    }
 }

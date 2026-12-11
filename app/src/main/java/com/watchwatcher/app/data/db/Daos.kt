@@ -12,10 +12,26 @@ import kotlinx.coroutines.flow.Flow
 /** A brand and one of its collections. */
 data class BrandFamily(val brand: String, val family: String?)
 
+/** A catalog watch's picture, for thumbnails of watches the user keeps or follows. */
+data class CatalogPicture(val id: String, val imageUrl: String)
+
+/** What choosing the featured watches needs, without loading every watch's details. */
+data class FeaturedKey(val id: String, val brand: String, val year: Int?, val updatedAt: Long)
+
 @Dao
 interface CatalogDao {
-    @Query("SELECT * FROM catalog_watches ORDER BY brand, model")
-    fun observeAll(): Flow<List<CatalogWatchEntity>>
+    /**
+     * Pictures of the catalog watches in the collection, the Wanted list or a price tracker.
+     * Small on purpose: the list screens only need these few, not all ~1,400 watches.
+     */
+    @Query(
+        """SELECT id, imageUrl FROM catalog_watches WHERE imageUrl IS NOT NULL AND imageUrl != ''
+        AND (id IN (SELECT catalogId FROM collection_items) OR id IN (SELECT catalogId FROM price_trackers))""",
+    )
+    fun observeLinkedPictures(): Flow<List<CatalogPicture>>
+
+    @Query("SELECT id, brand, year, updatedAt FROM catalog_watches WHERE imageUrl IS NOT NULL AND imageUrl != ''")
+    fun observeFeaturedKeys(): Flow<List<FeaturedKey>>
 
     @Query("SELECT * FROM catalog_watches WHERE id = :id")
     fun observe(id: String): Flow<CatalogWatchEntity?>
@@ -326,6 +342,9 @@ interface NewsDao {
 
     @Query("UPDATE news_articles SET notified = 1 WHERE id IN (:ids)")
     suspend fun markNotified(ids: List<String>)
+
+    @Query("DELETE FROM news_articles WHERE feedId LIKE :pattern OR sourceName LIKE :pattern OR url LIKE :pattern")
+    suspend fun deleteFromSource(pattern: String)
 
     @Query("DELETE FROM news_articles WHERE isBookmarked = 0 AND publishedAt < :before")
     suspend fun pruneOlderThan(before: Long)

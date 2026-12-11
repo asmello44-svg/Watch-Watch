@@ -18,7 +18,6 @@ object NewsFeeds {
         "https://news.google.com/rss/search?q=${Urls.encode(query)}&hl=en-US&gl=US&ceid=US:en"
 
     val defaults: List<NewsFeed> = listOf(
-        NewsFeed("hodinkee", "Hodinkee", googleNews("site:hodinkee.com when:14d"), "Hodinkee stories via Google News"),
         NewsFeed("fratello", "Fratello", "https://www.fratellowatches.com/feed/", "Reviews, launches and collector stories"),
         NewsFeed("monochrome", "Monochrome", "https://monochrome-watches.com/feed/", "In-depth reviews and novelties"),
         // aBlogtoWatch and WatchTime refuse apps that read their feeds directly, so their stories come via Google News.

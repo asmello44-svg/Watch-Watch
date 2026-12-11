@@ -44,11 +44,12 @@ class Converters {
         AccuracyReadingEntity::class,
         WatchDocumentEntity::class,
     ],
-    version = 3,
+    version = 4,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // catalog_watches.imageCheckedAt
         AutoMigration(from = 2, to = 3), // accuracy readings, receipts & warranty cards, collection_items.warrantyUntil
+        AutoMigration(from = 3, to = 4), // collection_items: how it was bought, papers date, certifications, extras
     ],
 )
 @TypeConverters(Converters::class)

@@ -38,6 +38,7 @@ import com.watchwatcher.app.data.db.OwnershipStatus
 import com.watchwatcher.app.data.db.PriceOfferEntity
 import com.watchwatcher.app.data.db.PricePointEntity
 import com.watchwatcher.app.data.db.WearEntity
+import com.watchwatcher.app.data.settings.ThemeMode
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
@@ -66,6 +67,7 @@ class AppScreenshotTest {
 
     @Before
     fun seed(): Unit = runBlocking {
+        NativeGraphicsWarmUp.ensure()
         WorkManagerTestInitHelper.initializeTestWorkManager(app)
         val c = app.container
         c.catalog.ensureSeeded()
@@ -132,7 +134,7 @@ class AppScreenshotTest {
         )
 
         val stories = listOf(
-            Triple("Introducing: Grand Seiko's new Evolution 9 hi-beat in Mount Iwate blue", NewsCategory.LAUNCH, "Hodinkee"),
+            Triple("Introducing: Grand Seiko's new Evolution 9 hi-beat in Mount Iwate blue", NewsCategory.LAUNCH, "Monochrome"),
             Triple("Tudor unveils the Black Bay 58 in 18k gold for 2027", NewsCategory.LAUNCH, "Fratello"),
             Triple("Hands-on review: the Omega Speedmaster Moonwatch, two years later", NewsCategory.REVIEW, "Monochrome"),
             Triple("The best dive watches under $5,000, from Tudor to Oris", NewsCategory.REVIEW, "Teddy Baldassarre"),
@@ -160,6 +162,19 @@ class AppScreenshotTest {
     fun googlebook() {
         RuntimeEnvironment.setQualifiers("w1280dp-h800dp-land-mdpi")
         tour("googlebook", wide = true)
+    }
+
+    @Test
+    fun `dark mode`() {
+        RuntimeEnvironment.setQualifiers("w411dp-h891dp-port-night-xhdpi")
+        runBlocking { app.container.settings.setThemeMode(ThemeMode.DARK) }
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.waitForText("Speedmaster")
+            compose.shot("phone-24-dark-collection")
+            compose.clickText("Wanted", exact = true)
+            compose.waitForText("Deals now")
+            compose.shot("phone-25-dark-wanted")
+        }
     }
 
     @Test

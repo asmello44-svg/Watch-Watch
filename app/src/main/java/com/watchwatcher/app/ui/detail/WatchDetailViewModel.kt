@@ -78,6 +78,8 @@ data class DetailUiState(
     val online: OnlineState = OnlineState(),
 ) {
     val brand: String get() = catalog?.brand ?: item?.brand.orEmpty()
+    /** A pull-to-refresh is running: prices being checked, or reviews or videos reloading. */
+    val refreshing: Boolean get() = online.pricesRefreshing || online.reviews is Section.Loading || online.videos is Section.Loading
     val model: String get() = catalog?.model ?: item?.model.orEmpty()
     val reference: String get() = catalog?.reference?.takeIf { it.isNotBlank() } ?: item?.reference.orEmpty()
     val family: String? get() = catalog?.family
@@ -247,6 +249,13 @@ class WatchDetailViewModel(
         )
         _events.emit(DetailEvent.Message("Tracking prices for ${s.brand} ${s.model}"))
         refreshPrices(id)
+    }
+
+    /** Pull-to-refresh: checks prices again (when tracked) and reloads reviews and videos already shown. */
+    fun refreshAll() {
+        refreshPrices()
+        if (online.value.reviews !is Section.Idle) loadReviews(force = true)
+        if (online.value.videos !is Section.Idle) loadVideos(force = true)
     }
 
     fun refreshPrices(trackerId: Long? = null) = viewModelScope.launch {

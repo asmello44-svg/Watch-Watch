@@ -1,5 +1,6 @@
 package com.watchwatcher.app.data.catalog
 
+import com.watchwatcher.app.data.news.NewsRepository
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -150,13 +151,34 @@ class CatalogDatabaseTest {
     fun `saved stories stay in Saved however many newer stories arrive`() = runBlocking {
         val dao = db.newsDao()
         val now = System.currentTimeMillis()
-        val old = NewsArticleEntity(id = "old", title = "A story worth keeping", url = "https://example.com/old", sourceName = "Hodinkee", feedId = "hodinkee", publishedAt = now - 50L * 86_400_000)
+        val old = NewsArticleEntity(id = "old", title = "A story worth keeping", url = "https://example.com/old", sourceName = "Fratello", feedId = "fratello", publishedAt = now - 50L * 86_400_000)
         dao.insertAll(listOf(old))
         dao.setBookmarked("old", true)
         dao.insertAll((1..320).map { i -> old.copy(id = "n$i", title = "Story $i", url = "https://example.com/$i", publishedAt = now - i * 60_000L) })
 
         assertTrue(dao.observeLatest().first().none { it.id == "old" })
         assertEquals(listOf("old"), dao.observeBookmarked().first().map { it.id })
+    }
+
+    @Test
+    fun `stories from Hodinkee are removed, saved ones included`() = runBlocking {
+        val dao = db.newsDao()
+        val now = System.currentTimeMillis()
+        val keep = NewsArticleEntity(id = "keep", title = "Fratello story", url = "https://www.fratellowatches.com/a", sourceName = "Fratello", feedId = "fratello", publishedAt = now)
+        dao.insertAll(
+            listOf(
+                keep,
+                keep.copy(id = "feed", title = "From the old Hodinkee feed", url = "https://news.google.com/rss/articles/x", sourceName = "Hodinkee", feedId = "hodinkee"),
+                keep.copy(id = "via-search", title = "Hodinkee via a search feed", url = "https://news.google.com/rss/articles/y", sourceName = "HODINKEE", feedId = "launches"),
+                keep.copy(id = "saved", title = "Saved Hodinkee story", url = "https://www.hodinkee.com/articles/z", sourceName = "Watch press", feedId = "industry"),
+            ),
+        )
+        dao.setBookmarked("saved", true)
+
+        NewsRepository(Http(okhttp3.OkHttpClient()), dao, settings).removeExcluded()
+
+        assertEquals(listOf("keep"), dao.observeLatest().first().map { it.id })
+        assertTrue(dao.observeBookmarked().first().isEmpty())
     }
 
     @Test

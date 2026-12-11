@@ -1,5 +1,6 @@
 package com.watchwatcher.app.data.news
 
+import com.watchwatcher.app.data.ExcludedSources
 import com.watchwatcher.app.data.db.NewsArticleEntity
 import com.watchwatcher.app.data.db.NewsDao
 import com.watchwatcher.app.data.net.Http
@@ -32,10 +33,14 @@ class NewsRepository(
     suspend fun setBookmarked(id: String, bookmarked: Boolean) = dao.setBookmarked(id, bookmarked)
     suspend fun markNotified(ids: List<String>) = dao.markNotified(ids)
 
+    /** Deletes stories from sources the app no longer shows (see [ExcludedSources]), saved ones included. */
+    suspend fun removeExcluded() = ExcludedSources.likePatterns.forEach { dao.deleteFromSource(it) }
+
     /** Fetches every enabled feed and stores articles we haven't seen before. */
     suspend fun sync(): NewsSyncResult = coroutineScope {
         val s = settings.current()
         val enabled = feeds(s).filter { it.second }.map { it.first }
+        removeExcluded()
         val known = dao.allIds().toHashSet()
         val failed: MutableList<String> = java.util.Collections.synchronizedList(mutableListOf())
         val fetched = enabled.map { feed ->
@@ -57,7 +62,7 @@ class NewsRepository(
         val xml = http.get(feed.url)
         val parsed = FeedParser.parse(xml, feed.url)
         val now = System.currentTimeMillis()
-        return parsed.items.map { item ->
+        return parsed.items.filterNot { ExcludedSources.matches(it.sourceName, it.sourceUrl, it.link) }.map { item ->
             NewsArticleEntity(
                 id = idFor(item.link),
                 title = item.title,

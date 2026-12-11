@@ -166,7 +166,6 @@ object Shops {
         Shop("Saks Fifth Avenue", listOf("saksfifthavenue.com"), ShopType.AUTHORIZED, aliases = listOf("Saks")),
         Shop("Bloomingdale's", listOf("bloomingdales.com"), ShopType.AUTHORIZED),
         Shop("Macy's", listOf("macys.com"), ShopType.AUTHORIZED),
-        Shop("Hodinkee Shop", listOf("hodinkee.com"), ShopType.AUTHORIZED, aliases = listOf("Hodinkee")),
         Shop("The 1916 Company", listOf("the1916company.com", "watchbox.com"), ShopType.PRE_OWNED, aliases = listOf("WatchBox", "Govberg", "Hyde Park Jewelers")),
         Shop("Bob's Watches", listOf("bobswatches.com"), ShopType.PRE_OWNED),
         Shop("Crown & Caliber", listOf("crownandcaliber.com"), ShopType.PRE_OWNED),

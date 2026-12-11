@@ -1,5 +1,6 @@
 package com.watchwatcher.app.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -79,11 +80,19 @@ data class CollectionItemEntity(
     val purchaseDate: Long? = null,
     val purchasePrice: Double? = null,
     val purchasedFrom: String? = null,
+    /** How it was bought: "Authorized dealer", "Private sale"… (see Provenance.CHANNELS). */
+    val purchaseChannel: String? = null,
     val soldPrice: Double? = null,
     val serialNumber: String? = null,
     val condition: String? = null,
     val hasBox: Boolean = false,
     val hasPapers: Boolean = false,
+    /** The date on the warranty card or papers (epoch millis). */
+    val papersDate: Long? = null,
+    /** Certificates that vouch for it: certified pre-owned, chronometer certificate… */
+    @ColumnInfo(defaultValue = "[]") val certifications: List<String> = emptyList(),
+    /** What else came with it: hang tags, extra links, a spare strap… */
+    @ColumnInfo(defaultValue = "[]") val extras: List<String> = emptyList(),
     val lastServiceDate: Long? = null,
     val serviceIntervalYears: Int? = 5,
     /** When the manufacturer's warranty runs out (epoch millis). */

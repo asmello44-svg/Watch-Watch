@@ -12,6 +12,7 @@ import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -24,11 +25,15 @@ data class EditForm(
     val purchasePrice: String = "",
     val purchaseDate: Long? = null,
     val purchasedFrom: String = "",
+    val purchaseChannel: String = "",
     val soldPrice: String = "",
     val serialNumber: String = "",
     val condition: String = "",
     val hasBox: Boolean = false,
     val hasPapers: Boolean = false,
+    val papersDate: Long? = null,
+    val certifications: Set<String> = emptySet(),
+    val extras: Set<String> = emptySet(),
     val lastServiceDate: Long? = null,
     val serviceIntervalYears: String = "5",
     val warrantyUntil: Long? = null,
@@ -41,6 +46,9 @@ data class EditUiState(
     val isNew: Boolean = true,
     val form: EditForm = EditForm(),
     val showErrors: Boolean = false,
+    /** The user's shops and preferred dealer, offered as quick picks for "Bought from". */
+    val trustedShops: Set<String> = emptySet(),
+    val preferredDealer: String = "",
 ) {
     val valid: Boolean get() = form.brand.isNotBlank() && form.model.isNotBlank()
 }
@@ -69,10 +77,13 @@ class EditItemViewModel(
                 prefill.isNotBlank() -> splitName(prefill)
                 else -> null
             } ?: EditForm()
+            val settings = c.settings.settings.first()
             _state.value = EditUiState(
                 loading = false,
                 isNew = existing == null,
                 form = if (existing == null && wishlist) form.copy(status = OwnershipStatus.WISHLIST) else form,
+                trustedShops = settings.trustedSellers,
+                preferredDealer = settings.dealer,
             )
         }
     }
@@ -115,11 +126,15 @@ class EditItemViewModel(
             purchasePrice = StructuredDataExtractor.parsePrice(f.purchasePrice),
             purchaseDate = f.purchaseDate,
             purchasedFrom = f.purchasedFrom.trim().ifBlank { null },
+            purchaseChannel = f.purchaseChannel.ifBlank { null },
             soldPrice = StructuredDataExtractor.parsePrice(f.soldPrice),
             serialNumber = f.serialNumber.trim().ifBlank { null },
             condition = f.condition.ifBlank { null },
             hasBox = f.hasBox,
             hasPapers = f.hasPapers,
+            papersDate = f.papersDate.takeIf { f.hasPapers },
+            certifications = f.certifications.toList(),
+            extras = f.extras.toList(),
             lastServiceDate = f.lastServiceDate,
             serviceIntervalYears = f.serviceIntervalYears.toIntOrNull(),
             warrantyUntil = f.warrantyUntil,
@@ -140,11 +155,15 @@ class EditItemViewModel(
         purchasePrice = purchasePrice?.let { if (it % 1.0 == 0.0) it.toLong().toString() else it.toString() }.orEmpty(),
         purchaseDate = purchaseDate,
         purchasedFrom = purchasedFrom.orEmpty(),
+        purchaseChannel = purchaseChannel.orEmpty(),
         soldPrice = soldPrice?.toLong()?.toString().orEmpty(),
         serialNumber = serialNumber.orEmpty(),
         condition = condition.orEmpty(),
         hasBox = hasBox,
         hasPapers = hasPapers,
+        papersDate = papersDate,
+        certifications = certifications.toSet(),
+        extras = extras.toSet(),
         lastServiceDate = lastServiceDate,
         serviceIntervalYears = serviceIntervalYears?.toString().orEmpty(),
         warrantyUntil = warrantyUntil,

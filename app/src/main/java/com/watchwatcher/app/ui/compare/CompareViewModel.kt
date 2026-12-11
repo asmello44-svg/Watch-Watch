@@ -30,7 +30,7 @@ data class PickerState(val query: String = "", val options: List<PickOption> = e
 private data class Picking(
     val query: String,
     val items: List<com.watchwatcher.app.data.db.CollectionItemEntity>,
-    val catalog: List<com.watchwatcher.app.data.db.CatalogWatchEntity>,
+    val images: Map<String, String>,
     val chosen: Set<String>,
 )
 
@@ -48,11 +48,10 @@ class CompareViewModel(private val c: AppContainer, first: String, second: Strin
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CompareUiState())
 
-    val picker: StateFlow<PickerState> = combine(query.debounce { if (it.isBlank()) 0L else 150L }, c.collection.items, c.catalog.all, keys) { q, items, catalog, k ->
-        Picking(q, items, catalog, setOf(k.first, k.second))
+    val picker: StateFlow<PickerState> = combine(query.debounce { if (it.isBlank()) 0L else 150L }, c.collection.items, c.catalog.linkedPictures, keys) { q, items, images, k ->
+        Picking(q, items, images, setOf(k.first, k.second))
     }
-        .mapLatest { (q, items, catalog, chosen) ->
-            val images = catalog.associate { it.id to it.imageUrl }
+        .mapLatest { (q, items, images, chosen) ->
             val mine = items.filter { it.status != OwnershipStatus.SOLD }
                 .sortedWith(compareBy({ it.status.ordinal }, { it.brand.lowercase() }, { it.model.lowercase() }))
                 .map { PickOption(CompareWatch.itemKey(it.id), it.brand, it.displayName, it.reference, it.imageUri ?: it.catalogId?.let(images::get), noteFor(it.status)) }

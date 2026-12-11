@@ -1,5 +1,6 @@
 package com.watchwatcher.app.data.reviews
 
+import com.watchwatcher.app.data.ExcludedSources
 import com.watchwatcher.app.data.catalog.SearchNormalizer
 import com.watchwatcher.app.data.net.Http
 import com.watchwatcher.app.data.net.Urls
@@ -47,8 +48,9 @@ class ReviewRepository(private val http: Http) {
         val sites = PUBLICATIONS.joinToString(" OR ") { "site:${it.domain.removePrefix("www.")}" }
         val url = NewsFeeds.searchFeed("\"$subject\" ($sites)")
         return FeedParser.parse(http.get(url), url).items.mapNotNull { item ->
-            // Google News also lists the publications' online shops (shop.hodinkee.com): product pages, not reviews.
+            // Google News also lists the publications' online shops (shop.<publication>.com): product pages, not reviews.
             if (isShop(item.sourceUrl, item.sourceName)) return@mapNotNull null
+            if (ExcludedSources.matches(item.sourceName, item.sourceUrl, item.link)) return@mapNotNull null
             Review(
                 title = item.title,
                 url = item.link,
@@ -103,7 +105,6 @@ class ReviewRepository(private val http: Http) {
         private val SHOP_NAME = Regex("\\b(shop|store)$", RegexOption.IGNORE_CASE)
 
         val PUBLICATIONS = listOf(
-            Publication("Hodinkee", "www.hodinkee.com", wordpress = false),
             Publication("Fratello", "www.fratellowatches.com", wordpress = true),
             Publication("Monochrome", "monochrome-watches.com", wordpress = true),
             Publication("aBlogtoWatch", "www.ablogtowatch.com", wordpress = true),

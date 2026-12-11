@@ -1,5 +1,7 @@
 package com.watchwatcher.app.ui.theme
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.lerp
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -87,7 +89,22 @@ fun schemeFor(seed: Long, style: ColorStyle, dark: Boolean): ColorScheme {
         onSecondaryFixed = c(s.onSecondaryFixed), onSecondaryFixedVariant = c(s.onSecondaryFixedVariant),
         tertiaryFixed = c(s.tertiaryFixed), tertiaryFixedDim = c(s.tertiaryFixedDim),
         onTertiaryFixed = c(s.onTertiaryFixed), onTertiaryFixedVariant = c(s.onTertiaryFixedVariant),
-    )
+    ).let { if (dark) it.withDarkContainers() else it }
+}
+
+/**
+ * In dark mode the 2025 color spec can make a container pale, with dark text on it. Screens
+ * put accent text (primary, tertiary, onSurfaceVariant) on containers and expect a container
+ * to be as dark as the page around it, so a pale container trades places with its text color.
+ */
+internal fun ColorScheme.withDarkContainers(): ColorScheme {
+    fun Color.paler(than: Color) = luminance() > than.luminance()
+    var s = this
+    if (primaryContainer.paler(onPrimaryContainer)) s = s.copy(primaryContainer = onPrimaryContainer, onPrimaryContainer = primaryContainer)
+    if (secondaryContainer.paler(onSecondaryContainer)) s = s.copy(secondaryContainer = onSecondaryContainer, onSecondaryContainer = secondaryContainer)
+    if (tertiaryContainer.paler(onTertiaryContainer)) s = s.copy(tertiaryContainer = onTertiaryContainer, onTertiaryContainer = tertiaryContainer)
+    if (errorContainer.paler(onErrorContainer)) s = s.copy(errorContainer = onErrorContainer, onErrorContainer = errorContainer)
+    return s
 }
 
 /** Whether "Your wallpaper" can be offered: Android builds wallpaper colors from Android 12. */
@@ -120,7 +137,9 @@ fun WatchWatcherTheme(
     androidx.compose.runtime.CompositionLocalProvider(LocalExtendedColors provides extended) {
         MaterialExpressiveTheme(
             colorScheme = colors,
-            motionScheme = MotionScheme.expressive(),
+            // Standard motion: quicker, settled springs. Expressive's bouncier, slower springs made the
+            // app feel sluggish; shapes, colors and type stay expressive.
+            motionScheme = MotionScheme.standard(),
             shapes = ExpressiveShapes,
             typography = MaterialTheme.typography,
             content = content,
@@ -132,3 +151,10 @@ object WatchTheme {
     val extended: ExtendedColors
         @Composable get() = LocalExtendedColors.current
 }
+
+/**
+ * This color moved toward white or black, whichever it's already nearer, by [fraction]. Softens a
+ * container without losing contrast with the text on it: the 2025 dark schemes have light
+ * containers with dark text, which a fade toward the (black) dark surface would turn muddy.
+ */
+fun Color.softened(fraction: Float): Color = lerp(this, if (luminance() > 0.5f) Color.White else Color.Black, fraction)
