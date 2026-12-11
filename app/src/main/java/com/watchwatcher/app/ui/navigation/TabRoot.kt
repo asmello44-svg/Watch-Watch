@@ -15,7 +15,12 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.layer.GraphicsLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -30,9 +35,11 @@ import kotlinx.coroutines.flow.first
  *
  * Navigation builds a screen while it's in view and drops it once another one covers it, so Back from
  * a watch page rebuilt the whole list in the first frame of the slide back: the screen froze, then
- * jumped. Instead, the first screen is drawn by [TabRootLayer], beneath the tab's NavHost, and kept.
- * In the NavHost it's an empty, see-through [Slot]: wherever Navigation shows that slot (on its own,
- * under a screen sliding in or out, or following a Back gesture) the screen beneath shows through.
+ * jumped. Instead, the first screen is built and kept by [TabRootLayer], beneath the tab's NavHost.
+ * In the NavHost it's a [Slot] that paints the kept screen's picture: wherever Navigation moves that
+ * slot (on its own, shifting back under a screen sliding in or out, or following a Back gesture) the
+ * first screen moves exactly like any other screen. Touches reach the kept screen itself, which sits
+ * where the slot rests.
  *
  * Once covered, the screen isn't placed (so not drawn), can't be touched, is hidden from
  * accessibility services and gives up the keyboard focus; like any covered screen it's paused (its
@@ -45,14 +52,17 @@ internal class TabRoot {
 
     val showing: Boolean get() = slots > 0
 
-    /** Stands in for the first screen in the NavHost. */
+    /** The first screen's picture, painted by the slot. */
+    internal var picture by mutableStateOf<GraphicsLayer?>(null)
+
+    /** Stands in for the first screen in the NavHost, and paints it. */
     @Composable
     fun Slot() {
         DisposableEffect(this) {
             slots++
             onDispose { slots-- }
         }
-        Spacer(Modifier.fillMaxSize())
+        Spacer(Modifier.fillMaxSize().drawBehind { picture?.takeUnless { it.isReleased }?.let { drawLayer(it) } })
     }
 }
 
@@ -61,6 +71,11 @@ internal class TabRoot {
 internal fun TabRootLayer(root: TabRoot, entry: NavBackStackEntry, content: @Composable () -> Unit) {
     val holder = rememberSaveableStateHolder()
     val showing = root.showing
+    val picture = rememberGraphicsLayer()
+    DisposableEffect(root, picture) {
+        root.picture = picture
+        onDispose { if (root.picture === picture) root.picture = null }
+    }
     Layout(
         content = {
             // Its dialogs and menus close while it's covered, and come back with it.
@@ -71,6 +86,8 @@ internal fun TabRootLayer(root: TabRoot, entry: NavBackStackEntry, content: @Com
         modifier = Modifier
             .fillMaxSize()
             .zIndex(-1f)
+            // Drawn into the picture the slot paints, not here: the slot is where Navigation moves it.
+            .drawWithContent { picture.record { this@drawWithContent.drawContent() } }
             .then(if (showing) Modifier else Modifier.clearAndSetSemantics {})
             .releaseFocusWhenHidden(!showing),
     ) { measurables, constraints ->

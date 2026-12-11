@@ -1,6 +1,5 @@
 package com.watchwatcher.app.ui.common
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -63,6 +62,9 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
+import coil3.request.crossfade
+import coil3.request.ImageRequest
+import coil3.compose.LocalPlatformContext
 import com.watchwatcher.app.data.net.PictureUrls
 import com.watchwatcher.app.ui.theme.WatchTheme
 
@@ -107,17 +109,41 @@ fun WatchArt(
     Box(modifier.clip(shape).then(plate), contentAlignment = Alignment.Center) {
         if (!showPicture || !productPhoto) BrandMark(brand, Modifier.fillMaxSize(0.72f))
         if (showPicture) {
+            val sized = if (productPhoto) PictureUrls.sized(imageUrl, pictureSizePx) else imageUrl
+            val photoModifier = if (productPhoto) Modifier.fillMaxSize().padding(productPhotoInset(shape)) else Modifier.fillMaxSize()
+            val fit = if (productPhoto) ContentScale.Fit else contentScale
+            // A large photo (a watch page's) is a different download from the list's copy. Until it
+            // arrives, the list's copy, usually already on the phone, stands in, so the page doesn't
+            // slide in with an empty plate.
+            val standIn = if (productPhoto && pictureSizePx > PictureUrls.THUMBNAIL_PX) PictureUrls.sized(imageUrl, PictureUrls.THUMBNAIL_PX)?.takeIf { it != sized } else null
+            var arrived by remember(sized) { mutableStateOf(false) }
+            var sharp by remember(sized) { mutableStateOf(false) }
+            // It goes once the large photo has finished fading in over it.
+            if (standIn != null && arrived && !sharp) LaunchedEffect(sized) { delay(STAND_IN_FADE_MS); sharp = true }
+            if (standIn != null && !sharp) {
+                val context = LocalPlatformContext.current
+                AsyncImage(
+                    model = remember(standIn) { ImageRequest.Builder(context).data(standIn).crossfade(false).build() },
+                    contentDescription = null,
+                    contentScale = fit,
+                    modifier = photoModifier,
+                )
+            }
             // AsyncImage rather than SubcomposeAsyncImage: subcomposition is too slow for scrolling lists.
             AsyncImage(
-                model = if (productPhoto) PictureUrls.sized(imageUrl, pictureSizePx) else imageUrl,
+                model = sized,
                 contentDescription = brand,
-                contentScale = if (productPhoto) ContentScale.Fit else contentScale,
-                modifier = if (productPhoto) Modifier.fillMaxSize().padding(productPhotoInset(shape)) else Modifier.fillMaxSize(),
+                contentScale = fit,
+                modifier = photoModifier,
+                onSuccess = { arrived = true },
                 onError = { failed = true },
             )
         }
     }
 }
+
+/** Longer than the photo's fade-in (Coil's 200 ms crossfade). */
+private const val STAND_IN_FADE_MS = 400L
 
 /** A photo from the web (brand or dealer product shot) rather than one the owner took. */
 fun isProductPhoto(url: String?): Boolean =
@@ -359,11 +385,6 @@ fun ContentCard(
     Surface(modifier.fillMaxWidth(), shape = MaterialTheme.shapes.large, color = container) {
         Column(Modifier.padding(padding), content = content)
     }
-}
-
-@Composable
-fun Expandable(visible: Boolean, content: @Composable () -> Unit) {
-    AnimatedVisibility(visible) { content() }
 }
 
 /** Constrains page content to a readable width on laptops and large tablets. */

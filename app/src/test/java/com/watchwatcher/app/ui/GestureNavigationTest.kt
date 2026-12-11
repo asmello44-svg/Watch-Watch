@@ -136,6 +136,74 @@ class GestureNavigationTest {
     }
 
     @Test
+    fun `a drag moves both tabs with the finger, a short one goes back and a long one goes on`() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            fun x(text: String) = compose.onAllNodesWithText(text).onFirst().fetchSemanticsNode().positionInRoot.x
+            compose.waitForText("My collection")
+            compose.clickText("Wanted", exact = true)
+            compose.waitForText("Submariner Date")
+            compose.waitUntilGone("My collection")
+            val wantedAtRest = x("Submariner Date")
+            compose.clickText("Collection", exact = true)
+            compose.waitForText("My collection")
+            compose.waitUntilGone("Submariner Date")
+            val width = compose.onRoot().fetchSemanticsNode().boundsInRoot.width
+            val collectionAtRest = x("My collection")
+
+            // A slow drag a fifth of the way across, finger still down.
+            compose.onRoot().performTouchInput {
+                down(center)
+                repeat(30) { moveBy(Offset(-width * 0.2f / 30, 0f), delayMillis = 40) }
+            }
+            compose.waitForIdle()
+            val moved = x("My collection") - collectionAtRest
+            assertTrue("Collection follows the finger: $moved of $width", moved < -width * 0.12f && moved > -width * 0.22f)
+            // Wanted sits exactly one page to the right and moves with it: no gap, no lag.
+            val wantedShift = x("Submariner Date") - wantedAtRest
+            assertEquals("Wanted is a page behind Collection", width + moved, wantedShift, 2f)
+
+            // Let go: not far or fast enough, so both pages go back and nothing switches.
+            compose.onRoot().performTouchInput { up() }
+            compose.waitForIdle()
+            compose.waitUntilGone("Submariner Date")
+            assertEquals(collectionAtRest, x("My collection"), 1f)
+            assertTrue(compose.onAllNodes(hasText("Collection") and isSelected()).fetchSemanticsNodes().isNotEmpty())
+
+            // A slow drag past a third of the screen carries on to Wanted.
+            compose.onRoot().performTouchInput {
+                down(center)
+                repeat(30) { moveBy(Offset(-width * 0.45f / 30, 0f), delayMillis = 40) }
+                up()
+            }
+            compose.waitForText("Submariner Date")
+            compose.waitUntilGone("My collection")
+            assertEquals(wantedAtRest, x("Submariner Date"), 1f)
+            assertTrue(compose.onAllNodes(hasText("Wanted") and isSelected()).fetchSemanticsNodes().isNotEmpty())
+        }
+    }
+
+    @Test
+    fun `dragging past the first tab gives a little and springs back`() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            fun x(text: String) = compose.onAllNodesWithText(text).onFirst().fetchSemanticsNode().positionInRoot.x
+            compose.waitForText("My collection")
+            val atRest = x("My collection")
+            val width = compose.onRoot().fetchSemanticsNode().boundsInRoot.width
+            compose.onRoot().performTouchInput {
+                down(center)
+                repeat(30) { moveBy(Offset(width * 0.5f / 30, 0f), delayMillis = 40) }
+            }
+            compose.waitForIdle()
+            val give = x("My collection") - atRest
+            val limit = 24 * app.resources.displayMetrics.density
+            assertTrue("a small give at the edge: $give", give > 0f && give <= limit + 1f)
+            compose.onRoot().performTouchInput { up() }
+            compose.waitForIdle()
+            assertEquals(atRest, x("My collection"), 1f)
+        }
+    }
+
+    @Test
     fun `switching tabs moves the two screens side by side, fully drawn`() {
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.waitForText("My collection")

@@ -1,7 +1,6 @@
 package com.watchwatcher.app.ui.common
 
 import androidx.compose.animation.core.animate
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
@@ -35,6 +34,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.lerp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.Job
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
@@ -86,20 +87,24 @@ fun PhotoViewer(imageUrl: String, title: String, onDismiss: () -> Unit) {
         var zoom by remember { mutableStateOf(PhotoZoom()) }
         var dismissDrag by remember { mutableFloatStateOf(0f) }
         val scope = rememberCoroutineScope()
+        // The zoom or spring-back still playing; a new touch stops it, so the finger takes over.
+        var moving by remember { mutableStateOf<Job?>(null) }
         val closeAfterPx = with(LocalDensity.current) { 120.dp.toPx() }
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val w = constraints.maxWidth.toFloat()
             val h = constraints.maxHeight.toFloat()
-            val fade = (dismissDrag / (h * 0.5f)).coerceIn(0f, 1f)
+            // Read while drawing, not composing: dragging the photo down redraws, it doesn't rebuild.
+            fun fade() = (dismissDrag / (h * 0.5f)).coerceIn(0f, 1f)
 
             fun animateTo(target: PhotoZoom) {
                 val from = zoom
-                scope.launch {
+                moving?.cancel()
+                moving = scope.launch {
                     animate(0f, 1f) { t, _ -> zoom = PhotoZoom(from.scale + (target.scale - from.scale) * t, lerp(from.offset, target.offset, t)) }
                 }
             }
 
-            Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 1f - fade * 0.7f)))
+            Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black.copy(alpha = 1f - fade() * 0.7f)) })
             AsyncImage(
                 model = if (isProductPhoto(imageUrl)) PictureUrls.sized(imageUrl, 2000) else imageUrl,
                 contentDescription = title,
@@ -109,6 +114,7 @@ fun PhotoViewer(imageUrl: String, title: String, onDismiss: () -> Unit) {
                     .pointerInput(w, h) {
                         awaitEachGesture {
                             awaitFirstDown(requireUnconsumed = false)
+                            moving?.cancel()
                             var draggingDown = false
                             do {
                                 val event = awaitPointerEvent()
@@ -125,7 +131,7 @@ fun PhotoViewer(imageUrl: String, title: String, onDismiss: () -> Unit) {
                                 event.changes.forEach { if (it.positionChanged()) it.consume() }
                             } while (event.changes.any { it.pressed })
                             if (dismissDrag > closeAfterPx) onDismiss()
-                            else if (dismissDrag > 0f) scope.launch { animate(dismissDrag, 0f) { v, _ -> dismissDrag = v } }
+                            else if (dismissDrag > 0f) moving = scope.launch { animate(dismissDrag, 0f) { v, _ -> dismissDrag = v } }
                         }
                     }
                     .pointerInput(w, h) {
@@ -146,7 +152,7 @@ fun PhotoViewer(imageUrl: String, title: String, onDismiss: () -> Unit) {
                     },
             )
             Row(
-                Modifier.fillMaxWidth().safeDrawingPadding().padding(8.dp).graphicsLayer { alpha = 1f - fade },
+                Modifier.fillMaxWidth().safeDrawingPadding().padding(8.dp).graphicsLayer { alpha = 1f - fade() },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
