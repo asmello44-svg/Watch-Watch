@@ -5,10 +5,13 @@ import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.isFocused
+import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.longClick
 import androidx.compose.ui.test.onAllNodesWithText
@@ -185,6 +188,22 @@ class GestureNavigationTest {
     }
 
     @Test
+    fun `swiping the featured carousel scrolls it and stays on Search`() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.waitForText("My collection")
+            compose.clickText("Search", exact = true)
+            compose.waitForText("Featured references")
+            val header = compose.onAllNodesWithText("Featured references").onFirst().fetchSemanticsNode().boundsInRoot
+            // Just below the header, over the carousel's cards.
+            val y = header.bottom + 120 * app.resources.displayMetrics.density
+            compose.onRoot().performTouchInput { swipe(Offset(width * 0.85f, y), Offset(width * 0.15f, y), durationMillis = 250) }
+            compose.waitForIdle()
+            compose.waitForText("Featured references")
+            assertTrue(compose.onAllNodesWithText("Price tracker").fetchSemanticsNodes().isEmpty())
+        }
+    }
+
+    @Test
     fun `back steps through the open tab and never jumps to Collection`() {
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
             compose.waitForText("My collection")
@@ -201,6 +220,70 @@ class GestureNavigationTest {
             var appHandlesBack = true
             scenario.onActivity { appHandlesBack = it.onBackPressedDispatcher.hasEnabledCallbacks() }
             assertFalse(appHandlesBack)
+        }
+    }
+
+    @Test
+    fun `a quick double tap opens a watch once, and a double back goes back once`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            compose.waitForText("My collection")
+            compose.clickText("Wanted", exact = true)
+            compose.waitForText("Submariner Date")
+            compose.mainClock.autoAdvance = false
+            compose.onAllNodesWithText("Submariner Date").onFirst().performClick()
+            compose.mainClock.advanceTimeBy(48)
+            compose.onAllNodesWithText("Submariner Date").onFirst().performClick()
+            compose.mainClock.autoAdvance = true
+            compose.waitForText("Specs")
+            // One Back is enough to close it: only one watch page was opened.
+            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+            compose.waitUntilGone("Specs")
+            compose.waitForText("Submariner Date")
+
+            // Two quick taps on the top bar's back arrow close the watch, and stay on the Wanted list
+            // instead of closing the list too and leaving an empty window.
+            compose.clickText("Submariner Date")
+            compose.waitForText("Specs")
+            compose.mainClock.autoAdvance = false
+            compose.onAllNodesWithContentDescription("Back").onFirst().performClick()
+            compose.mainClock.advanceTimeBy(48)
+            compose.onAllNodesWithContentDescription("Back").onFirst().performClick()
+            compose.mainClock.autoAdvance = true
+            compose.waitUntilGone("Specs")
+            compose.waitForText("Submariner Date")
+            assertTrue(compose.onAllNodesWithText("My collection").fetchSemanticsNodes().isEmpty())
+        }
+    }
+
+    @Test
+    fun `search opens the keyboard once, not again after rotating`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            compose.waitForText("My collection")
+            compose.clickText("Prices", exact = true)
+            compose.waitForText("Track a watch")
+            compose.clickText("Track a watch")
+            compose.waitUntil(15_000) { compose.onAllNodes(isFocused()).fetchSemanticsNodes().isNotEmpty() }
+            scenario.recreate()
+            compose.waitForText("Featured references")
+            compose.waitForIdle()
+            assertTrue(compose.onAllNodes(isFocused()).fetchSemanticsNodes().isEmpty())
+        }
+    }
+
+    @Test
+    fun `the bottom bar stays on a watch page, and its tab takes you back to the list`() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.waitForText("My collection")
+            compose.clickText("Wanted", exact = true)
+            compose.waitForText("Submariner Date")
+            compose.clickText("Submariner Date")
+            compose.waitForText("Specs")
+            val wantedTab = hasText("Wanted") and isSelected()
+            assertEquals(1, compose.onAllNodes(wantedTab).fetchSemanticsNodes().size)
+            compose.onAllNodes(wantedTab).onFirst().performClick()
+            compose.waitUntilGone("Specs")
+            compose.waitForText("Submariner Date")
+            assertTrue(compose.onAllNodesWithText("My collection").fetchSemanticsNodes().isEmpty())
         }
     }
 

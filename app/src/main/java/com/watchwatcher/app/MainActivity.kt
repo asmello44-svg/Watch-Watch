@@ -1,18 +1,26 @@
 package com.watchwatcher.app
 
+import android.app.UiModeManager
 import android.content.Intent
+import android.graphics.Color
+import android.graphics.drawable.ColorDrawable
+import android.os.Build
 import android.os.Bundle
 import android.view.KeyEvent
 import android.view.KeyboardShortcutGroup
 import android.view.KeyboardShortcutInfo
 import android.view.Menu
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.watchwatcher.app.data.settings.ThemeMode
 import com.watchwatcher.app.data.specs.ManufacturerSpecsService
 import com.watchwatcher.app.notifications.DeepLink
 import com.watchwatcher.app.ui.common.openUrl
@@ -46,10 +54,47 @@ class MainActivity : ComponentActivity() {
                 settingsLoaded = true
                 backingUp = s.googleEmail.isNotBlank()
             }
+            val dark = when (s.themeMode) {
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+            }
+            DisposableEffect(s.themeMode) {
+                // Tell Android the app's own choice too (Android 12+), so the splash screen at the next
+                // launch is already light or dark to match, instead of flashing the phone's mode first.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    getSystemService(UiModeManager::class.java)?.setApplicationNightMode(
+                        when (s.themeMode) {
+                            ThemeMode.SYSTEM -> UiModeManager.MODE_NIGHT_AUTO
+                            ThemeMode.LIGHT -> UiModeManager.MODE_NIGHT_NO
+                            ThemeMode.DARK -> UiModeManager.MODE_NIGHT_YES
+                        },
+                    )
+                }
+                onDispose {}
+            }
+            DisposableEffect(dark) {
+                // The status and navigation bar icons follow the app's own Light/Dark choice, not only
+                // the phone's: with the app dark on a light phone they were dark icons on a dark page.
+                // The window behind the app matches too, so nothing light shows through on a dark page.
+                val bars = SystemBarStyle.auto(LIGHT_SCRIM, DARK_SCRIM) { dark }
+                enableEdgeToEdge(statusBarStyle = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }, navigationBarStyle = bars)
+                window.setBackgroundDrawable(ColorDrawable(if (dark) DARK_WINDOW else LIGHT_WINDOW))
+                onDispose {}
+            }
             WatchWatcherTheme(themeMode = s.themeMode, palette = s.palette, colorStyle = s.colorStyle) {
                 WatchWatcherAppUi(commands.receiveAsFlow())
             }
         }
+    }
+
+    private companion object {
+        // The scrims Android puts behind three-button navigation, as enableEdgeToEdge() uses by default.
+        val LIGHT_SCRIM = Color.argb(0xE6, 0xFF, 0xFF, 0xFF)
+        val DARK_SCRIM = Color.argb(0x80, 0x1B, 0x1B, 0x1B)
+        // The splash screen's colors (values/colors.xml and values-night/colors.xml).
+        val LIGHT_WINDOW = Color.rgb(0xF5, 0xFB, 0xF8)
+        val DARK_WINDOW = Color.rgb(0x0E, 0x15, 0x13)
     }
 
     override fun onStop() {

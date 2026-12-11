@@ -107,11 +107,15 @@ class WantedViewModel(private val c: AppContainer) : ViewModel() {
     fun refreshAll() = viewModelScope.launch {
         if (refreshing.value) return@launch
         refreshing.value = true
-        state.value.entries.forEach { e ->
-            val id = e.tracker?.id ?: c.prices.trackWanted(e.item)
-            runCatching { c.prices.refresh(id) }
+        try {
+            // One watch that can't be tracked or checked doesn't stop the rest, and the spinner
+            // always stops.
+            state.value.entries.forEach { e ->
+                runCatching { c.prices.refresh(e.tracker?.id ?: c.prices.trackWanted(e.item)) }
+            }
+        } finally {
+            refreshing.value = false
         }
-        refreshing.value = false
         _events.emit(WantedEvent.Message("Checked prices for ${state.value.entries.size} wanted watches"))
     }
 

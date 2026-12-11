@@ -1,17 +1,12 @@
 package com.watchwatcher.app.ui.navigation
 
 import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedContentTransitionScope.SlideDirection
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavDestination.Companion.hasRoute
 import kotlin.math.sign
@@ -47,7 +42,9 @@ internal class TabOwners {
  * - Between tabs, the two screens move side by side like pages, towards the side of the tab being
  *   opened (so swiping and tapping the bar look the same). Both stay fully drawn: a fade-through here
  *   left a moment where both were nearly transparent and the page blinked.
- * - Screens opened on top of a tab (a watch, a tracker, settings) slide in a little and fade, and back.
+ * - A screen opened on top of a tab (a watch, a tracker, settings) slides in from the side over the
+ *   one below, which moves back a little, and Back slides it away again. The screens don't fade:
+ *   cross-fading them drew both half-transparent on top of each other for a moment.
  *
  * (Navigation's own default is a 700 ms crossfade that shows both screens at once.)
  */
@@ -69,29 +66,24 @@ internal class ScreenMotion(private val tabs: TabOwners) {
     private fun AnimatedContentTransitionScope<NavBackStackEntry>.tabOut(step: Int): ExitTransition =
         slideOutOfContainer(towards(step), tween(TAB_MS, easing = TabEasing))
 
-    private fun towards(step: Int) =
-        if (step > 0) AnimatedContentTransitionScope.SlideDirection.Start else AnimatedContentTransitionScope.SlideDirection.End
+    private fun towards(step: Int) = if (step > 0) SlideDirection.Start else SlideDirection.End
 
     val enter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
-        tabStep()?.let { tabIn(it) }
-            ?: (slideInHorizontally(tween(SLIDE_MS, easing = emphasizedDecelerate)) { it / 10 } +
-                fadeIn(tween(FADE_IN_MS, delayMillis = 30, easing = LinearOutSlowInEasing)))
+        tabStep()?.let { tabIn(it) } ?: slideIntoContainer(SlideDirection.Start, tween(PUSH_MS, easing = emphasizedDecelerate))
     }
 
     val exit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
         tabStep()?.let { tabOut(it) }
-            ?: (slideOutHorizontally(tween(SLIDE_MS, easing = emphasizedAccelerate)) { -it / 10 } + fadeThroughOut)
+            ?: slideOutOfContainer(SlideDirection.Start, tween(PUSH_MS, easing = emphasizedDecelerate)) { it / 4 }
     }
 
     val popEnter: AnimatedContentTransitionScope<NavBackStackEntry>.() -> EnterTransition = {
         tabStep()?.let { tabIn(it) }
-            ?: (slideInHorizontally(tween(SLIDE_MS, easing = emphasizedDecelerate)) { -it / 10 } +
-                fadeIn(tween(FADE_IN_MS, delayMillis = 30, easing = LinearOutSlowInEasing)))
+            ?: slideIntoContainer(SlideDirection.End, tween(POP_MS, easing = emphasizedDecelerate)) { it / 4 }
     }
 
     val popExit: AnimatedContentTransitionScope<NavBackStackEntry>.() -> ExitTransition = {
-        tabStep()?.let { tabOut(it) }
-            ?: (slideOutHorizontally(tween(SLIDE_MS, easing = emphasizedAccelerate)) { it / 10 } + fadeThroughOut)
+        tabStep()?.let { tabOut(it) } ?: slideOutOfContainer(SlideDirection.End, tween(POP_MS, easing = emphasizedDecelerate))
     }
 
     companion object {
@@ -100,11 +92,8 @@ internal class ScreenMotion(private val tabs: TabOwners) {
         val TabEasing: Easing = CubicBezierEasing(0.2f, 0f, 0f, 1f) // Material's emphasized curve
 
         private val emphasizedDecelerate = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f)
-        private val emphasizedAccelerate = CubicBezierEasing(0.3f, 0f, 0.8f, 0.15f)
-        private const val SLIDE_MS = 300
-        private const val FADE_IN_MS = 210
-        private const val FADE_OUT_MS = 90
-        private val fadeThroughOut: ExitTransition = fadeOut(tween(FADE_OUT_MS, easing = FastOutLinearInEasing))
+        private const val PUSH_MS = 350
+        private const val POP_MS = 300
 
         private val tabRoutes = TopLevel.entries.map { it.route::class }
         private fun NavBackStackEntry.tabIndex() = tabRoutes.indexOfFirst { destination.hasRoute(it) }

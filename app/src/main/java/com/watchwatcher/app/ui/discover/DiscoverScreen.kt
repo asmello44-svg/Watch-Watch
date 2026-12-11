@@ -87,6 +87,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -150,7 +151,15 @@ fun DiscoverScreen(
     val focus = remember { FocusRequester() }
 
     LaunchedEffect(Unit) { snapshotFlow { textState.text.toString() }.collect { vm.setQuery(it) } }
-    LaunchedEffect(focusSearch) { if (focusSearch) runCatching { focus.requestFocus() } }
+    // Open the keyboard only the first time: not again when coming back from a watch page or
+    // after rotating, which would cover the results the person was looking at.
+    var focusedOnce by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(focusSearch) {
+        if (focusSearch && !focusedOnce) {
+            focusedOnce = true
+            runCatching { focus.requestFocus() }
+        }
+    }
     LaunchedEffect(Unit) {
         vm.events.collect { e ->
             when (e) {

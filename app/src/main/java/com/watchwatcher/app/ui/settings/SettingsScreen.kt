@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -53,6 +54,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -237,7 +239,9 @@ fun SettingsScreen(notificationsAllowed: Boolean, onRequestNotifications: () -> 
             )
         },
     ) { padding ->
-        Box(Modifier.padding(padding).fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+        // imePadding: the keyboard shrinks the scrolling area, so the field being typed in scrolls
+        // into view above it instead of staying hidden behind it.
+        Box(Modifier.padding(padding).fillMaxSize().imePadding(), contentAlignment = Alignment.TopCenter) {
             Column(
                 Modifier.readableWidth(820.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -289,7 +293,7 @@ fun SettingsScreen(notificationsAllowed: Boolean, onRequestNotifications: () -> 
                     "Shops",
                     "Prices and alerts come only from reputable businesses: brand boutiques, authorized dealers and established pre-owned dealers. Marketplaces such as eBay and Chrono24 are never used.",
                 ) {
-                    var pickDealer by remember { mutableStateOf(false) }
+                    var pickDealer by rememberSaveable { mutableStateOf(false) }
                     PreferredDealerCard(s.dealer, onChange = { pickDealer = true })
                     if (pickDealer) {
                         PreferredDealerSheet(s.dealer, s.trustedSellers, onPick = { vm.preferredDealer(it); pickDealer = false }, onDismiss = { pickDealer = false })
@@ -347,7 +351,7 @@ fun SettingsScreen(notificationsAllowed: Boolean, onRequestNotifications: () -> 
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         )
                     }
-                    var feedUrl by remember { mutableStateOf("") }
+                    var feedUrl by rememberSaveable { mutableStateOf("") }
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedTextField(feedUrl, { feedUrl = it }, label = { Text("Add RSS/Atom feed URL") }, singleLine = true, modifier = Modifier.weight(1f))
                         FilledTonalButton(onClick = { vm.addFeed(feedUrl); feedUrl = "" }, enabled = feedUrl.startsWith("http"), shapes = ButtonDefaults.shapes()) { Text("Add") }
@@ -457,7 +461,7 @@ private fun EditableChips(values: List<String>, placeholder: String, onAdd: (Str
             InputChip(selected = false, onClick = { onRemove(v) }, label = { Text(v) }, trailingIcon = { Icon(Icons.Outlined.Close, "Remove $v", Modifier.size(16.dp)) })
         }
     }
-    var text by remember { mutableStateOf("") }
+    var text by rememberSaveable { mutableStateOf("") }
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         OutlinedTextField(text, { text = it }, label = { Text(placeholder) }, singleLine = true, modifier = Modifier.weight(1f))
         FilledTonalButton(onClick = { onAdd(text); text = "" }, enabled = text.isNotBlank(), shapes = ButtonDefaults.shapes()) { Text("Add") }

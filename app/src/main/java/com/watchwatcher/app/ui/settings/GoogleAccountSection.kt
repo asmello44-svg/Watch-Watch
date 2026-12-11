@@ -35,6 +35,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -71,8 +72,8 @@ fun ColumnScope.GoogleAccountContent(
     /** False where the screen already shows who is signed in. */
     showIdentity: Boolean = true,
 ) {
-    var confirmRestore by remember { mutableStateOf(false) }
-    var confirmOverwrite by remember { mutableStateOf(false) }
+    var confirmRestore by rememberSaveable { mutableStateOf(false) }
+    var confirmOverwrite by rememberSaveable { mutableStateOf(false) }
 
     if (s.googleEmail.isBlank()) {
         Text(
