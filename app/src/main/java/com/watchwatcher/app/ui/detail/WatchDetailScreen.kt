@@ -96,6 +96,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -321,9 +322,16 @@ private fun Later(settled: Boolean, modifier: Modifier = Modifier, content: @Com
     AnimatedVisibility(settled, modifier, enter = fadeIn(tween(180)), exit = ExitTransition.None) { content() }
 }
 
+/** How a watch page's tab content slides; a swipe's pull eases away on the same timing. */
+private val TabSlide = tween<IntOffset>(240, easing = LinearOutSlowInEasing)
+
 /** Swiping sideways over a tab's content opens the neighbouring tab. */
 private fun Modifier.swipeTabs(tab: Int, onSelect: (Int) -> Unit) =
-    swipeBetweenPages(canGo = { (tab + it) in TABS.indices }, onGo = { onSelect(tab + it) })
+    swipeBetweenPages(
+        canGo = { (tab + it) in TABS.indices },
+        onGo = { onSelect(tab + it) },
+        followThrough = tween(240, easing = LinearOutSlowInEasing),
+    )
 
 @Composable
 private fun Tabs(selected: Int, onSelect: (Int) -> Unit) {
@@ -452,14 +460,16 @@ private fun OwnedExtras(state: DetailUiState, vm: WatchDetailViewModel, onEdit: 
 
 @Composable
 private fun TabContent(tab: Int, state: DetailUiState, vm: WatchDetailViewModel, onOpenTracker: (Long) -> Unit) {
-    // A quick fade; the height changes at once rather than animating, so the page doesn't jump.
+    // The height changes at once rather than animating, so the page doesn't jump.
     AnimatedContent(
         targetState = tab,
         transitionSpec = {
             // A short slide towards the tab being opened, so swiping and tapping the tabs feel the same.
+            // It travels further than a swipe's pull (24 dp) and on the same curve, so after a swipe
+            // both tabs keep moving the way the finger went.
             val towards = if (targetState > initialState) AnimatedContentTransitionScope.SlideDirection.Start else AnimatedContentTransitionScope.SlideDirection.End
-            (slideIntoContainer(towards, tween(240, easing = LinearOutSlowInEasing)) { it / 12 } + fadeIn(tween(150, delayMillis = 60))) togetherWith
-                (slideOutOfContainer(towards, tween(240, easing = LinearOutSlowInEasing)) { it / 12 } + fadeOut(tween(60))) using
+            (slideIntoContainer(towards, TabSlide) { it / 8 } + fadeIn(tween(150, delayMillis = 60))) togetherWith
+                (slideOutOfContainer(towards, TabSlide) { it / 8 } + fadeOut(tween(60))) using
                 SizeTransform(clip = false) { _, _ -> snap() }
         },
         label = "tab",

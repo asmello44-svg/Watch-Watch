@@ -18,6 +18,7 @@ import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -44,7 +45,9 @@ object SwipeDecision {
 
 /**
  * Lets a sideways swipe move to the next or previous page (a tab), with the content following the
- * finger a little so the gesture is visible. Carousels, chip rows and text fields inside keep their
+ * finger a little (up to [maxShift]) so the gesture is visible. When the swipe goes through, the pull
+ * eases away on [followThrough]: give it the page change's own timing, and make the page change
+ * travel further than [maxShift], so both pages keep moving the way the finger went. Carousels, chip rows and text fields inside keep their
  * own sideways drags, and vertical scrolling is unaffected.
  */
 fun Modifier.swipeBetweenPages(
@@ -52,6 +55,7 @@ fun Modifier.swipeBetweenPages(
     canGo: (direction: Int) -> Boolean,
     onGo: (direction: Int) -> Unit,
     followThrough: AnimationSpec<Float> = spring(stiffness = Spring.StiffnessMediumLow),
+    maxShift: Dp = 24.dp,
 ): Modifier = composed {
     val currentCanGo by rememberUpdatedState(canGo)
     val currentOnGo by rememberUpdatedState(onGo)
@@ -62,7 +66,7 @@ fun Modifier.swipeBetweenPages(
     val density = LocalDensity.current
     val distancePx = with(density) { 72.dp.toPx() }
     val flingPx = with(density) { 500.dp.toPx() }
-    val maxShiftPx = with(density) { 48.dp.toPx() }
+    val maxShiftPx = with(density) { maxShift.toPx() }
     // The offset stays applied when swiping turns off, e.g. because the tab a swipe opened reopens on
     // a watch page: dropping it mid-way would make the page jump instead of easing back.
     val follow = Modifier.graphicsLayer { translationX = offset.value }

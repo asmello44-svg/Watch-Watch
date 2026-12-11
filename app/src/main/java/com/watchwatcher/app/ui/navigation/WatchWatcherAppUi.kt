@@ -4,9 +4,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.clipToBounds
-import com.watchwatcher.app.ui.common.swipeBetweenPages
 import androidx.compose.ui.Modifier
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.layout.fillMaxSize
@@ -257,17 +255,17 @@ fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
         val nav = navs.getValue(selected)
         val atTabRoot by remember(nav) { nav.currentBackStackEntryFlow.map { it.isTabRoot() }.distinctUntilChanged() }
             .collectAsState(initial = nav.currentBackStackEntry?.isTabRoot() ?: true)
+        val screenInView by remember(nav) { nav.currentBackStackEntryFlow.map { it.id }.distinctUntilChanged() }
+            .collectAsState(initial = nav.currentBackStackEntry?.id)
         TabStack(
             selected = selected,
             // Clipped so a screen sliding out doesn't pass over the navigation rail.
-            modifier = Modifier.fillMaxSize().clipToBounds().swipeBetweenPages(
-                // Only on a tab's first screen: not on a watch page, or the search opened from Wanted.
-                enabled = atTabRoot,
-                canGo = { step -> (navigator.selected.ordinal + step) in TopLevel.entries.indices },
-                onGo = { step -> navigator.select(TopLevel.entries[navigator.selected.ordinal + step]) },
-                // The page finishes the swipe's movement on the tab switch's own curve, so the two move as one.
-                followThrough = tween(ScreenMotion.TAB_MS, easing = ScreenMotion.TabEasing),
-            ),
+            modifier = Modifier.fillMaxSize().clipToBounds(),
+            // Only on a tab's first screen: not on a watch page, or the search opened from Wanted.
+            swipeEnabled = atTabRoot,
+            onSwipeTo = { navigator.select(it) },
+            // A screen opening or closing in the tab in view: unopened tabs wait to be built.
+            quietKey = screenInView,
         ) { tab ->
             val tabNav = navs.getValue(tab)
             TabNavHost(tab, tabNav, navigator, notificationsAllowed, requestNotifications)
