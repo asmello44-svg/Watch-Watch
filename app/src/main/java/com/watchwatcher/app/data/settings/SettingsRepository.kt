@@ -205,18 +205,18 @@ class SettingsRepository(private val context: Context) {
     suspend fun setAutoAddReleases(v: Boolean) = edit { it[Keys.autoAddReleases] = v }
 
     /**
-     * Of [keys] ("itemId:warrantyUntil"), the ones not announced before; records them all as announced.
+     * Of [keys] ("itemId:warrantyUntil"), the ones not announced yet.
      * A changed warranty date makes a new key, so the new date gets its own reminder.
      */
-    suspend fun takeNewWarrantyNotices(keys: Set<String>): Set<String> {
-        var fresh = emptySet<String>()
-        edit {
-            val seen = it[Keys.warrantyNotified].orEmpty()
-            fresh = keys - seen
-            // Keep only keys still current, so the set doesn't grow forever.
-            it[Keys.warrantyNotified] = seen.intersect(keys) + keys
-        }
-        return fresh
+    suspend fun newWarrantyNotices(keys: Set<String>): Set<String> = keys - context.dataStore.data.first()[Keys.warrantyNotified].orEmpty()
+
+    /**
+     * Records [announced] as shown. Only keys in [current] (warranties still ending soon) are kept,
+     * so the set doesn't grow forever. Call it only once the reminder was really shown, so a reminder
+     * that couldn't be posted (notifications off) is tried again next time.
+     */
+    suspend fun recordWarrantyNotices(current: Set<String>, announced: Set<String>) = edit {
+        it[Keys.warrantyNotified] = it[Keys.warrantyNotified].orEmpty().intersect(current) + announced
     }
 
     suspend fun setThemeMode(mode: ThemeMode) = edit { it[Keys.themeMode] = mode.name }

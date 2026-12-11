@@ -143,8 +143,9 @@ object AccuracyMath {
     /** "+12.4 s", "−1 min 5 s". */
     fun formatOffset(seconds: Double): String {
         val a = abs(seconds)
-        val sign = if (seconds < 0) "−" else "+"
-        if (a < 60) return sign + trim1(a) + " s"
+        // Shown to a tenth of a second, so decide by the rounded value: 59.96 s reads "+1 min", -0.04 s "+0 s".
+        val sign = if (seconds < 0 && round1(a) > 0) "−" else "+"
+        if (round1(a) < 60) return sign + trim1(a) + " s"
         val total = a.roundToLong()
         val h = total / 3600
         val m = (total % 3600) / 60

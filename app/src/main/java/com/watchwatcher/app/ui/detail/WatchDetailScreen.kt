@@ -360,14 +360,14 @@ private fun OwnershipCard(state: DetailUiState) {
         }
         Spacer(Modifier.size(8.dp))
         SpecRow("Status", item.status.label())
-        SpecRow("Purchased", item.purchaseDate?.let { Fmt.date(it) })
+        SpecRow("Purchased", item.purchaseDate?.let { Fmt.day(it) })
         SpecRow("From", item.purchasedFrom)
         SpecRow("Condition", item.condition)
         SpecRow("Box & papers", listOfNotNull("Box".takeIf { item.hasBox }, "Papers".takeIf { item.hasPapers }).joinToString(" + ").ifEmpty { "Neither" })
         SpecRow("Serial", item.serialNumber)
-        SpecRow("Last service", item.lastServiceDate?.let { Fmt.date(it) })
+        SpecRow("Last service", item.lastServiceDate?.let { Fmt.day(it) })
         SpecRow("Service interval", item.serviceIntervalYears?.let { "$it years" })
-        SpecRow("Warranty until", item.warrantyUntil?.let { Fmt.date(it) })
+        SpecRow("Warranty until", item.warrantyUntil?.let { Fmt.day(it) })
         SpecRow("Days worn", state.wears.size.takeIf { it > 0 }?.toString())
         SpecRow("Last worn", state.wears.firstOrNull()?.let { java.time.LocalDate.ofEpochDay(it.day).toString() })
         item.notes?.takeIf { it.isNotBlank() }?.let {

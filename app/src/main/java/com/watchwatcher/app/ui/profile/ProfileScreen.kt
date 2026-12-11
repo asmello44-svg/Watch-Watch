@@ -60,6 +60,8 @@ import androidx.compose.ui.platform.LocalContext
 import com.watchwatcher.app.BuildConfig
 import com.watchwatcher.app.data.report.ReportData
 import com.watchwatcher.app.data.report.ReportText
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import com.watchwatcher.app.data.collection.CollectionStats
 import com.watchwatcher.app.data.price.Money
@@ -76,11 +78,10 @@ import com.watchwatcher.app.ui.common.readableWidth
 import com.watchwatcher.app.ui.settings.GoogleAccountContent
 import com.watchwatcher.app.ui.settings.GoogleAccountController
 import com.watchwatcher.app.ui.settings.GoogleSignInHost
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -93,9 +94,10 @@ data class ProfileUiState(
 )
 
 class ProfileViewModel(private val c: AppContainer) : ViewModel() {
-    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 3)
-    val messages: SharedFlow<String> = _messages
-    val google = GoogleAccountController(c, viewModelScope) { _messages.emit(it) }
+    // Channels keep a result made while the screen was away (another tab) until it comes back.
+    private val _messages = Channel<String>(Channel.BUFFERED)
+    val messages: Flow<String> = _messages.receiveAsFlow()
+    val google = GoogleAccountController(c, viewModelScope) { _messages.send(it) }
 
     val state: StateFlow<ProfileUiState> = combine(c.settings.settings, c.collection.snapshot, c.prices.trackers) { settings, snapshot, trackers ->
         ProfileUiState(true, settings, snapshot.stats, trackers.count { it.enabled })
@@ -105,15 +107,15 @@ class ProfileViewModel(private val c: AppContainer) : ViewModel() {
 
     private val _reportBusy = MutableStateFlow(false)
     val reportBusy: StateFlow<Boolean> = _reportBusy
-    private val _shareReport = MutableSharedFlow<Uri>(extraBufferCapacity = 1)
-    val shareReport: SharedFlow<Uri> = _shareReport
+    private val _shareReport = Channel<Uri>(Channel.CONFLATED)
+    val shareReport: Flow<Uri> = _shareReport.receiveAsFlow()
 
-    fun shareReport() = viewModelScope.launch { makeReport { _shareReport.emit(c.report.writeForSharing(it)) } }
+    fun shareReport() = viewModelScope.launch { makeReport { _shareReport.send(c.report.writeForSharing(it)) } }
 
     fun saveReport(uri: Uri) = viewModelScope.launch {
         makeReport {
             c.report.writeTo(uri, it)
-            _messages.emit("Saved your collection record")
+            _messages.send("Saved your collection record")
         }
     }
 
@@ -125,7 +127,7 @@ class ProfileViewModel(private val c: AppContainer) : ViewModel() {
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
-            _messages.emit("Couldn't make the report" + (e.message?.let { ": $it" } ?: ""))
+            _messages.send("Couldn't make the report" + (e.message?.let { ": $it" } ?: ""))
         } finally {
             _reportBusy.value = false
         }

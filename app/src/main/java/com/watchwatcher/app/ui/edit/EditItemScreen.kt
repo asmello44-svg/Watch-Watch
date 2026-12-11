@@ -57,6 +57,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.watchwatcher.app.data.collection.CalendarDates
 import com.watchwatcher.app.data.db.OwnershipStatus
 import com.watchwatcher.app.ui.collection.label
 import com.watchwatcher.app.ui.common.ConnectedChoice
@@ -194,10 +195,12 @@ fun EditItemScreen(
     datePickerFor?.let { which ->
         val initial = when (which) {
             "purchase" -> state.form.purchaseDate
-            "warranty" -> state.form.warrantyUntil ?: state.form.purchaseDate?.let { it + 5L * 365 * 86_400_000 }
+            "warranty" -> state.form.warrantyUntil
+                ?: state.form.purchaseDate?.let { CalendarDates.millisOf(CalendarDates.dayOf(it).plusYears(5)) }
             else -> state.form.lastServiceDate
         }
-        val pickerState = rememberDatePickerState(initialSelectedDateMillis = initial ?: System.currentTimeMillis())
+        // The picker works in midnight-UTC days; stored dates are read back the same way (see CalendarDates).
+        val pickerState = rememberDatePickerState(initialSelectedDateMillis = CalendarDates.forPicker(initial ?: System.currentTimeMillis()))
         DatePickerDialog(
             onDismissRequest = { datePickerFor = null },
             confirmButton = {
@@ -236,6 +239,6 @@ private fun Field(label: String, value: String, isError: Boolean = false, keyboa
 private fun DateField(label: String, value: Long?, onClick: () -> Unit) {
     OutlinedButton(onClick = onClick, modifier = Modifier.fillMaxWidth(), shapes = ButtonDefaults.shapes()) {
         Icon(Icons.Outlined.CalendarMonth, null, Modifier.size(18.dp))
-        Text("  $label: ${if (value == null) "not set" else Fmt.date(value)}", modifier = Modifier.weight(1f))
+        Text("  $label: ${if (value == null) "not set" else Fmt.day(value)}", modifier = Modifier.weight(1f))
     }
 }

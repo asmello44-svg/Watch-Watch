@@ -6,6 +6,7 @@ import android.graphics.BitmapFactory
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Build
+import androidx.core.graphics.scale
 import com.watchwatcher.app.data.db.CollectionDao
 import com.watchwatcher.app.data.db.DocumentKind
 import com.watchwatcher.app.data.db.WatchDocumentEntity
@@ -61,7 +62,7 @@ class WatchDocuments(
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(f.path, bounds)
         val opts = BitmapFactory.Options().apply { inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, maxEdgePx) }
-        BitmapFactory.decodeFile(f.path, opts)
+        BitmapFactory.decodeFile(f.path, opts)?.let { fitWithin(it, maxEdgePx) }
     }
 
     private fun decode(uri: Uri, maxEdge: Int): Bitmap? {
@@ -82,13 +83,26 @@ class WatchDocuments(
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
         val opts = BitmapFactory.Options().apply { inSampleSize = sampleSize(bounds.outWidth, bounds.outHeight, maxEdge) }
-        return resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
+        return resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }?.let { fitWithin(it, maxEdge) }
     }
 
     companion object {
         const val DIR = "documents"
         private const val MAX_EDGE_PX = 2400
         private const val JPEG_QUALITY = 85
+
+        /**
+         * Decoding at a power-of-two sample keeps the photo at least [maxEdge] on its long side (up to
+         * nearly twice that), so it's scaled down the rest of the way afterwards.
+         */
+        fun fitWithin(bitmap: Bitmap, maxEdge: Int): Bitmap {
+            val long = max(bitmap.width, bitmap.height)
+            if (long <= maxEdge) return bitmap
+            val scale = maxEdge.toFloat() / long
+            val scaled = bitmap.scale((bitmap.width * scale).toInt().coerceAtLeast(1), (bitmap.height * scale).toInt().coerceAtLeast(1))
+            if (scaled !== bitmap) bitmap.recycle()
+            return scaled
+        }
 
         fun sampleSize(width: Int, height: Int, maxEdge: Int): Int {
             var sample = 1

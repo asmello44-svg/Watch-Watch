@@ -14,6 +14,7 @@ import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import com.watchwatcher.app.MainActivity
 import com.watchwatcher.app.R
+import com.watchwatcher.app.data.collection.CalendarDates
 import com.watchwatcher.app.data.db.CatalogWatchEntity
 import com.watchwatcher.app.data.db.CollectionItemEntity
 import com.watchwatcher.app.data.db.NewsArticleEntity
@@ -181,15 +182,17 @@ class Notifier(private val context: Context) {
         post(NOTIF_SERVICE, base(CHANNEL_REMINDERS, title, text, link).setStyle(NotificationCompat.BigTextStyle().bigText(text)))
     }
 
-    fun warrantyReminder(items: List<CollectionItemEntity>) {
-        if (items.isEmpty()) return
+    /** Returns whether the reminder was shown. */
+    fun warrantyReminder(items: List<CollectionItemEntity>): Boolean {
+        if (items.isEmpty()) return false
         val first = items.first()
         val title = if (items.size == 1) "Warranty ending: ${first.displayName}" else "${items.size} warranties end soon"
         val text = items.joinToString("\n") { item ->
-            item.displayName + (item.warrantyUntil?.let { " · ends " + java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(it)) } ?: "")
+            item.displayName + (item.warrantyUntil?.let { " · ends " + CalendarDates.format(it) } ?: "")
         }
         val link = if (items.size == 1) DeepLink.Item(first.id) else DeepLink.Collection
-        post(NOTIF_WARRANTY, base(CHANNEL_REMINDERS, title, text, link).setStyle(NotificationCompat.BigTextStyle().bigText(text)))
+        if (!channelEnabled(CHANNEL_REMINDERS)) return false
+        return post(NOTIF_WARRANTY, base(CHANNEL_REMINDERS, title, text, link).setStyle(NotificationCompat.BigTextStyle().bigText(text)))
     }
 
     fun remote(title: String, body: String, type: String?, link: DeepLink?) {

@@ -147,7 +147,7 @@ class CollectionRepository(private val dao: CollectionDao, private val priceDao:
             }
             val warrantyEnding = owned.filter { item ->
                 val until = item.warrantyUntil ?: return@filter false
-                until >= nowMillis && until <= nowMillis + WARRANTY_NOTICE_DAYS * DAY_MS
+                CalendarDates.daysFrom(LocalDate.ofEpochDay(today), until) in 0..WARRANTY_NOTICE_DAYS
             }
             return CollectionStats(
                 ownedCount = owned.size,

@@ -2,6 +2,9 @@ package com.watchwatcher.app.widget
 
 import android.content.Context
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.glance.Button
@@ -40,6 +43,7 @@ import com.watchwatcher.app.WatchWatcherApp
 import com.watchwatcher.app.data.collection.CollectionRepository
 import com.watchwatcher.app.data.price.Money
 import com.watchwatcher.app.di.AppContainer
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -51,10 +55,9 @@ class WatchWidget : GlanceAppWidget() {
     override val sizeMode: SizeMode = SizeMode.Exact
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val content = load(container(context))
-        provideContent {
-            GlanceTheme { WidgetBody(content) }
-        }
+        val c = container(context)
+        val first = load(c)
+        provideContent { LiveWidget(remember { contentFlow(c) }, first) }
     }
 
     companion object {
@@ -66,15 +69,16 @@ class WatchWidget : GlanceAppWidget() {
             today = CollectionRepository.today(),
         )
 
+        /** What the widget shows, as it changes. */
+        fun contentFlow(c: AppContainer): Flow<WidgetContent> =
+            combine(c.collection.items, c.database.collectionDao().observeWears(), c.prices.trackers, c.prices.allOffers) { items, wears, trackers, offers ->
+                WidgetPicker.content(items, wears, trackers, offers, CollectionRepository.today())
+            }.distinctUntilChanged()
+
         /** Keeps placed widgets current while the app runs: they redraw whenever what they show changes. */
         fun keepUpdated(context: Context, c: AppContainer) {
             c.appScope.launch {
-                combine(c.collection.items, c.database.collectionDao().observeWears(), c.prices.trackers, c.prices.allOffers) { items, wears, trackers, offers ->
-                    WidgetPicker.content(items, wears, trackers, offers, CollectionRepository.today())
-                }
-                    .distinctUntilChanged()
-                    .drop(1)
-                    .collect { refresh(context) }
+                contentFlow(c).drop(1).collect { refresh(context) }
             }
         }
 
@@ -103,6 +107,16 @@ class WearTodayAction : ActionCallback {
     companion object {
         val ItemKey = ActionParameters.Key<Long>("itemId")
     }
+}
+
+/**
+ * The widget, kept current from [updates]. A widget session stays open for a while after "Wear today",
+ * and an update during it only redraws, so content read once would keep showing the old suggestion.
+ */
+@Composable
+internal fun LiveWidget(updates: Flow<WidgetContent>, first: WidgetContent) {
+    val content by updates.collectAsState(first)
+    GlanceTheme { WidgetBody(content) }
 }
 
 @Composable

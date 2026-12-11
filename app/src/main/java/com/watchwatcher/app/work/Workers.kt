@@ -84,8 +84,9 @@ class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWork
         c.notifier.serviceReminder(stats.serviceDue)
         // Each warranty is announced once, about a month before it ends.
         val ending = stats.warrantyEnding.associateBy { "${it.id}:${it.warrantyUntil}" }
-        val fresh = c.settings.takeNewWarrantyNotices(ending.keys)
-        c.notifier.warrantyReminder(ending.filterKeys { it in fresh }.values.toList())
+        val fresh = c.settings.newWarrantyNotices(ending.keys)
+        val shown = c.notifier.warrantyReminder(ending.filterKeys { it in fresh }.values.toList())
+        c.settings.recordWarrantyNotices(current = ending.keys, announced = if (shown) fresh else emptySet())
         return Result.success()
     }
 }

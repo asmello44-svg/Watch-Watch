@@ -24,6 +24,7 @@ import com.watchwatcher.app.data.report.ReportText
 import com.watchwatcher.app.data.report.ReportWatch
 import com.watchwatcher.app.data.settings.SettingsRepository
 import java.io.File
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
 import kotlinx.coroutines.flow.first
@@ -118,6 +119,10 @@ class CollectionCareTest {
         assertEquals(Verdict.CHECK, AccuracyMath.verdict(25.0, null))
         assertEquals("−1 min 5 s", AccuracyMath.formatOffset(-65.0))
         assertEquals("+12.4 s", AccuracyMath.formatOffset(12.4))
+        // Worded after rounding to a tenth.
+        assertEquals("+59.9 s", AccuracyMath.formatOffset(59.94))
+        assertEquals("+1 min", AccuracyMath.formatOffset(59.96))
+        assertEquals("+0 s", AccuracyMath.formatOffset(-0.04))
     }
 
     @Test
@@ -140,22 +145,45 @@ class CollectionCareTest {
     // ---- Warranty ----------------------------------------------------------------------------
 
     @Test
-    fun `a warranty ending within a month is flagged once per date`() = runBlocking {
+    fun `a warranty ending within a month is flagged, including on its last day`() = runBlocking {
         val now = System.currentTimeMillis()
+        val today = CollectionRepository.today()
         val items = listOf(
             CollectionItemEntity(id = 1, brand = "Omega", model = "Speedmaster", warrantyUntil = now + 20 * day),
             CollectionItemEntity(id = 2, brand = "Tudor", model = "Pelagos", warrantyUntil = now + 400 * day),
             CollectionItemEntity(id = 3, brand = "Seiko", model = "SKX007", warrantyUntil = now - day),
             CollectionItemEntity(id = 4, brand = "Rolex", model = "Explorer", status = OwnershipStatus.WISHLIST, warrantyUntil = now + day),
+            // Ends today, as the date picker stores it: still covered today.
+            CollectionItemEntity(id = 5, brand = "Cartier", model = "Santos", warrantyUntil = today * day),
         )
-        val stats = CollectionRepository.computeStats(items, emptyList(), CollectionRepository.today())
-        assertEquals(listOf(1L), stats.warrantyEnding.map { it.id })
+        val stats = CollectionRepository.computeStats(items, emptyList(), today)
+        assertEquals(listOf(1L, 5L), stats.warrantyEnding.map { it.id })
 
         val key = "1:${now + 20 * day}"
-        assertEquals(setOf(key), settings.takeNewWarrantyNotices(setOf(key)))
-        assertEquals(emptySet<String>(), settings.takeNewWarrantyNotices(setOf(key)))
+        assertEquals(setOf(key), settings.newWarrantyNotices(setOf(key)))
+        // Notifications were off, so nothing was shown: it's tried again next time.
+        settings.recordWarrantyNotices(current = setOf(key), announced = emptySet())
+        assertEquals(setOf(key), settings.newWarrantyNotices(setOf(key)))
+        settings.recordWarrantyNotices(current = setOf(key), announced = setOf(key))
+        assertEquals(emptySet<String>(), settings.newWarrantyNotices(setOf(key)))
         // A new warranty date gets its own reminder.
-        assertEquals(setOf("1:123"), settings.takeNewWarrantyNotices(setOf("1:123")))
+        assertEquals(setOf("1:123"), settings.newWarrantyNotices(setOf("1:123")))
+    }
+
+    @Test
+    fun `a picked date means that day, west of UTC too`() {
+        val picked = LocalDate.of(2027, 3, 15).toEpochDay() * day // what the date picker gives for March 15
+        assertEquals(LocalDate.of(2027, 3, 15), CalendarDates.dayOf(picked, zone))
+        assertEquals(LocalDate.of(2027, 3, 15), CalendarDates.dayOf(picked, ZoneId.of("Asia/Tokyo")))
+        assertEquals("Mar 15, 2027", CalendarDates.format(picked, zone = zone))
+        // The purchase date filled in when a watch is added is a moment, read in local time:
+        // 9 pm in New York is already the next day in UTC.
+        val evening = at("2027-03-14T21:00")
+        assertEquals(LocalDate.of(2027, 3, 14), CalendarDates.dayOf(evening, zone))
+        assertEquals(picked - day, CalendarDates.forPicker(evening, zone))
+        // A warranty covers its last day and has ended the day after.
+        assertEquals(0L, CalendarDates.daysFrom(LocalDate.of(2027, 3, 15), picked, zone))
+        assertEquals(-1L, CalendarDates.daysFrom(LocalDate.of(2027, 3, 16), picked, zone))
     }
 
     // ---- Receipts and warranty cards ----------------------------------------------------------
@@ -252,6 +280,40 @@ class CollectionCareTest {
         assertTrue(pages[0].countNonWhite() > 1000)
         val middle = pages[1].getPixel(pages[1].width / 2, pages[1].height / 2)
         assertTrue(Color.red(middle) > 150 && Color.green(middle) < 100)
+    }
+
+    @Test
+    fun `a watch with long notes carries on over the next pages, clear of the footer`() = runBlocking {
+        val notes = (1..400).joinToString("\n") { "Service note $it: regulated, new gaskets, pressure tested." }
+        val w = ReportWatch(CollectionItemEntity(id = 1, brand = "Omega", model = "Speedmaster", notes = notes), catalog = null, documents = emptyList())
+        val report = InsuranceReport(context, db.collectionDao(), db.catalogDao(), documents)
+        val pages = mutableListOf<Bitmap>()
+        val sink = object : PageSink {
+            override fun startPage(width: Int, height: Int, number: Int) =
+                Canvas(Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }.also { pages += it })
+            override fun finishPage() = Unit
+        }
+        val count = report.render(ReportData(listOf(w), "USD", at("2026-12-10T12:00")), sink)
+        assertTrue("400 lines of notes need several pages, got $count", count >= 4)
+        pages.forEach { page ->
+            // The band between the last line of text and the footer stays empty on every page.
+            val margin = 40
+            val band = IntArray(page.width * 14).also { page.getPixels(it, 0, page.width, 0, page.height - margin - 15, page.width, 14) }
+            assertTrue("text ran into the footer", band.all { it == Color.WHITE })
+        }
+        // And the last note made it in.
+        assertTrue(pages.last().countNonWhite() > 500)
+    }
+
+    @Test
+    fun `receipt photos are scaled to fit, whatever the decoder`() {
+        val big = Bitmap.createBitmap(4000, 3000, Bitmap.Config.ARGB_8888)
+        assertEquals(1, WatchDocuments.sampleSize(4000, 3000, 2400))
+        val fitted = WatchDocuments.fitWithin(big, 2400)
+        assertEquals(2400, fitted.width)
+        assertEquals(1800, fitted.height)
+        val small = Bitmap.createBitmap(800, 600, Bitmap.Config.ARGB_8888)
+        assertTrue(WatchDocuments.fitWithin(small, 2400) === small)
     }
 
     private fun Bitmap.countNonWhite(): Int {

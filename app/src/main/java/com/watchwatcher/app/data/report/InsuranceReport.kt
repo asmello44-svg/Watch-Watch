@@ -1,6 +1,5 @@
 package com.watchwatcher.app.data.report
 
-import androidx.core.graphics.withTranslation
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -14,11 +13,14 @@ import android.text.Layout
 import android.text.StaticLayout
 import android.text.TextPaint
 import androidx.core.content.FileProvider
+import androidx.core.graphics.withClip
+import androidx.core.graphics.withTranslation
 import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.request.allowHardware
 import coil3.toBitmap
+import com.watchwatcher.app.data.collection.CalendarDates
 import com.watchwatcher.app.data.collection.WatchDocuments
 import com.watchwatcher.app.data.db.CatalogDao
 import com.watchwatcher.app.data.db.CatalogWatchEntity
@@ -32,6 +34,7 @@ import java.io.OutputStream
 import java.text.DateFormat
 import java.time.Instant
 import java.time.ZoneId
+import java.time.format.FormatStyle
 import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.Dispatchers
@@ -59,6 +62,9 @@ object ReportText {
 
     fun date(millis: Long): String = DateFormat.getDateInstance(DateFormat.LONG).format(Date(millis))
 
+    /** A purchase, service or warranty date: a day, not a moment (see [CalendarDates]). */
+    fun day(millis: Long): String = CalendarDates.format(millis, FormatStyle.LONG)
+
     fun summary(data: ReportData): String = buildList {
         add(if (data.watches.size == 1) "1 watch" else "${data.watches.size} watches")
         if (data.totalPaid > 0) add("Paid ${Money.format(data.totalPaid, data.currency)}")
@@ -79,7 +85,7 @@ object ReportText {
             "Reference" to i.reference.ifBlank { c?.reference.orEmpty() },
             "Serial number" to i.serialNumber.orEmpty(),
             "Purchased" to listOfNotNull(
-                i.purchaseDate?.let(::date),
+                i.purchaseDate?.let(::day),
                 i.purchasePrice?.let { Money.format(it, currency) },
                 i.purchasedFrom?.takeIf { it.isNotBlank() }?.let { "from $it" },
             ).joinToString(" · "),
@@ -93,8 +99,8 @@ object ReportText {
                 c?.caseMaterial,
             ).joinToString(", "),
             "Movement" to listOfNotNull(c?.movement, c?.movementType).distinct().joinToString(", "),
-            "Last service" to (i.lastServiceDate?.let(::date) ?: ""),
-            "Warranty until" to (i.warrantyUntil?.let(::date) ?: ""),
+            "Last service" to (i.lastServiceDate?.let(::day) ?: ""),
+            "Warranty until" to (i.warrantyUntil?.let(::day) ?: ""),
             "Papers on file" to w.documents.groupingBy { it.kind.label }.eachCount()
                 .map { (label, n) -> if (n == 1) label else "$label ×$n" }.joinToString(", "),
             "Notes" to i.notes.orEmpty().trim(),
@@ -145,22 +151,24 @@ class InsuranceReport(
     }
 
     /** Draws every page of the report into [sink] and returns how many pages there are. */
-    internal suspend fun render(data: ReportData, sink: PageSink): Int {
-        val photos = data.watches.associate { it.item.id to loadPicture(it) }
-        try {
-            return PdfWriter(sink, pageSize(), data.generatedAt).run {
-                cover(data)
-                data.watches.forEach { watch(it, data.currency, photos[it.item.id]) }
-                data.watches.forEach { w ->
-                    w.documents.forEach { doc -> documentPage(ReportText.documentCaption(w, doc), documents.bitmap(doc, DOC_PX)) }
+    internal suspend fun render(data: ReportData, sink: PageSink): Int =
+        PdfWriter(sink, pageSize(), data.generatedAt).run {
+            cover(data)
+            // One photo in memory at a time, so a large collection doesn't run out of memory.
+            data.watches.forEach { w ->
+                val photo = loadPicture(w)
+                try {
+                    watch(w, data.currency, photo)
+                } finally {
+                    photo?.recycle()
                 }
-                finish()
-                pages
             }
-        } finally {
-            photos.values.forEach { it?.recycle() }
+            data.watches.forEach { w ->
+                w.documents.forEach { doc -> documentPage(ReportText.documentCaption(w, doc), documents.bitmap(doc, DOC_PX)) }
+            }
+            finish()
+            pages
         }
-    }
 
     private suspend fun loadPicture(w: ReportWatch): Bitmap? {
         val source = w.item.imageUri ?: w.catalog?.imageUrl ?: return null
@@ -219,6 +227,9 @@ private class PdfWriter(private val sink: PageSink, size: Pair<Int, Int>, privat
 
     private val canvas: Canvas get() = page ?: newPage()
 
+    /** Where text stops on a page, above the footer. */
+    private val bottom = height - margin - 16
+
     fun cover(data: ReportData) {
         newPage()
         drawText(ReportText.TITLE, titlePaint)
@@ -246,20 +257,58 @@ private class PdfWriter(private val sink: PageSink, size: Pair<Int, Int>, privat
         }
         val textHeight = title.height + 6 + rows.sumOf { (l, v) -> l.height + v.height + 5 }
         val blockHeight = maxOf(photoSize, textHeight.toFloat()) + 18
-        ensureRoom(blockHeight)
+        // A watch is kept on one page when it fits on one. When it doesn't (long notes), the photo,
+        // title and first row stay together and the rest carries on over the next pages.
+        val head = title.height + 6 + (rows.firstOrNull()?.let { (l, v) -> l.height + v.getLineBottom(0) + 5 } ?: 0)
+        ensureRoom(if (blockHeight <= bottom - margin) blockHeight else maxOf(photoSize, head.toFloat()) + 18)
 
         val top = y
+        val firstPage = pageNumber
         canvas.drawRoundRect(RectF(margin, top, margin + photoSize, top + photoSize), 8f, 8f, platePaint)
         if (photo != null) canvas.drawBitmap(photo, null, fit(photo, RectF(margin + 4, top + 4, margin + photoSize - 4, top + photoSize - 4)), null)
 
-        var ty = top
-        ty = drawLayout(title, textX, ty) + 6
+        var ty = drawLayout(title, textX, top) + 6
         rows.forEach { (label, value) ->
+            // A label never sits alone at the bottom of a page.
+            if (ty + label.height + value.getLineBottom(0) > bottom) {
+                newPage()
+                ty = y
+            }
             ty = drawLayout(label, textX, ty)
-            ty = drawLayout(value, textX, ty) + 5
+            ty = flow(value, textX, ty) + 5
         }
-        y = maxOf(top + photoSize, ty) + 8
+        y = (if (pageNumber == firstPage) maxOf(top + photoSize, ty) else ty) + 8
         rule()
+    }
+
+    /** Draws [l] from [top], carrying lines that don't fit over to new pages. Returns where it ends. */
+    private fun flow(l: StaticLayout, x: Float, top: Float): Float {
+        var at = top
+        var line = 0
+        while (line < l.lineCount) {
+            var end = line
+            while (end < l.lineCount && at + l.getLineBottom(end) - l.getLineTop(line) <= bottom) end++
+            if (end == line) {
+                if (at > margin) {
+                    newPage()
+                    at = y
+                    continue
+                }
+                end = line + 1 // A single line taller than a page: draw it anyway.
+            }
+            val from = l.getLineTop(line).toFloat()
+            val to = l.getLineBottom(end - 1).toFloat()
+            canvas.withTranslation(x, at - from) {
+                withClip(0f, from, l.width.toFloat(), to) { l.draw(this) }
+            }
+            at += to - from
+            line = end
+            if (line < l.lineCount) {
+                newPage()
+                at = y
+            }
+        }
+        return at
     }
 
     fun documentPage(caption: String, bitmap: Bitmap?) {
@@ -270,7 +319,7 @@ private class PdfWriter(private val sink: PageSink, size: Pair<Int, Int>, privat
             drawText("This photo is no longer on the device.", bodyPaint)
             return
         }
-        val area = RectF(margin, y, width - margin, height - margin - 16)
+        val area = RectF(margin, y, width - margin, bottom)
         canvas.drawBitmap(bitmap, null, fit(bitmap, area), null)
         bitmap.recycle()
     }
@@ -290,7 +339,7 @@ private class PdfWriter(private val sink: PageSink, size: Pair<Int, Int>, privat
     }
 
     private fun ensureRoom(needed: Float) {
-        if (page == null || y + needed > height - margin - 16) newPage()
+        if (page == null || y + needed > bottom) newPage()
     }
 
     private fun footer(c: Canvas) {
