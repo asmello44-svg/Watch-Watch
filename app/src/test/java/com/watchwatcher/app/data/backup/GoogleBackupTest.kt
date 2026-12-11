@@ -83,7 +83,9 @@ class GoogleBackupTest {
         val dao = db.collectionDao()
         db.catalogDao().upsert(CatalogWatchEntity(id = "user-mine", brand = "Smiths", model = "Everest", reference = "PRS-25", source = CatalogWatchEntity.SOURCE_USER))
         val owned = dao.insert(
-            CollectionItemEntity(catalogId = "user-mine", brand = "Smiths", model = "Everest", reference = "PRS-25", purchasePrice = 1_000.0, imageUri = "content://media/picker/0/42", serviceIntervalYears = null),
+            CollectionItemEntity(catalogId = "user-mine", brand = "Smiths", model = "Everest", reference = "PRS-25", purchasePrice = 1_000.0, imageUri = "content://media/picker/0/42", serviceIntervalYears = null,
+                purchaseChannel = "Private sale", papersDate = 1_600_000_000_000, certifications = listOf("Certificate of authenticity"), extras = listOf("Spare strap"),
+            ),
         )
         val wanted = dao.insert(
             CollectionItemEntity(brand = "Tudor", model = "Black Bay 58", reference = "M79030N-0001", status = OwnershipStatus.WISHLIST, imageUri = "https://example.com/bb58.jpg"),
@@ -132,6 +134,10 @@ class GoogleBackupTest {
         assertEquals(2, items.size)
         val owned = items.values.single { it.status == OwnershipStatus.OWNED }
         assertEquals(1_000.0, owned.purchasePrice)
+        assertEquals("Private sale", owned.purchaseChannel)
+        assertEquals(1_600_000_000_000, owned.papersDate)
+        assertEquals(listOf("Certificate of authenticity"), owned.certifications)
+        assertEquals(listOf("Spare strap"), owned.extras)
         assertNull("a cleared service interval stays cleared", owned.serviceIntervalYears)
         assertNull("gallery links only work on the phone that picked them", owned.imageUri)
         assertEquals("https://example.com/bb58.jpg", items[wanted]!!.imageUri)

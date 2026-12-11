@@ -1,5 +1,14 @@
 package com.watchwatcher.app.ui.detail
 
+import com.watchwatcher.app.ui.common.PhotoViewer
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import com.watchwatcher.app.data.collection.Provenance
+import com.watchwatcher.app.ui.common.swipeBetweenPages
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.snap
@@ -139,6 +148,8 @@ fun WatchDetailScreen(
     val context = LocalContext.current
     var tab by rememberSaveable { mutableIntStateOf(initialTab.coerceIn(0, TABS.lastIndex)) }
     var confirmDelete by remember { mutableStateOf(false) }
+    var photoOpen by rememberSaveable { mutableStateOf(false) }
+    val pullState = rememberPullToRefreshState()
 
     LaunchedEffect(Unit) {
         vm.events.collect { e ->
@@ -211,7 +222,15 @@ fun WatchDetailScreen(
             MessageCard("This watch is no longer in your database.", Modifier.padding(padding).padding(16.dp))
             return@Scaffold
         }
-        BoxWithConstraints(Modifier.padding(padding).fillMaxSize()) {
+        // Pull down to check prices again and reload reviews and videos.
+        PullToRefreshBox(
+            isRefreshing = state.refreshing,
+            onRefresh = vm::refreshAll,
+            state = pullState,
+            modifier = Modifier.padding(padding).fillMaxSize(),
+            indicator = { PullToRefreshDefaults.LoadingIndicator(state = pullState, isRefreshing = state.refreshing, modifier = Modifier.align(Alignment.TopCenter)) },
+        ) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
             val totalWidth = maxWidth
             val wide = totalWidth >= 840.dp
             if (wide) {
@@ -220,7 +239,7 @@ fun WatchDetailScreen(
                         Modifier.width((totalWidth * 0.38f).coerceAtMost(460.dp)).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(16.dp),
                     ) {
-                        Hero(state)
+                        Hero(state) { photoOpen = true }
                         Actions(state, vm, onOpenItem)
                         state.item?.let { item ->
                             OwnershipCard(state)
@@ -229,7 +248,7 @@ fun WatchDetailScreen(
                     }
                     Column(Modifier.weight(1f).fillMaxSize()) {
                         Tabs(tab) { tab = it }
-                        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+                        Column(Modifier.fillMaxSize().swipeTabs(tab) { tab = it }.verticalScroll(rememberScrollState()).padding(16.dp)) {
                             TabContent(tab, state, vm, onOpenTracker)
                         }
                     }
@@ -237,11 +256,11 @@ fun WatchDetailScreen(
             } else {
                 Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                        Hero(state)
+                        Hero(state) { photoOpen = true }
                         Actions(state, vm, onOpenItem)
                     }
                     Tabs(tab) { tab = it }
-                    Column(Modifier.padding(16.dp)) {
+                    Column(Modifier.swipeTabs(tab) { tab = it }.padding(16.dp)) {
                         if (tab == 0) state.item?.let { item ->
                             OwnershipCard(state)
                             Spacer(Modifier.size(16.dp))
@@ -253,6 +272,12 @@ fun WatchDetailScreen(
                 }
             }
         }
+        }
+    }
+
+    val photo = state.imageUrl
+    if (photoOpen && !photo.isNullOrBlank()) {
+        PhotoViewer(photo, listOf(state.brand, state.model).filter { it.isNotBlank() }.joinToString(" ")) { photoOpen = false }
     }
 
     if (confirmDelete) {
@@ -266,6 +291,10 @@ fun WatchDetailScreen(
     }
 }
 
+/** Swiping sideways over a tab's content opens the neighbouring tab. */
+private fun Modifier.swipeTabs(tab: Int, onSelect: (Int) -> Unit) =
+    swipeBetweenPages(canGo = { (tab + it) in TABS.indices }, onGo = { onSelect(tab + it) })
+
 @Composable
 private fun Tabs(selected: Int, onSelect: (Int) -> Unit) {
     PrimaryScrollableTabRow(selectedTabIndex = selected, edgePadding = 16.dp) {
@@ -276,12 +305,15 @@ private fun Tabs(selected: Int, onSelect: (Int) -> Unit) {
 }
 
 @Composable
-private fun Hero(state: DetailUiState) {
+private fun Hero(state: DetailUiState, onOpenPhoto: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        val hasPhoto = !state.imageUrl.isNullOrBlank()
         WatchArt(
             brand = state.brand,
             imageUrl = state.imageUrl,
-            modifier = Modifier.fillMaxWidth().aspectRatio(1.25f).heightIn(max = 360.dp),
+            modifier = Modifier.fillMaxWidth().aspectRatio(1.25f).heightIn(max = 360.dp)
+                .clip(MaterialTheme.shapes.extraLarge)
+                .clickable(enabled = hasPhoto, onClickLabel = "Open photo", onClick = onOpenPhoto),
             shape = MaterialTheme.shapes.extraLarge,
             contentScale = ContentScale.Fit,
             pictureSizePx = PictureUrls.HERO_PX,
@@ -361,9 +393,12 @@ private fun OwnershipCard(state: DetailUiState) {
         Spacer(Modifier.size(8.dp))
         SpecRow("Status", item.status.label())
         SpecRow("Purchased", item.purchaseDate?.let { Fmt.day(it) })
-        SpecRow("From", item.purchasedFrom)
+        SpecRow("From", listOfNotNull(item.purchasedFrom, item.purchaseChannel?.takeIf { it != item.purchasedFrom }).joinToString(" · ").ifBlank { null })
         SpecRow("Condition", item.condition)
-        SpecRow("Box & papers", listOfNotNull("Box".takeIf { item.hasBox }, "Papers".takeIf { item.hasPapers }).joinToString(" + ").ifEmpty { "Neither" })
+        SpecRow("Box & papers", Provenance.setLabel(item.hasBox, item.hasPapers))
+        SpecRow("Papers dated", item.papersDate?.let { Fmt.day(it) })
+        SpecRow("Certification", item.certifications.joinToString(", ").ifBlank { null })
+        SpecRow("Also included", item.extras.joinToString(", ").ifBlank { null })
         SpecRow("Serial", item.serialNumber)
         SpecRow("Last service", item.lastServiceDate?.let { Fmt.day(it) })
         SpecRow("Service interval", item.serviceIntervalYears?.let { "$it years" })
@@ -391,7 +426,11 @@ private fun TabContent(tab: Int, state: DetailUiState, vm: WatchDetailViewModel,
     AnimatedContent(
         targetState = tab,
         transitionSpec = {
-            fadeIn(tween(150, delayMillis = 60)) togetherWith fadeOut(tween(60)) using SizeTransform(clip = false) { _, _ -> snap() }
+            // A short slide towards the tab being opened, so swiping and tapping the tabs feel the same.
+            val towards = if (targetState > initialState) AnimatedContentTransitionScope.SlideDirection.Start else AnimatedContentTransitionScope.SlideDirection.End
+            (slideIntoContainer(towards, tween(240, easing = LinearOutSlowInEasing)) { it / 12 } + fadeIn(tween(150, delayMillis = 60))) togetherWith
+                (slideOutOfContainer(towards, tween(240, easing = LinearOutSlowInEasing)) { it / 12 } + fadeOut(tween(60))) using
+                SizeTransform(clip = false) { _, _ -> snap() }
         },
         label = "tab",
     ) { t ->

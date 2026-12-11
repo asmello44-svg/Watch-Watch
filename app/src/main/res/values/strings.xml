@@ -3,5 +3,9 @@
     <string name="app_name">Watch-Watcher</string>
     <string name="share_import_label">Import to Watch-Watcher</string>
     <string name="widget_name">Watch-Watcher</string>
-    <string name="widget_description">What you\'re wearing today, a watch to wear next, and the best deal on your Wanted list</string>
+    <string name="widget_description">Today\'s watch and your Wanted prices. Resize it from one row up to a full panel with your Wanted list.</string>
+    <string name="today_widget_name">Today\'s watch</string>
+    <string name="today_widget_description">A photo of the watch on your wrist, or the one to wear next, with a check to log it</string>
+    <string name="deals_widget_name">Wanted deals</string>
+    <string name="deals_widget_description">Your Wanted watches and their best prices, sales first</string>
 </resources>

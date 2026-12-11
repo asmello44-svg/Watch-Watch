@@ -1,5 +1,9 @@
 package com.watchwatcher.app.ui.navigation
 
+import com.watchwatcher.app.ui.common.swipeBetweenPages
+import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Box
 import android.Manifest
 import android.content.Context
 import android.content.Intent
@@ -35,7 +39,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
-import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -112,9 +115,12 @@ fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
         else -> defaultType
     }
 
+    // Each tab keeps its own history, and only the open tab's is on the back stack. So Back steps
+    // through the tab you're in (a watch page back to the list) and, on the tab's first screen,
+    // leaves the app instead of jumping to the Collection tab; reopening the app shows the same tab.
     fun goTop(tab: TopLevel, route: Any = tab.route, restore: Boolean = true) {
         nav.navigate(route) {
-            popUpTo(nav.graph.findStartDestination().id) { saveState = restore }
+            popUpTo(nav.graph.id) { saveState = true }
             launchSingleTop = true
             restoreState = restore
         }
@@ -158,7 +164,17 @@ fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
             }
         },
     ) {
-        AppNavHost(nav, notificationsAllowed, requestNotifications, ::goTop)
+        // Swiping sideways on a tab moves to the neighbouring tab, in the bar's order.
+        Box(
+            Modifier.fillMaxSize().swipeBetweenPages(
+                // Only on a tab's first screen: not on a watch page, or the search opened from Wanted.
+                enabled = currentTab != null && nav.previousBackStackEntry == null,
+                canGo = { step -> currentTab != null && (currentTab.ordinal + step) in TopLevel.entries.indices },
+                onGo = { step -> currentTab?.let { goTop(TopLevel.entries[it.ordinal + step]) } },
+            ),
+        ) {
+            AppNavHost(nav, notificationsAllowed, requestNotifications, ::goTop)
+        }
     }
 
     val s = settings
@@ -216,6 +232,8 @@ private fun AppNavHost(
                 onSearch = { goTop(TopLevel.Discover, DiscoverRoute(focus = true), false) },
                 onImport = { nav.navigate(ImportRoute()) },
                 onOpenSettings = openSettings,
+                onEditItem = { nav.navigate(EditItemRoute(itemId = it)) },
+                onCompare = { key -> nav.navigate(CompareRoute(first = key)) },
             )
         }
         composable<WantedRoute> {
@@ -227,7 +245,7 @@ private fun AppNavHost(
                 onSearch = { nav.navigate(DiscoverRoute(pickForWanted = true, focus = true)) },
                 onImport = { nav.navigate(ImportRoute()) },
                 onAddManual = { nav.navigate(EditItemRoute(wishlist = true)) },
-                onCompare = { nav.navigate(CompareRoute()) },
+                onCompare = { key -> nav.navigate(CompareRoute(first = key)) },
                 onOpenSettings = openSettings,
             )
         }
@@ -246,6 +264,8 @@ private fun AppNavHost(
                 onAddCustom = { query -> nav.navigate(EditItemRoute(prefill = query, wishlist = r.pickForWanted)) },
                 onImport = { nav.navigate(ImportRoute()) },
                 onOpenSettings = openSettings,
+                onEditItem = { nav.navigate(EditItemRoute(itemId = it)) },
+                onCompare = { key -> nav.navigate(CompareRoute(first = key)) },
             )
         }
         composable<PricesRoute> {

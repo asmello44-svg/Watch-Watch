@@ -53,4 +53,9 @@ class CollectionViewModel(private val c: AppContainer) : ViewModel() {
     fun setFilter(status: OwnershipStatus) { filter.value = status }
     fun setSort(s: CollectionSort) { sort.value = s }
     fun toggleWorn(itemId: Long) = viewModelScope.launch { c.collection.toggleWornToday(itemId) }
+
+    /** Moves a watch between owned and sold (a long-press shortcut; the watch keeps all its details). */
+    fun setStatus(item: CollectionItemEntity, status: OwnershipStatus) = viewModelScope.launch {
+        c.collection.get(item.id)?.let { c.collection.save(it.copy(status = status)) }
+    }
 }

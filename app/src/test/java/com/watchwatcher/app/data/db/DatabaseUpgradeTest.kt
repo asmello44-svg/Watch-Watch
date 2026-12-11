@@ -84,6 +84,45 @@ class DatabaseUpgradeTest {
         }
     }
 
+    @Test
+    fun `a version 3 database gains purchase channel, papers date, certifications and extras`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "upgrade-test-3.db"
+        context.deleteDatabase(name)
+        createOldDatabase(context, name, version = 3) { db ->
+            db.execSQL(
+                "INSERT INTO collection_items (id, brand, model, reference, status, purchasedFrom, serialNumber, hasBox, hasPapers, addedAt) " +
+                    "VALUES (9, 'Omega', 'Speedmaster', '310.30.42.50.01.001', 'OWNED', 'Henne Jewelers', 'S123', 1, 1, 1)",
+            )
+        }
+
+        val room = Room.databaseBuilder(context, WatchDatabase::class.java, name).allowMainThreadQueries().build()
+        try {
+            val dao = room.collectionDao()
+            val item = dao.get(9)!!
+            assertEquals("Henne Jewelers", item.purchasedFrom)
+            assertEquals("S123", item.serialNumber)
+            assertNull(item.purchaseChannel)
+            assertNull(item.papersDate)
+            assertEquals(emptyList<String>(), item.certifications)
+            assertEquals(emptyList<String>(), item.extras)
+            dao.upsert(
+                item.copy(
+                    purchaseChannel = "Authorized dealer", papersDate = 1_700_000_000_000,
+                    certifications = listOf("Master Chronometer (METAS)"), extras = listOf("Hang tags", "Extra links"),
+                ),
+            )
+            val saved = dao.get(9)!!
+            assertEquals("Authorized dealer", saved.purchaseChannel)
+            assertEquals(1_700_000_000_000, saved.papersDate)
+            assertEquals(listOf("Master Chronometer (METAS)"), saved.certifications)
+            assertEquals(listOf("Hang tags", "Extra links"), saved.extras)
+        } finally {
+            room.close()
+            context.deleteDatabase(name)
+        }
+    }
+
     /** Builds a database file with an older schema, exactly as Room exported it, then lets [fill] add rows. */
     private fun createOldDatabase(context: Context, name: String, version: Int, fill: (SQLiteDatabase) -> Unit) {
         val schema = Json.parseToJsonElement(File("schemas/com.watchwatcher.app.data.db.WatchDatabase/$version.json").readText())

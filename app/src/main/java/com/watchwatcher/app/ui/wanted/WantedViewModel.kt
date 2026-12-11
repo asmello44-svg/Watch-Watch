@@ -120,6 +120,14 @@ class WantedViewModel(private val c: AppContainer) : ViewModel() {
         _events.emit(WantedEvent.Message("Tracking prices for ${entry.item.brand} ${entry.item.model}"))
     }
 
+    /** Checks the shops for this watch right away (long-press "Check price now"). */
+    fun checkNow(entry: WantedEntry) = viewModelScope.launch {
+        val id = entry.tracker?.id ?: c.prices.trackWanted(entry.item)
+        _events.emit(WantedEvent.Message("Checking prices for ${entry.item.brand} ${entry.item.model}…"))
+        runCatching { c.prices.refresh(id) }
+            .onFailure { _events.emit(WantedEvent.Message("Couldn't check prices right now. Try again later.")) }
+    }
+
     fun markBought(entry: WantedEntry) = viewModelScope.launch {
         val id = c.collection.markBought(entry.item.id, entry.bestPrice, entry.bestOffer?.seller ?: entry.tracker?.lastBestSource)
         _events.emit(WantedEvent.Bought(id))

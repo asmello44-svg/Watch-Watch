@@ -1,5 +1,8 @@
 package com.watchwatcher.app.ui.discover
 
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +30,17 @@ import androidx.compose.foundation.text.input.TextFieldLineLimits
 import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.material.icons.Icons
+import com.watchwatcher.app.ui.common.MenuAction
+import com.watchwatcher.app.ui.common.LongPressMenuBox
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material.icons.outlined.Watch
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.NotificationsActive
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.Favorite
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.automirrored.outlined.CompareArrows
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.AddLink
 import androidx.compose.material.icons.outlined.ArrowDropDown
@@ -123,6 +137,8 @@ fun DiscoverScreen(
     onAddCustom: (String) -> Unit,
     onImport: () -> Unit,
     onOpenSettings: () -> Unit,
+    onEditItem: (Long) -> Unit = {},
+    onCompare: (String) -> Unit = {},
 ) {
     val container = appContainer()
     val vm: DiscoverViewModel = viewModel { DiscoverViewModel(container, initialQuery) }
@@ -141,11 +157,32 @@ fun DiscoverScreen(
                 is DiscoverEvent.Message -> snackbar.showSnackbar(e.text)
                 is DiscoverEvent.OpenTracker -> onOpenTracker(e.id)
                 is DiscoverEvent.AddedToWanted -> if (pickForWanted) onPicked() else snackbar.showSnackbar("Added ${e.name} to Wanted")
+                is DiscoverEvent.AddedToCollection -> {
+                    val r = snackbar.showSnackbar("Added ${e.name} to your collection", actionLabel = "Add details", duration = SnackbarDuration.Long)
+                    if (r == SnackbarResult.ActionPerformed) onEditItem(e.itemId)
+                }
             }
         }
     }
 
+    val menuFor: (CatalogWatchEntity) -> List<MenuAction> = { w -> watchMenu(w, state, vm, onOpenWatch, onCompare) }
+
+    val pullState = rememberPullToRefreshState()
     Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
+        // Pull down to update the watch database and look for new releases.
+        PullToRefreshBox(
+            isRefreshing = state.search.syncing,
+            onRefresh = vm::refresh,
+            state = pullState,
+            modifier = Modifier.fillMaxSize(),
+            indicator = {
+                PullToRefreshDefaults.LoadingIndicator(
+                    state = pullState,
+                    isRefreshing = state.search.syncing,
+                    modifier = Modifier.align(Alignment.TopCenter).padding(top = padding.calculateTopPadding()),
+                )
+            },
+        ) {
         LazyVerticalGrid(
             columns = GridCells.Adaptive(minSize = 168.dp),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding() + 8.dp, bottom = padding.calculateBottomPadding() + 32.dp),
@@ -221,7 +258,7 @@ fun DiscoverScreen(
             }
 
             if (state.browsing) {
-                browseContent(state, vm, onOpenWatch, onImport)
+                browseContent(state, vm, onOpenWatch, onImport, menuFor)
             } else {
                 if (state.search.results.isEmpty() && !state.search.searching) {
                     item(span = { GridItemSpan(maxLineSpan) }, key = "none") {
@@ -245,6 +282,7 @@ fun DiscoverScreen(
                             pickForWanted -> "Add to Wanted"
                             else -> null
                         },
+                        menu = if (pickForTracking || pickForWanted) emptyList() else menuFor(watch),
                     ) {
                         when {
                             pickForTracking -> vm.track(watch)
@@ -259,6 +297,7 @@ fun DiscoverScreen(
                     }
                 }
             }
+        }
         }
     }
 }
@@ -340,6 +379,7 @@ private fun androidx.compose.foundation.lazy.grid.LazyGridScope.browseContent(
     vm: DiscoverViewModel,
     onOpenWatch: (String) -> Unit,
     onImport: () -> Unit,
+    menuFor: (CatalogWatchEntity) -> List<MenuAction>,
 ) {
     item(span = { GridItemSpan(maxLineSpan) }, key = "db") {
         ContentCard(container = MaterialTheme.colorScheme.primaryContainer) {
@@ -360,11 +400,11 @@ private fun androidx.compose.foundation.lazy.grid.LazyGridScope.browseContent(
     }
     if (state.releases.isNotEmpty()) {
         item(span = { GridItemSpan(maxLineSpan) }, key = "releases-h") { SectionHeader("New releases", Modifier.padding(horizontal = 0.dp)) }
-        item(span = { GridItemSpan(maxLineSpan) }, key = "releases") { ReferenceCarousel(state.releases, onOpenWatch, badge = "New") }
+        item(span = { GridItemSpan(maxLineSpan) }, key = "releases") { ReferenceCarousel(state.releases, onOpenWatch, menuFor, badge = "New") }
     }
     if (state.recent.isNotEmpty()) {
         item(span = { GridItemSpan(maxLineSpan) }, key = "recent-h") { SectionHeader("Featured references", Modifier.padding(horizontal = 0.dp)) }
-        item(span = { GridItemSpan(maxLineSpan) }, key = "recent") { ReferenceCarousel(state.recent, onOpenWatch) }
+        item(span = { GridItemSpan(maxLineSpan) }, key = "recent") { ReferenceCarousel(state.recent, onOpenWatch, menuFor) }
     }
     item(span = { GridItemSpan(maxLineSpan) }, key = "brands-h") { SectionHeader("Browse by brand", Modifier.padding(horizontal = 0.dp)) }
     items(state.brands, key = { "brand-$it" }) { brand ->
@@ -378,7 +418,12 @@ private fun androidx.compose.foundation.lazy.grid.LazyGridScope.browseContent(
 }
 
 @Composable
-private fun ReferenceCarousel(watches: List<CatalogWatchEntity>, onOpenWatch: (String) -> Unit, badge: String? = null) {
+private fun ReferenceCarousel(
+    watches: List<CatalogWatchEntity>,
+    onOpenWatch: (String) -> Unit,
+    menuFor: (CatalogWatchEntity) -> List<MenuAction>,
+    badge: String? = null,
+) {
     val carousel = rememberCarouselState { watches.size }
     HorizontalMultiBrowseCarousel(
         state = carousel,
@@ -387,9 +432,14 @@ private fun ReferenceCarousel(watches: List<CatalogWatchEntity>, onOpenWatch: (S
         modifier = Modifier.fillMaxWidth().height(240.dp),
     ) { index ->
         val w = watches[index]
-        Surface(
+        LongPressMenuBox(
+            title = "${w.brand} ${w.model}",
+            actions = menuFor(w),
             onClick = { onOpenWatch(w.id) },
             modifier = Modifier.fillMaxSize().maskClip(MaterialTheme.shapes.extraLarge),
+        ) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             Column {
@@ -410,12 +460,45 @@ private fun ReferenceCarousel(watches: List<CatalogWatchEntity>, onOpenWatch: (S
                 }
             }
         }
+        }
+    }
+}
+
+/** What a long press on a watch from the database offers. */
+private fun watchMenu(
+    w: CatalogWatchEntity,
+    state: DiscoverUiState,
+    vm: DiscoverViewModel,
+    onOpenWatch: (String) -> Unit,
+    onCompare: (String) -> Unit,
+): List<MenuAction> = listOf(
+    MenuAction("View details", Icons.Outlined.Visibility) { onOpenWatch(w.id) },
+    if (w.id in state.owned) MenuAction("In your collection", Icons.Outlined.CheckCircle, enabled = false) {}
+    else MenuAction("Add to my collection", Icons.Outlined.Watch) { vm.addToCollection(w) },
+    if (w.id in state.wanted) MenuAction("On your Wanted list", Icons.Outlined.Favorite, enabled = false) {}
+    else MenuAction("Add to Wanted", Icons.Outlined.FavoriteBorder) { vm.addToWanted(w) },
+    MenuAction("Track its price", Icons.Outlined.NotificationsActive) { vm.track(w) },
+    MenuAction("Compare", Icons.AutoMirrored.Outlined.CompareArrows) { onCompare("catalog:${w.id}") },
+)
+
+@Composable
+fun CatalogCard(watch: CatalogWatchEntity, actionLabel: String? = null, menu: List<MenuAction> = emptyList(), onClick: () -> Unit) {
+    if (menu.isEmpty()) {
+        Card(onClick = onClick, shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+            CatalogCardContent(watch, actionLabel)
+        }
+    } else {
+        LongPressMenuBox(title = "${watch.brand} ${watch.model}", actions = menu, onClick = onClick, shape = MaterialTheme.shapes.large) {
+            Card(shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+                CatalogCardContent(watch, actionLabel)
+            }
+        }
     }
 }
 
 @Composable
-fun CatalogCard(watch: CatalogWatchEntity, actionLabel: String? = null, onClick: () -> Unit) {
-    Card(onClick = onClick, shape = MaterialTheme.shapes.large, colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)) {
+private fun androidx.compose.foundation.layout.ColumnScope.CatalogCardContent(watch: CatalogWatchEntity, actionLabel: String?) {
+    run {
         WatchArt(watch.brand, watch.imageUrl, Modifier.fillMaxWidth().aspectRatio(1.1f).padding(8.dp), shape = MaterialTheme.shapes.medium)
         Column(Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(watch.brand.uppercase(), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary, maxLines = 1)

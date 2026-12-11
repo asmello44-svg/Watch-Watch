@@ -1,5 +1,7 @@
 package com.watchwatcher.app.ui.theme
 
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.lerp
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -134,3 +136,10 @@ object WatchTheme {
     val extended: ExtendedColors
         @Composable get() = LocalExtendedColors.current
 }
+
+/**
+ * This color moved toward white or black, whichever it's already nearer, by [fraction]. Softens a
+ * container without losing contrast with the text on it: the 2025 dark schemes have light
+ * containers with dark text, which a fade toward the (black) dark surface would turn muddy.
+ */
+fun Color.softened(fraction: Float): Color = lerp(this, if (luminance() > 0.5f) Color.White else Color.Black, fraction)

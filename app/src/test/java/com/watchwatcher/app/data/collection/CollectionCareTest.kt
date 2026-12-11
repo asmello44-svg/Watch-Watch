@@ -238,7 +238,9 @@ class CollectionCareTest {
             item = CollectionItemEntity(
                 id = 1, brand = "Tudor", model = "Black Bay 58", reference = "M7939A1A0NU-0001", serialNumber = "X12345",
                 purchaseDate = at("2025-03-01T12:00"), purchasePrice = 5350.0, purchasedFrom = "Louis Anthony Jewelers",
-                hasBox = true, hasPapers = true, estimatedValue = 5525.0,
+                purchaseChannel = "Authorized dealer", hasBox = true, hasPapers = true, papersDate = at("2025-03-01T12:00"),
+                certifications = listOf("Chronometer certificate (COSC)"), extras = listOf("Hang tags", "Extra links"),
+                estimatedValue = 5525.0,
             ),
             catalog = null,
             documents = listOf(
@@ -250,11 +252,24 @@ class CollectionCareTest {
         assertEquals("X12345", rows["Serial number"])
         assertTrue(rows["Purchased"]!!.contains("$5,350") && rows["Purchased"]!!.endsWith("from Louis Anthony Jewelers"))
         assertEquals("Box and Papers", rows["Box & papers"])
+        assertEquals("Authorized dealer", rows["Bought through"])
+        assertTrue(rows["Papers dated"]!!.contains("2025"))
+        assertEquals("Chronometer certificate (COSC)", rows["Certification"])
+        assertEquals("Hang tags, Extra links", rows["Also included"])
         assertEquals("Receipt, Warranty card", rows["Papers on file"])
         assertFalse("Last service" in rows)
         val data = ReportData(listOf(w), "USD", at("2026-12-10T12:00"))
         assertEquals("1 watch · Paid $5,350 · Estimated value $5,525", ReportText.summary(data))
         assertEquals("watch-collection-2026-12-10.pdf", ReportText.fileName(at("2026-12-10T12:00")))
+    }
+
+    @Test
+    fun `picking a known shop fills in how the watch was bought`() {
+        assertEquals("Authorized dealer", Provenance.channelFor("Henne Jewelers"))
+        assertEquals("Pre-owned dealer", Provenance.channelFor("Bob's Watches"))
+        assertNull(Provenance.channelFor("A friend"))
+        assertEquals("Full set (box and papers)", Provenance.setLabel(hasBox = true, hasPapers = true))
+        assertEquals("Watch only", Provenance.setLabel(hasBox = false, hasPapers = false))
     }
 
     @Test

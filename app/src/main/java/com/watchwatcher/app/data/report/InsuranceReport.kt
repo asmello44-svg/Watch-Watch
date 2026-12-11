@@ -89,11 +89,15 @@ object ReportText {
                 i.purchasePrice?.let { Money.format(it, currency) },
                 i.purchasedFrom?.takeIf { it.isNotBlank() }?.let { "from $it" },
             ).joinToString(" · "),
+            "Bought through" to i.purchaseChannel.orEmpty(),
             "Estimated value" to (i.estimatedValue?.let { v ->
                 Money.format(v, currency) + (i.estimatedValueUpdatedAt?.let { " (as of ${date(it)})" } ?: "")
             } ?: ""),
             "Condition" to i.condition.orEmpty(),
             "Box & papers" to listOfNotNull("Box".takeIf { i.hasBox }, "Papers".takeIf { i.hasPapers }).joinToString(" and ").ifEmpty { "Neither" },
+            "Papers dated" to (i.papersDate?.let(::day) ?: ""),
+            "Certification" to i.certifications.joinToString(", "),
+            "Also included" to i.extras.joinToString(", "),
             "Case" to listOfNotNull(
                 c?.caseDiameterMm?.let { if (it % 1.0 == 0.0) "${it.toInt()} mm" else "$it mm" },
                 c?.caseMaterial,

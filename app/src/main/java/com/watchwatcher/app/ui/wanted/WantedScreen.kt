@@ -17,6 +17,9 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material.icons.Icons
+import com.watchwatcher.app.ui.common.MenuAction
+import com.watchwatcher.app.ui.common.LongPressMenuBox
+import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
@@ -104,7 +107,7 @@ fun WantedScreen(
     onImport: () -> Unit,
     onAddManual: () -> Unit,
     onOpenSettings: () -> Unit,
-    onCompare: () -> Unit = {},
+    onCompare: (first: String) -> Unit = {},
 ) {
     val container = appContainer()
     val vm: WantedViewModel = viewModel { WantedViewModel(container) }
@@ -145,7 +148,7 @@ fun WantedScreen(
                 actions = {
                     WantedSortMenu(state.sort, vm::setSort)
                     if (state.entries.size >= 2) {
-                        IconButton(onClick = onCompare) { Icon(Icons.AutoMirrored.Outlined.CompareArrows, "Compare watches") }
+                        IconButton(onClick = { onCompare("") }) { Icon(Icons.AutoMirrored.Outlined.CompareArrows, "Compare watches") }
                     }
                     IconButton(onClick = vm::refreshAll, enabled = !state.refreshing) { Icon(Icons.Outlined.Refresh, "Check prices now") }
                     IconButton(onClick = onOpenSettings) { Icon(Icons.Outlined.Settings, "Settings") }
@@ -261,6 +264,14 @@ fun WantedScreen(
                         onTrack = { vm.track(entry) },
                         onBought = { vm.markBought(entry) },
                         onRemove = { confirmRemove = entry },
+                        menu = listOf(
+                            MenuAction("View details", Icons.Outlined.Visibility) { onOpenItem(entry.item.id, entry.item.catalogId) },
+                            MenuAction("I bought it", Icons.Outlined.CheckCircle) { vm.markBought(entry) },
+                            if (entry.tracker == null) MenuAction("Track its price", Icons.Outlined.NotificationsActive) { vm.track(entry) }
+                            else MenuAction("Check price now", Icons.Outlined.Refresh) { vm.checkNow(entry) },
+                            MenuAction("Compare", Icons.AutoMirrored.Outlined.CompareArrows) { onCompare("item:${entry.item.id}") },
+                            MenuAction("Remove from Wanted", Icons.Outlined.Delete, destructive = true) { confirmRemove = entry },
+                        ),
                         modifier = Modifier.animateItem(),
                     )
                 }
@@ -272,7 +283,7 @@ fun WantedScreen(
         AlertDialog(
             onDismissRequest = { confirmRemove = null },
             title = { Text("Remove from Wanted?") },
-            text = { Text("${entry.item.brand} ${entry.item.model} will be removed from your Wanted list. Its price tracker stays on the Prices tab.") },
+            text = { Text("${entry.item.brand} ${entry.item.model} will be removed from your Wanted list. Its price alerts stop too.") },
             confirmButton = { TextButton(onClick = { confirmRemove = null; vm.remove(entry) }) { Text("Remove") } },
             dismissButton = { TextButton(onClick = { confirmRemove = null }) { Text("Cancel") } },
         )
@@ -288,17 +299,23 @@ private fun WantedCard(
     onBought: () -> Unit,
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
+    menu: List<MenuAction> = emptyList(),
 ) {
     val context = LocalContext.current
     val item = entry.item
     val priceCurrency = entry.bestOffer?.currency ?: entry.tracker?.currency ?: currency
-    Card(
+    LongPressMenuBox(
+        title = "${item.brand} ${item.model}",
+        actions = menu,
         onClick = onClick,
+        modifier = modifier,
+        shape = MaterialTheme.shapes.extraLarge,
+    ) {
+    Card(
         shape = MaterialTheme.shapes.extraLarge,
         colors = CardDefaults.cardColors(
             containerColor = if (entry.isDeal) MaterialTheme.colorScheme.tertiaryContainer else MaterialTheme.colorScheme.surfaceContainerLow,
         ),
-        modifier = modifier,
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -368,6 +385,7 @@ private fun WantedCard(
                 }
             }
         }
+    }
     }
 }
 

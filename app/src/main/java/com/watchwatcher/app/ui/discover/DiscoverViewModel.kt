@@ -55,6 +55,9 @@ data class DiscoverUiState(
     val catalogUrl: String = "",
     /** Watches the brands released recently, which the app added on its own. Newest first. */
     val releases: List<CatalogWatchEntity> = emptyList(),
+    /** Catalog ids of watches in the collection and on the Wanted list, for the long-press menu. */
+    val owned: Set<String> = emptySet(),
+    val wanted: Set<String> = emptySet(),
 ) {
     val browsing: Boolean get() = search.query.isBlank() && !search.filtering
     /** The manufacturer the search is about, for searching its official website. */
@@ -65,6 +68,7 @@ sealed interface DiscoverEvent {
     data class Message(val text: String) : DiscoverEvent
     data class OpenTracker(val id: Long) : DiscoverEvent
     data class AddedToWanted(val name: String) : DiscoverEvent
+    data class AddedToCollection(val name: String, val itemId: Long) : DiscoverEvent
 }
 
 @OptIn(FlowPreview::class)
@@ -78,11 +82,12 @@ class DiscoverViewModel(private val c: AppContainer, initialQuery: String) : Vie
     val state: StateFlow<DiscoverUiState> = combine(
         search,
         c.catalog.brands,
-        combine(c.catalog.featured(12), c.catalog.newReleases) { recent, releases -> recent to releases },
+        combine(c.catalog.featured(12), c.catalog.newReleases, c.collection.items) { recent, releases, items -> Triple(recent, releases, items) },
         c.catalog.count,
         c.settings.settings,
-    ) { s, brands, (recent, releases), count, settings ->
-        DiscoverUiState(s, brands, recent, count, settings.lastCatalogSync, settings.catalogUrl, releases)
+    ) { s, brands, (recent, releases, items), count, settings ->
+        fun ids(status: OwnershipStatus) = items.filter { it.status == status }.mapNotNullTo(HashSet()) { it.catalogId }
+        DiscoverUiState(s, brands, recent, count, settings.lastCatalogSync, settings.catalogUrl, releases, ids(OwnershipStatus.OWNED), ids(OwnershipStatus.WISHLIST))
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DiscoverUiState(search = SearchState(query = initialQuery)))
 
     init {
@@ -125,6 +130,24 @@ class DiscoverViewModel(private val c: AppContainer, initialQuery: String) : Vie
     fun setFeature(f: String?) = search.update { it.copy(feature = f) }
     fun clearFilters() = search.update { it.copy(brand = null, movementType = null, size = null, material = null, feature = null) }
 
+    /** Pull-to-refresh on Search: updates the watch database, then looks for new releases. */
+    fun refresh() = viewModelScope.launch {
+        if (search.value.syncing) return@launch
+        search.update { it.copy(syncing = true) }
+        val db = runCatching { c.catalog.syncRemote() }
+        val releases = runCatching { c.releases.check() }
+        search.update { it.copy(syncing = false) }
+        val added = releases.getOrNull().orEmpty()
+        val message = when {
+            added.size == 1 -> "New release: ${added.first().brand} ${added.first().model}"
+            added.size > 1 -> "${added.size} new releases added"
+            db.isFailure && releases.isFailure -> "Couldn't check for updates. Try again later."
+            else -> db.getOrNull()?.takeIf { it.added + it.updated > 0 }?.let { "Database updated: ${it.added} new, ${it.updated} updated" }
+                ?: "Your watch database is up to date"
+        }
+        _events.emit(DiscoverEvent.Message(message))
+    }
+
     fun syncCatalog() = viewModelScope.launch {
         search.update { it.copy(syncing = true) }
         val result = runCatching { c.catalog.syncRemote() }
@@ -144,6 +167,13 @@ class DiscoverViewModel(private val c: AppContainer, initialQuery: String) : Vie
         val id = c.collection.addFromCatalog(watch, OwnershipStatus.WISHLIST)
         c.trackWanted(id) // also fetches the watch's picture
         _events.emit(DiscoverEvent.AddedToWanted("${watch.brand} ${watch.model}"))
+    }
+
+    /** Adds a watch the user owns; they can then fill in its serial number, papers and so on. */
+    fun addToCollection(watch: CatalogWatchEntity) = viewModelScope.launch {
+        val id = c.collection.addFromCatalog(watch, OwnershipStatus.OWNED)
+        if (watch.imageUrl.isNullOrBlank()) c.lookUpPicture(watch.id)
+        _events.emit(DiscoverEvent.AddedToCollection("${watch.brand} ${watch.model}", id))
     }
 
     fun track(watch: CatalogWatchEntity) = viewModelScope.launch {

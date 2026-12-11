@@ -23,6 +23,11 @@ import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import com.watchwatcher.app.ui.common.MenuAction
+import com.watchwatcher.app.ui.common.LongPressMenuBox
+import androidx.compose.material.icons.outlined.Visibility
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.automirrored.outlined.CompareArrows
 import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Close
@@ -80,13 +85,13 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.RectangleShape
-import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.watchwatcher.app.ui.common.colorfulTopBarColors
 import com.watchwatcher.app.ui.common.headerBrush
+import com.watchwatcher.app.ui.theme.softened
 import com.watchwatcher.app.data.collection.CollectionStats
 import com.watchwatcher.app.data.db.CollectionItemEntity
 import com.watchwatcher.app.data.db.OwnershipStatus
@@ -105,6 +110,8 @@ fun CollectionScreen(
     onSearch: () -> Unit,
     onImport: () -> Unit,
     onOpenSettings: () -> Unit,
+    onEditItem: (Long) -> Unit = {},
+    onCompare: (String) -> Unit = {},
 ) {
     val container = appContainer()
     val vm: CollectionViewModel = viewModel { CollectionViewModel(container) }
@@ -241,6 +248,20 @@ fun CollectionScreen(
                     wornToday = item.id in state.stats.wornToday,
                     onClick = { onOpenItem(item.id) },
                     onToggleWorn = { vm.toggleWorn(item.id) },
+                    menu = buildList {
+                        add(MenuAction("View details", Icons.Outlined.Visibility) { onOpenItem(item.id) })
+                        if (item.status == OwnershipStatus.OWNED) {
+                            val worn = item.id in state.stats.wornToday
+                            add(MenuAction(if (worn) "Not worn today" else "Wear it today", if (worn) Icons.Outlined.CheckCircle else Icons.Outlined.Watch) { vm.toggleWorn(item.id) })
+                        }
+                        add(MenuAction("Edit details", Icons.Outlined.Edit) { onEditItem(item.id) })
+                        add(MenuAction("Compare", Icons.AutoMirrored.Outlined.CompareArrows) { onCompare("item:${item.id}") })
+                        when (item.status) {
+                            OwnershipStatus.OWNED -> add(MenuAction("Mark as sold", Icons.Outlined.Sell) { vm.setStatus(item, OwnershipStatus.SOLD) })
+                            OwnershipStatus.SOLD -> add(MenuAction("Back in my collection", Icons.Outlined.Inventory2) { vm.setStatus(item, OwnershipStatus.OWNED) })
+                            OwnershipStatus.WISHLIST -> add(MenuAction("I bought it", Icons.Outlined.CheckCircle) { vm.setStatus(item, OwnershipStatus.OWNED) })
+                        }
+                    },
                     modifier = Modifier.animateItem(),
                 )
             }
@@ -327,7 +348,7 @@ private fun TodayCard(
     ) {
         Row(
             Modifier
-                .background(Brush.linearGradient(listOf(c.primaryContainer, lerp(c.primaryContainer, c.surfaceContainerLowest, 0.45f))))
+                .background(Brush.linearGradient(listOf(c.primaryContainer, c.primaryContainer.softened(0.45f))))
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -514,10 +535,17 @@ fun WatchCard(
     onClick: () -> Unit,
     onToggleWorn: () -> Unit,
     modifier: Modifier = Modifier,
+    menu: List<MenuAction> = emptyList(),
 ) {
-    Card(
+    LongPressMenuBox(
+        title = item.nickname?.takeIf { it.isNotBlank() } ?: "${item.brand} ${item.model}",
+        actions = menu,
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+    ) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
@@ -550,5 +578,6 @@ fun WatchCard(
                 if (wearCount > 0) Text("$wearCount× worn", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+    }
     }
 }
