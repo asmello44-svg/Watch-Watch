@@ -154,7 +154,7 @@ fun WatchDetailScreen(
     LaunchedEffect(Unit) {
         vm.events.collect { e ->
             when (e) {
-                is DetailEvent.Message -> snackbar.showSnackbar(e.text)
+                is DetailEvent.Message -> scope.launch { snackbar.showSnackbar(e.text) }
                 is DetailEvent.OpenTracker -> onOpenTracker(e.trackerId)
                 is DetailEvent.Deleted -> onBack()
                 is DetailEvent.AddedToCollection -> scope.launch {

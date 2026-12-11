@@ -19,7 +19,7 @@ object WatchNicknames {
         "white birch" to ("Grand Seiko" to listOf("SLGH005")),
         "bb58" to ("Tudor" to listOf("M79030N-0001", "M79030B-0001", "M7939G1A0NRU-0001", "M79010SG-0001")),
         "bb54" to ("Tudor" to listOf("M79000N-0001")),
-        "fxd" to ("Tudor" to listOf("M25707B/21")),
+        "fxd" to ("Tudor" to listOf("M25707B-0001")),
         "jumbo" to ("Audemars Piguet" to listOf("16202ST.OO.1240ST.01")),
         "casioak" to ("Casio" to listOf("GA-2100-1A1")),
         "glassbox" to ("TAG Heuer" to listOf("CBS2210.FC6534")),

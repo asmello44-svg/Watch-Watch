@@ -95,6 +95,7 @@ import com.watchwatcher.app.ui.common.StatTile
 import com.watchwatcher.app.ui.common.WatchArt
 import com.watchwatcher.app.ui.common.appContainer
 import com.watchwatcher.app.ui.common.openUrl
+import kotlinx.coroutines.launch
 
 /** The watches the user wants, with their best price at reputable shops and where to buy them. */
 @Composable
@@ -122,7 +123,7 @@ fun WantedScreen(
     LaunchedEffect(Unit) {
         vm.events.collect { e ->
             when (e) {
-                is WantedEvent.Message -> snackbar.showSnackbar(e.text)
+                is WantedEvent.Message -> launch { snackbar.showSnackbar(e.text) }
                 is WantedEvent.Bought -> onBought(e.itemId)
             }
         }

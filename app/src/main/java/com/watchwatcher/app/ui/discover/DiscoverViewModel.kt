@@ -130,25 +130,15 @@ class DiscoverViewModel(private val c: AppContainer, initialQuery: String) : Vie
     fun setFeature(f: String?) = search.update { it.copy(feature = f) }
     fun clearFilters() = search.update { it.copy(brand = null, movementType = null, size = null, material = null, feature = null) }
 
-    /** Pull-to-refresh on Search: updates the watch database, then looks for new releases. */
-    fun refresh() = viewModelScope.launch {
-        if (search.value.syncing) return@launch
-        search.update { it.copy(syncing = true) }
-        val db = runCatching { c.catalog.syncRemote() }
-        val releases = runCatching { c.releases.check() }
-        search.update { it.copy(syncing = false) }
-        val added = releases.getOrNull().orEmpty()
-        val message = when {
-            added.size == 1 -> "New release: ${added.first().brand} ${added.first().model}"
-            added.size > 1 -> "${added.size} new releases added"
-            db.isFailure && releases.isFailure -> "Couldn't check for updates. Try again later."
-            else -> db.getOrNull()?.takeIf { it.added + it.updated > 0 }?.let { "Database updated: ${it.added} new, ${it.updated} updated" }
-                ?: "Your watch database is up to date"
-        }
-        _events.emit(DiscoverEvent.Message(message))
-    }
+    /**
+     * Pull-to-refresh on Search, and "Update now": updates the watch database and says how it went.
+     * New releases aren't checked here: that visits each brand's store in turn and takes a while, so
+     * it runs once a day in the background, or from Settings.
+     */
+    fun refresh() = syncCatalog()
 
     fun syncCatalog() = viewModelScope.launch {
+        if (search.value.syncing) return@launch
         search.update { it.copy(syncing = true) }
         val result = runCatching { c.catalog.syncRemote() }
         search.update { it.copy(syncing = false) }

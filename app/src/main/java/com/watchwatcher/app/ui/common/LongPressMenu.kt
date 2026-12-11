@@ -30,9 +30,11 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
 /** One entry of a long-press menu. Disabled entries show a state ("Already on your Wanted list"). */
@@ -63,6 +65,7 @@ fun LongPressMenuBox(
     var size by remember { mutableStateOf(IntSize.Zero) }
     val haptics = LocalHapticFeedback.current
     val density = LocalDensity.current
+    val layoutDirection = LocalLayoutDirection.current
     Box(
         modifier
             .onSizeChanged { size = it }
@@ -83,8 +86,11 @@ fun LongPressMenuBox(
             ),
     ) {
         content()
-        // A dropdown is placed below its anchor; shift it up to the press point.
-        val offset = with(density) { DpOffset(pressAt.x.toDp(), (pressAt.y - size.height).toDp()) }
+        // A dropdown is placed below its anchor; shift it up to the press point. Its x offset counts from
+        // the anchor's start edge, which is the right edge in right-to-left languages, while touch
+        // positions always count from the left.
+        val fromStart = if (layoutDirection == LayoutDirection.Rtl) size.width - pressAt.x else pressAt.x
+        val offset = with(density) { DpOffset(fromStart.toDp(), (pressAt.y - size.height).toDp()) }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }, offset = offset, shape = MaterialTheme.shapes.large) {
             Text(
                 title,

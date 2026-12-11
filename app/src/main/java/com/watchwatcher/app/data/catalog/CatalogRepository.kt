@@ -143,6 +143,9 @@ class CatalogRepository(
             }
         }
         if (toWrite.isNotEmpty()) dao.upsertAll(toWrite)
+        for ((from, to) in file.merged) {
+            if (from != to && dao.get(from) != null && dao.get(to) != null) dao.retire(from, to)
+        }
         return added to updated
     }
 

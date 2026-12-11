@@ -18,26 +18,44 @@ import kotlin.math.sign
  * the open tab's history is on the back stack, and it starts with that tab's first screen, so every
  * screen on it belongs to the tab of the first one: a search opened from Wanted ("Add to Wanted") is
  * part of Wanted, not the Search tab.
+ *
+ * Built from the screen on top and the one under it (Navigation's public API), as screens open.
  */
 internal class TabOwners {
-    // Most recently seen last; only the latest few are kept, enough for both sides of any switch.
-    private val owners = LinkedHashMap<String, TopLevel>()
+    private data class Owner(val tab: TopLevel, val rootDestination: Int)
 
-    /** Notes the tab of every screen in [backStack]. */
-    fun record(backStack: List<NavBackStackEntry>) {
-        val screens = backStack.filter { it.destination !is NavGraph }
-        val root = screens.firstOrNull() ?: return
-        val tab = TopLevel.entries.firstOrNull { root.destination.hasRoute(it.route::class) } ?: return
-        for (entry in screens) {
-            owners.remove(entry.id)
-            owners[entry.id] = tab
+    // Most recently seen last; only the latest few are kept, enough for both sides of any switch.
+    private val owners = LinkedHashMap<String, Owner>()
+
+    /**
+     * Notes the tab of [current], the screen on top, given [previous], the screen under it (null when
+     * [current] is a tab's first screen). A screen opened on top of another belongs to that one's tab.
+     */
+    fun record(current: NavBackStackEntry?, previous: NavBackStackEntry?) {
+        if (current == null || current.destination is NavGraph) return
+        val owner = if (previous == null) {
+            Owner(tabOfRoute(current) ?: return, current.destination.id)
+        } else {
+            owners[previous.id] ?: Owner(tabOfRoute(previous) ?: return, previous.destination.id).also { put(previous.id, it) }
         }
+        put(current.id, owner)
+    }
+
+    /** The tab [entry] was last seen on, or null if it hasn't been recorded. */
+    fun ownerOf(entry: NavBackStackEntry): TopLevel? = owners[entry.id]?.tab
+
+    /** The destination of the first screen of [entry]'s tab, or null if it hasn't been recorded. */
+    fun rootDestinationOf(entry: NavBackStackEntry): Int? = owners[entry.id]?.rootDestination
+
+    private fun put(id: String, owner: Owner) {
+        owners.remove(id)
+        owners[id] = owner
         val extra = owners.size - REMEMBERED
         if (extra > 0) owners.keys.take(extra).forEach { owners.remove(it) }
     }
 
-    /** The tab [entry] was last seen on, or null if it hasn't been recorded. */
-    fun ownerOf(entry: NavBackStackEntry): TopLevel? = owners[entry.id]
+    private fun tabOfRoute(entry: NavBackStackEntry): TopLevel? =
+        TopLevel.entries.firstOrNull { entry.destination.hasRoute(it.route::class) }
 
     private companion object {
         const val REMEMBERED = 64

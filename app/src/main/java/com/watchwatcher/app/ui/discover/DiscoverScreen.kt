@@ -125,6 +125,7 @@ import com.watchwatcher.app.ui.common.appContainer
 import com.watchwatcher.app.ui.common.openUrl
 import com.watchwatcher.app.ui.common.pageWashBrush
 import com.watchwatcher.app.ui.detail.Section
+import kotlinx.coroutines.launch
 
 @Composable
 fun DiscoverScreen(
@@ -161,12 +162,14 @@ fun DiscoverScreen(
         }
     }
     LaunchedEffect(Unit) {
+        // Messages show in their own coroutine: a snackbar stays up for seconds, and waiting for it
+        // would hold back the next event, such as opening a price tracker.
         vm.events.collect { e ->
             when (e) {
-                is DiscoverEvent.Message -> snackbar.showSnackbar(e.text)
+                is DiscoverEvent.Message -> launch { snackbar.showSnackbar(e.text) }
                 is DiscoverEvent.OpenTracker -> onOpenTracker(e.id)
-                is DiscoverEvent.AddedToWanted -> if (pickForWanted) onPicked() else snackbar.showSnackbar("Added ${e.name} to Wanted")
-                is DiscoverEvent.AddedToCollection -> {
+                is DiscoverEvent.AddedToWanted -> if (pickForWanted) onPicked() else launch { snackbar.showSnackbar("Added ${e.name} to Wanted") }
+                is DiscoverEvent.AddedToCollection -> launch {
                     val r = snackbar.showSnackbar("Added ${e.name} to your collection", actionLabel = "Add details", duration = SnackbarDuration.Long)
                     if (r == SnackbarResult.ActionPerformed) onEditItem(e.itemId)
                 }
@@ -178,7 +181,7 @@ fun DiscoverScreen(
 
     val pullState = rememberPullToRefreshState()
     Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
-        // Pull down to update the watch database and look for new releases.
+        // Pull down to update the watch database.
         PullToRefreshBox(
             isRefreshing = state.search.syncing,
             onRefresh = vm::refresh,

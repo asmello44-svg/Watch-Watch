@@ -48,7 +48,6 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
-import androidx.navigation.NavGraph
 import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavHostController
@@ -104,7 +103,7 @@ fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
     val highlightedTab = currentTab ?: lastTab
     val tabOwners = remember { TabOwners() }
     val motion = remember { ScreenMotion(tabOwners) }
-    LaunchedEffect(nav) { nav.currentBackStack.collect { tabOwners.record(it) } }
+    LaunchedEffect(nav) { nav.currentBackStackEntryFlow.collect { tabOwners.record(it, nav.previousBackStackEntry) } }
     val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = null)
 
     // Notification permission, re-checked whenever the app returns to the foreground.
@@ -151,7 +150,7 @@ fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
             restoreState = restore
         }
         // Before the switch animates, so it knows the screen it opens is on another tab.
-        tabOwners.record(nav.currentBackStack.value)
+        tabOwners.record(nav.currentBackStackEntry, nav.previousBackStackEntry)
     }
 
     LaunchedEffect(nav) {
@@ -191,8 +190,9 @@ fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
                             // On a screen inside this tab (a watch page): back to the tab's first screen.
                             highlightedTab -> {
                                 // Whatever arguments it was opened with (Search can start as "focus the search box").
-                                val root = nav.currentBackStack.value.firstOrNull { it.destination !is NavGraph }
-                                if (root == null || !nav.popBackStack(root.destination.id, inclusive = false)) goTop(tab)
+                                val root = nav.currentBackStackEntry?.let { tabOwners.rootDestinationOf(it) }
+                                val popped = if (root != null) nav.popBackStack(root, inclusive = false) else nav.popBackStack(tab.route::class, inclusive = false)
+                                if (!popped) goTop(tab)
                             }
                             else -> goTop(tab)
                         }

@@ -6,6 +6,9 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.watchwatcher.app.data.db.CatalogWatchEntity
+import com.watchwatcher.app.data.db.CollectionItemEntity
+import com.watchwatcher.app.data.db.OwnershipStatus
+import com.watchwatcher.app.data.db.PriceTrackerEntity
 import com.watchwatcher.app.data.db.NewsArticleEntity
 import com.watchwatcher.app.data.db.WatchDatabase
 import com.watchwatcher.app.data.net.Http
@@ -127,6 +130,62 @@ class CatalogDatabaseTest {
         val id = CatalogIds.idFor("Rolex", "Submariner Date", "126610LN")
         assertEquals("Corrected in the newer list.", catalog.get(id)!!.description)
         assertEquals(null, catalog.get(CatalogIds.idFor("Rolex", "Explorer", "124270")))
+    }
+
+    @Test
+    fun `a duplicate folded into another entry moves the user's watches and trackers to it`() = runBlocking {
+        val kept = CatalogWatchDto(id = "tudor-pelagos-fxd", brand = "Tudor", model = "Pelagos FXD", reference = "M25707B-0001")
+        val duplicate = CatalogWatchDto(brand = "Tudor", model = "Pelagos FXD, Navy Blue Dial", reference = "M25707B-0001")
+        val dupId = CatalogIds.idFor(duplicate.brand, duplicate.model, duplicate.reference)
+        catalog.upsert(kept.toEntity(CatalogWatchEntity.SOURCE_BUNDLED))
+        catalog.upsert(duplicate.toEntity(CatalogWatchEntity.SOURCE_BUNDLED))
+        val itemId = db.collectionDao().insert(CollectionItemEntity(catalogId = dupId, brand = "Tudor", model = "Pelagos FXD", status = OwnershipStatus.WISHLIST))
+        val trackerId = db.priceDao().insertTracker(PriceTrackerEntity(brand = "Tudor", model = "Pelagos FXD", reference = "M25707B-0001", query = "Tudor M25707B-0001", catalogId = dupId, collectionItemId = itemId))
+
+        val original = settings.current()
+        settings.setCatalogSynced(original.lastCatalogSync, 8)
+        val newer = CatalogFile(version = 9, watches = listOf(kept), merged = mapOf(dupId to "tudor-pelagos-fxd"))
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setBody(Http.json.encodeToString(CatalogFile.serializer(), newer)))
+            server.start()
+            try {
+                settings.setCatalogUrl(server.url("/watches.json").toString())
+                catalog.syncRemote()
+            } finally {
+                settings.setCatalogUrl(original.catalogUrl)
+                settings.setCatalogSynced(original.lastCatalogSync, original.catalogVersion)
+            }
+        }
+        assertEquals(null, catalog.get(dupId))
+        assertEquals("tudor-pelagos-fxd", db.collectionDao().get(itemId)!!.catalogId)
+        assertEquals("tudor-pelagos-fxd", db.priceDao().getTracker(trackerId)!!.catalogId)
+    }
+
+    @Test
+    fun `the bundled database has unique entries and its merges point at real ones`() {
+        val file = Http.json.decodeFromString(
+            CatalogFile.serializer(),
+            context.assets.open("catalog/watches.json").bufferedReader().use { it.readText() },
+        )
+        val ids = file.watches.map { it.toEntity(CatalogWatchEntity.SOURCE_BUNDLED).id }
+        assertEquals("duplicate ids", ids.size, ids.toSet().size)
+        // The same reference under two names where one name just extends the other ("Pelagos FXD" and
+        // "Pelagos FXD, Navy Blue Dial") is one watch listed twice. Brands that reuse a reference for
+        // other finishes (F.P. Journe's Titalyt and plain titanium) are fine.
+        val twice = file.watches.filter { it.reference.isNotBlank() }
+            .groupBy { it.brand.lowercase() + "|" + SearchNormalizer.compact(it.reference) }
+            .filterValues { same ->
+                val names = same.map { SearchNormalizer.normalize(it.model) }
+                names.indices.any { i -> names.indices.any { j -> i != j && names[j].startsWith(names[i]) } }
+            }
+        assertTrue("the same watch twice: ${twice.keys}", twice.isEmpty())
+        val samePage = file.watches.mapNotNull { w -> w.manufacturerUrl?.substringBefore('?')?.trimEnd('/')?.takeIf { "/products/" in it } }
+            .groupingBy { it }.eachCount().filterValues { it > 1 }
+        assertTrue("two entries for one product page: ${samePage.keys}", samePage.isEmpty())
+        file.merged.forEach { (from, to) ->
+            assertTrue("$from is merged but still listed", from !in ids)
+            assertTrue("$from is merged into $to, which isn't listed", to in ids)
+        }
     }
 
     @Test
