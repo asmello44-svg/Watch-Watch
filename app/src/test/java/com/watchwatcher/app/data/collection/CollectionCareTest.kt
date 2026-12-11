@@ -57,7 +57,8 @@ class CollectionCareTest {
         context = ApplicationProvider.getApplicationContext()
         db = Room.inMemoryDatabaseBuilder(context, WatchDatabase::class.java).allowMainThreadQueries().build()
         settings = SettingsRepository(context)
-        documents = WatchDocuments(context, db.collectionDao())
+        // Its own folder: the test app clears stray photos from the app's folder when it starts.
+        documents = WatchDocuments(context, db.collectionDao(), File(context.cacheDir, "test-documents"))
         documents.dir.deleteRecursively()
     }
 

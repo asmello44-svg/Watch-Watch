@@ -19,9 +19,13 @@ import kotlin.math.max
  * Photos of receipts, warranty cards and certificates. Each picked photo is copied into the app's own files
  * (scaled to a sensible size), so it stays readable after the original is moved or deleted from the gallery.
  */
-class WatchDocuments(private val context: Context, private val dao: CollectionDao) {
+class WatchDocuments(
+    private val context: Context,
+    private val dao: CollectionDao,
+    private val root: File = File(context.filesDir, DIR),
+) {
 
-    val dir: File get() = File(context.filesDir, DIR).apply { mkdirs() }
+    val dir: File get() = root.apply { mkdirs() }
 
     fun observe(itemId: Long) = dao.observeDocuments(itemId)
     suspend fun all(): List<WatchDocumentEntity> = dao.getAllDocuments()
