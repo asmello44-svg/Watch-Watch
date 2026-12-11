@@ -1,5 +1,7 @@
 package com.watchwatcher.app.ui.news
 
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.Dispatchers
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -123,7 +125,7 @@ class NewsViewModel(private val c: AppContainer) : ViewModel() {
             feedCount = c.news.feeds(settings).count { it.second },
             lastFetched = all.maxOfOrNull { it.fetchedAt },
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NewsUiState())
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NewsUiState())
 
     init {
         viewModelScope.launch {

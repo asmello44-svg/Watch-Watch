@@ -39,7 +39,7 @@ import kotlin.math.sign
  * starts to move, so its slide plays from the start.
  *
  * Only the tab in view, and during a switch the one leaving, are placed: the others aren't drawn,
- * can't be touched and are hidden from accessibility services. Their dialogs and menus close
+ * can't be touched, are hidden from accessibility services and give up the keyboard focus. Their dialogs and menus close
  * ([LocalTabInView]) and come back with the tab. Their screens are paused too (their
  * lifecycle stays at CREATED): they stop following data until shown again, and can't take the Back
  * button.
@@ -96,7 +96,7 @@ internal fun TabStack(
                 if (tab in built) {
                     key(tab) {
                         val shown = tab == front || tab == leaving
-                        Box(Modifier.layoutId(tab).then(if (shown) Modifier else Modifier.clearAndSetSemantics {})) {
+                        Box(Modifier.layoutId(tab).then(if (shown) Modifier else Modifier.clearAndSetSemantics {}).releaseFocusWhenHidden(tab != front)) {
                             CompositionLocalProvider(
                                 LocalLifecycleOwner provides owners.getValue(tab),
                                 LocalTabInView provides (tab == front),

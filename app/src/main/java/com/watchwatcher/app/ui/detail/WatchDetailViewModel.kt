@@ -1,5 +1,7 @@
 package com.watchwatcher.app.ui.detail
 
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.Dispatchers
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.watchwatcher.app.data.catalog.CatalogWatchDto
@@ -150,7 +152,7 @@ class WatchDetailViewModel(
             dealer = settings.dealer,
             online = onlineState,
         ).let { it.copy(offers = it.offers.preferredFirst(it.brand, it.dealer)) }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DetailUiState())
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DetailUiState())
 
     init {
         viewModelScope.launch {

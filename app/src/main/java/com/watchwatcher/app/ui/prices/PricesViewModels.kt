@@ -1,5 +1,7 @@
 package com.watchwatcher.app.ui.prices
 
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.Dispatchers
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.watchwatcher.app.data.db.ConditionFilter
@@ -74,7 +76,7 @@ class PricesViewModel(private val c: AppContainer) : ViewModel() {
             settings = settings,
             refreshing = isRefreshing,
         )
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PricesUiState())
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PricesUiState())
 
     fun dismissShopsHint() = viewModelScope.launch { c.settings.dismissShopsHint() }
 
@@ -111,7 +113,7 @@ class TrackerViewModel(private val c: AppContainer, private val trackerId: Long)
         c.prices.history(trackerId),
         c.settings.settings,
         refreshing,
-    ) { t, offers, history, settings, r -> TrackerUiState(true, t, offers.preferredFirst(t?.brand.orEmpty(), settings.dealer), history, settings, r) }
+    ) { t, offers, history, settings, r -> TrackerUiState(true, t, offers.preferredFirst(t?.brand.orEmpty(), settings.dealer), history, settings, r) }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrackerUiState())
 
     private fun edit(transform: (PriceTrackerEntity) -> PriceTrackerEntity) = viewModelScope.launch {

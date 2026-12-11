@@ -1,5 +1,6 @@
 package com.watchwatcher.app.ui.settings
 
+import kotlinx.coroutines.flow.flowOn
 import android.content.ContentResolver
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -110,7 +111,7 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
 
     val state: StateFlow<SettingsUiState> = combine(s.settings, c.catalog.count) { settings, count ->
         SettingsUiState(settings, count, c.news.feeds(settings))
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsUiState())
 
     private fun io(block: suspend () -> Unit) = viewModelScope.launch { block() }
     private val current get() = state.value.settings

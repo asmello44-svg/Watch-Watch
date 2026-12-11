@@ -108,13 +108,41 @@ class TabSwitchTest {
         }
     }
 
+    @Test
+    fun `going back to a list shows it without building it again`() {
+        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+            compose.waitForText("My collection")
+            repeat(2) {
+                // Open a watch, let its page finish, and go back: the second round is the one measured.
+                compose.waitForText("Speedmaster")
+                compose.onAllNodes(hasText("Speedmaster", substring = true)).onFirst().performClick()
+                compose.waitForText("Overview")
+                Thread.sleep(300)
+                compose.waitForIdle()
+                val frames = play { scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() } }
+                compose.waitForText("My collection")
+                if (it == 1) {
+                    val screens = frames.flatten().filter { c -> c.startsWith("com.watchwatcher.app.ui.") }
+                        .map { c -> c.substringBefore(" (").substringAfterLast('.') }
+                        .filter { c -> c.endsWith("Screen") }
+                    assertTrue("going back built screens again: $screens", screens.isEmpty())
+                    val busiest = frames.maxOf { f -> f.size }
+                    assertTrue("a frame of going back composed $busiest things", busiest < 400)
+                }
+            }
+        }
+    }
+
     /** Taps [tab] and plays the switch frame by frame; returns what composed in each frame. */
-    private fun switchTo(tab: String): List<List<String>> {
+    private fun switchTo(tab: String): List<List<String>> = play { compose.tap(tab) }
+
+    /** Does [action] and plays what follows frame by frame; returns what composed in each frame. */
+    private fun play(action: () -> Unit): List<List<String>> {
         compose.waitForIdle()
         compose.mainClock.autoAdvance = false
         Composer.setTracer(tracer)
         calls.clear()
-        compose.tap(tab)
+        action()
         val frames = (1..30).map {
             compose.mainClock.advanceTimeByFrame()
             compose.waitForIdle()

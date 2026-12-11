@@ -37,7 +37,14 @@ data class Shop(
             ?: "https://www.google.com/search?q=" + Urls.encode("site:${domains.first()} $query")
 
     fun isAuthorizedFor(brand: String): Boolean =
-        authorizedBrands.any { SearchNormalizer.normalize(it) == SearchNormalizer.normalize(brand) }
+        authorizedBrands.isNotEmpty() && SearchNormalizer.normalize(brand) in authorizedKeys
+
+    // Matching keys, worked out once: screens match every price and dealer they show against the shops.
+    private val authorizedKeys: Set<String> by lazy { authorizedBrands.mapTo(HashSet(), SearchNormalizer::normalize) }
+    internal val nameKey: String by lazy { SearchNormalizer.compact(name) }
+    internal val matchKeys: List<String> by lazy {
+        (listOf(name) + aliases + domains).map(SearchNormalizer::compact).filter { it.length >= 4 }
+    }
 }
 
 /** The reputable businesses Watch-Watcher buys from: boutiques, authorized and established dealers. */
@@ -213,12 +220,7 @@ object Shops {
         val host = url?.let(Urls::host)?.lowercase()
         if (host != null) all.firstOrNull { shop -> shop.domains.any { Urls.isOnSite(host, it) } }?.let { return it }
         val s = seller?.let(SearchNormalizer::compact)?.takeIf { it.isNotEmpty() } ?: return null
-        return all.firstOrNull { shop ->
-            (listOf(shop.name) + shop.aliases + shop.domains).any { alias ->
-                val key = SearchNormalizer.compact(alias)
-                key.length >= 4 && (s == key || s.startsWith(key))
-            }
-        }
+        return all.firstOrNull { shop -> shop.matchKeys.any { key -> s == key || s.startsWith(key) } }
     }
 
     /** Shops to show for a watch: the user's preferred dealer first, then dealers confirmed for the brand, then the rest. */
@@ -284,9 +286,14 @@ object Shops {
         return match(seller, url)?.let { isPreferred(it, brand, preferred) } == true
     }
 
-    fun isTrusted(shop: Shop, trusted: Set<String>): Boolean {
-        val keys = trusted.map(SearchNormalizer::compact).toSet()
-        return SearchNormalizer.compact(shop.name) in keys
+    fun isTrusted(shop: Shop, trusted: Set<String>): Boolean = shop.nameKey in trustedKeys(trusted)
+
+    // The user's shop list changes rarely and is asked about for every shop a screen shows.
+    @Volatile private var trustedCache: Pair<Set<String>, Set<String>>? = null
+
+    private fun trustedKeys(trusted: Set<String>): Set<String> {
+        trustedCache?.let { (names, keys) -> if (names === trusted || names == trusted) return keys }
+        return trusted.mapTo(HashSet(), SearchNormalizer::compact).also { trustedCache = trusted to it }
     }
 }
 

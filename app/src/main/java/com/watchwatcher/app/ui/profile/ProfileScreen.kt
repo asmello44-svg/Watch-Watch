@@ -1,5 +1,7 @@
 package com.watchwatcher.app.ui.profile
 
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.Dispatchers
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -101,7 +103,7 @@ class ProfileViewModel(private val c: AppContainer) : ViewModel() {
 
     val state: StateFlow<ProfileUiState> = combine(c.settings.settings, c.collection.snapshot, c.prices.trackers) { settings, snapshot, trackers ->
         ProfileUiState(true, settings, snapshot.stats, trackers.count { it.enabled })
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProfileUiState())
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProfileUiState())
 
     fun preferredDealer(dealer: String) = viewModelScope.launch { c.settings.setPreferredDealer(dealer) }
 

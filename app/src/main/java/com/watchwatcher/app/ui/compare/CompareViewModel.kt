@@ -1,5 +1,7 @@
 package com.watchwatcher.app.ui.compare
 
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.Dispatchers
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -56,7 +58,7 @@ class CompareViewModel(private val c: AppContainer, first: String, second: Strin
             val right = resolve(k.second)
             val rows = if (left != null && right != null) Comparison.rows(left, right, currency) else emptyList()
             CompareUiState(false, left, right, rows)
-        }
+        }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CompareUiState())
 
     val picker: StateFlow<PickerState> = combine(query.debounce { if (it.isBlank()) 0L else 150L }, c.collection.items, c.catalog.linkedPictures, keys) { q, items, images, k ->
@@ -74,7 +76,7 @@ class CompareViewModel(private val c: AppContainer, first: String, second: Strin
                 .map { PickOption(CompareWatch.catalogKey(it.id), it.brand, it.displayName, it.reference, it.imageUrl, null) }
                 .filter { it.key !in chosen }
             PickerState(q, myMatches + found)
-        }
+        }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PickerState())
 
     fun setQuery(q: String) {

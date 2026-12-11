@@ -77,6 +77,9 @@ android {
         unitTests {
             isIncludeAndroidResources = true
             isReturnDefaultValues = true
+            // Extra JVM options for one run, e.g. a profiler for the opt-in FrameCostProbe:
+            // WW_TEST_JVM_ARGS="-XX:StartFlightRecording=filename=perf.jfr" WATCHWATCHER_PERF=1 ./gradlew ...
+            all { test -> System.getenv("WW_TEST_JVM_ARGS")?.let { test.jvmArgs(it.split(' ')) } }
         }
     }
 
