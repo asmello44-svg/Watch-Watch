@@ -75,6 +75,7 @@ class NewReleasesTest {
         catalog,
         settings,
         stores = { listOf(ReleaseStore(brand, server.url("/").toString(), homeCurrency)) },
+        spacingMs = 0,
     )
 
     private fun product(
@@ -98,6 +99,24 @@ class NewReleasesTest {
         .setBody("""{"products": [${products.joinToString(",")}]}""")
 
     private val oldWatch = product("field-36", "Field 36", "2026-10-01T10:00:00-04:00")
+
+    @Test
+    fun `stores are read one at a time, and a "too many requests" leaves the rest for tomorrow`() = runBlocking {
+        storePage = MockResponse().setResponseCode(429)
+        val finder = NewReleaseFinder(
+            Http(OkHttpClient.Builder().proxy(Proxy.NO_PROXY).build()),
+            catalog,
+            settings,
+            stores = { listOf("Throttled A", "Throttled B", "Throttled C").map { ReleaseStore(it, server.url("/").toString(), "USD") } },
+            spacingMs = 0,
+        )
+        val before = server.requestCount
+
+        assertTrue(finder.check().isEmpty())
+        assertEquals("stops asking after the first refusal", 1, server.requestCount - before)
+        val marks = settings.releaseMarks()
+        assertTrue("stores not read keep their place", listOf("Throttled A", "Throttled B", "Throttled C").none { it in marks })
+    }
 
     @Test
     fun `the first check only remembers where each store stands`() = runBlocking {

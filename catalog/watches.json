@@ -1,5 +1,5 @@
 {
- "version": 6,
+ "version": 7,
  "updatedAt": "2026-12-11",
  "watches": [
   {
@@ -13053,7 +13053,7 @@
   {
    "brand": "NOMOS Glashütte",
    "family": "Minimatik",
-   "model": "Minimatik 39 date  ",
+   "model": "Minimatik 39 date",
    "reference": "1250",
    "msrp": 3650.0,
    "msrpCurrency": "USD",
@@ -13592,7 +13592,7 @@
   {
    "brand": "NOMOS Glashütte",
    "family": "Lux",
-   "model": "Lux Zikade ",
+   "model": "Lux Zikade",
    "reference": "941",
    "msrp": 26100.0,
    "msrpCurrency": "USD",
@@ -13655,7 +13655,7 @@
   {
    "brand": "NOMOS Glashütte",
    "family": "Metro",
-   "model": "Metro rose gold neomatik 39  ",
+   "model": "Metro rose gold neomatik 39",
    "reference": "1180",
    "msrp": 15300.0,
    "msrpCurrency": "USD",
@@ -17161,7 +17161,7 @@
   {
    "brand": "NOMOS Glashütte",
    "family": "Tetra",
-   "model": "Tetra – Die Kapriziöse 424",
+   "model": "Tetra – Die Kapriziöse 424",
    "reference": "424",
    "msrp": 2640.0,
    "msrpCurrency": "USD",
@@ -17329,7 +17329,7 @@
   {
    "brand": "NOMOS Glashütte",
    "family": "Tetra",
-   "model": "Tetra – Die Kapriziöse 474",
+   "model": "Tetra – Die Kapriziöse 474",
    "reference": "474",
    "msrp": 2930.0,
    "msrpCurrency": "USD",
@@ -17371,7 +17371,7 @@
   {
    "brand": "NOMOS Glashütte",
    "family": "Tetra",
-   "model": "Tetra – Die Wildentschlossene",
+   "model": "Tetra – Die Wildentschlossene",
    "reference": "476",
    "msrp": 2930.0,
    "msrpCurrency": "USD",
@@ -17727,7 +17727,7 @@
   {
    "brand": "NOMOS Glashütte",
    "family": "Ahoi",
-   "model": "Ahoi neomatik sky ",
+   "model": "Ahoi neomatik sky",
    "reference": "568",
    "msrp": 4540.0,
    "msrpCurrency": "USD",

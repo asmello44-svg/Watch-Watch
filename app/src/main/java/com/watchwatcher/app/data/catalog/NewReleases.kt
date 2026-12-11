@@ -2,14 +2,12 @@ package com.watchwatcher.app.data.catalog
 
 import com.watchwatcher.app.data.db.CatalogWatchEntity
 import com.watchwatcher.app.data.net.Http
+import com.watchwatcher.app.data.net.HttpException
 import com.watchwatcher.app.data.price.ShopifyCurrency
 import com.watchwatcher.app.data.price.Shops
 import com.watchwatcher.app.data.settings.SettingsRepository
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -45,14 +43,36 @@ class NewReleaseFinder(
     private val catalog: CatalogRepository,
     private val settings: SettingsRepository,
     private val stores: () -> List<ReleaseStore> = ::brandStores,
+    /**
+     * Pause between stores. Most of these stores run on Shopify, which limits how often one address may
+     * read store lists across all its stores, so they're read one at a time rather than in a burst.
+     */
+    private val spacingMs: Long = 1_500,
 ) {
 
     /** Checks every store and returns the watches it added, oldest first. */
-    suspend fun check(now: Long = System.currentTimeMillis()): List<CatalogWatchEntity> = coroutineScope {
-        val gate = Semaphore(4)
-        val pages = stores().map { store ->
-            async { gate.withPermit { runCatching { latest(store) }.getOrNull() }?.let { (currency, products) -> store.copy(currency = currency) to products } ?: (store to null) }
-        }.awaitAll()
+    suspend fun check(now: Long = System.currentTimeMillis()): List<CatalogWatchEntity> {
+        val pages = mutableListOf<Pair<ReleaseStore, List<StoreProduct>?>>()
+        var throttled = false
+        for ((i, store) in stores().withIndex()) {
+            // Once Shopify says "too many requests", the rest would get the same answer: they wait for tomorrow.
+            if (throttled) {
+                pages += store to null
+                continue
+            }
+            if (i > 0 && spacingMs > 0) delay(spacingMs)
+            val page = try {
+                latest(store)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: HttpException) {
+                if (e.code == 429) throttled = true
+                null
+            } catch (e: Exception) {
+                null
+            }
+            pages += if (page == null) store to null else store.copy(currency = page.first) to page.second
+        }
         val marks = settings.releaseMarks()
         val newMarks = marks.toMutableMap()
         val added = mutableListOf<CatalogWatchEntity>()
@@ -71,7 +91,7 @@ class NewReleaseFinder(
         }
         settings.setReleaseMarks(newMarks, now)
         if (added.isNotEmpty()) settings.addRecentReleases(added.map { it.id })
-        added
+        return added
     }
 
     /** The store's newest products, and the currency their prices are in. */

@@ -83,6 +83,7 @@ class CatalogDatabaseTest {
         val before = catalog.get(CatalogIds.idFor("Rolex", "Submariner Date", "126610LN"))!!
 
         val original = settings.current()
+        settings.setCatalogSynced(original.lastCatalogSync, 1) // the app holds the same version
         MockWebServer().use { server ->
             server.enqueue(MockResponse().setBody(Http.json.encodeToString(CatalogFile.serializer(), file)))
             server.start()
@@ -97,6 +98,34 @@ class CatalogDatabaseTest {
             }
         }
         assertEquals("entry left untouched", before, catalog.get(before.id))
+    }
+
+    @Test
+    fun `an online database older than the one in the app changes nothing`() = runBlocking {
+        val corrected = submariner.copy(description = "Corrected in the newer list.")
+        catalog.upsert(corrected.toEntity(CatalogWatchEntity.SOURCE_BUNDLED))
+        val original = settings.current()
+        settings.setCatalogSynced(original.lastCatalogSync, 7)
+        val older = CatalogFile(
+            version = 4,
+            watches = listOf(submariner, CatalogWatchDto(brand = "Rolex", model = "Explorer", reference = "124270")),
+        )
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setBody(Http.json.encodeToString(CatalogFile.serializer(), older)))
+            server.start()
+            try {
+                settings.setCatalogUrl(server.url("/watches.json").toString())
+                val result = catalog.syncRemote()
+                assertEquals(CatalogSyncResult(0, 0, 7), result)
+                assertEquals(7, settings.current().catalogVersion)
+            } finally {
+                settings.setCatalogUrl(original.catalogUrl)
+                settings.setCatalogSynced(original.lastCatalogSync, original.catalogVersion)
+            }
+        }
+        val id = CatalogIds.idFor("Rolex", "Submariner Date", "126610LN")
+        assertEquals("Corrected in the newer list.", catalog.get(id)!!.description)
+        assertEquals(null, catalog.get(CatalogIds.idFor("Rolex", "Explorer", "124270")))
     }
 
     @Test

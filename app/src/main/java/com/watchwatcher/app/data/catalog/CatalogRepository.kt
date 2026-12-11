@@ -93,6 +93,12 @@ class CatalogRepository(
         } catch (e: Exception) {
             throw CatalogSyncException(syncErrorMessage(e, dao.count()), e)
         }
+        if (file.version < s.catalogVersion) {
+            // The online list is older than the one already here (a newer app brought a newer list):
+            // applying it would undo the newer corrections, and bring back entries it merged or removed.
+            settings.setCatalogSynced(System.currentTimeMillis(), s.catalogVersion)
+            return CatalogSyncResult(0, 0, s.catalogVersion)
+        }
         val (added, updated) = merge(file, CatalogWatchEntity.SOURCE_REMOTE)
         settings.setCatalogSynced(System.currentTimeMillis(), maxOf(file.version, s.catalogVersion))
         return CatalogSyncResult(added, updated, file.version)
