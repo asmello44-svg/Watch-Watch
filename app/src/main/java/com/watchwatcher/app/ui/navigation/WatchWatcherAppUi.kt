@@ -2,7 +2,6 @@ package com.watchwatcher.app.ui.navigation
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.collectAsState
-import androidx.navigation.NavGraph
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import androidx.compose.animation.core.tween
@@ -256,8 +255,8 @@ fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
         // Swiping sideways on a tab moves to the neighbouring tab, in the bar's order.
         val selected = navigator.selected
         val nav = navs.getValue(selected)
-        val atTabRoot by remember(nav) { nav.currentBackStack.map { it.screenCount() <= 1 }.distinctUntilChanged() }
-            .collectAsState(initial = nav.currentBackStack.value.screenCount() <= 1)
+        val atTabRoot by remember(nav) { nav.currentBackStackEntryFlow.map { it.isTabRoot() }.distinctUntilChanged() }
+            .collectAsState(initial = nav.currentBackStackEntry?.isTabRoot() ?: true)
         TabStack(
             selected = selected,
             // Clipped so a screen sliding out doesn't pass over the navigation rail.
@@ -342,12 +341,12 @@ private fun TabNavHost(
             popExitTransition = ScreenMotion.popExit,
         ) {
             // A tab's first screen is drawn by [TabRootLayer] below; here it only marks where it shows.
-            composable<CollectionRoute> { e -> if (nav.isTabRoot(e)) root.Slot() else rootScreen(TopLevel.Collection, e) }
-            composable<WantedRoute> { e -> if (nav.isTabRoot(e)) root.Slot() else rootScreen(TopLevel.Wanted, e) }
-            composable<DiscoverRoute> { e -> if (nav.isTabRoot(e)) root.Slot() else rootScreen(TopLevel.Discover, e) }
-            composable<PricesRoute> { e -> if (nav.isTabRoot(e)) root.Slot() else rootScreen(TopLevel.Prices, e) }
-            composable<NewsRoute> { e -> if (nav.isTabRoot(e)) root.Slot() else rootScreen(TopLevel.News, e) }
-            composable<ProfileRoute> { e -> if (nav.isTabRoot(e)) root.Slot() else rootScreen(TopLevel.Profile, e) }
+            composable<CollectionRoute> { e -> if (e.isTabRoot()) root.Slot() else rootScreen(TopLevel.Collection, e) }
+            composable<WantedRoute> { e -> if (e.isTabRoot()) root.Slot() else rootScreen(TopLevel.Wanted, e) }
+            composable<DiscoverRoute> { e -> if (e.isTabRoot()) root.Slot() else rootScreen(TopLevel.Discover, e) }
+            composable<PricesRoute> { e -> if (e.isTabRoot()) root.Slot() else rootScreen(TopLevel.Prices, e) }
+            composable<NewsRoute> { e -> if (e.isTabRoot()) root.Slot() else rootScreen(TopLevel.News, e) }
+            composable<ProfileRoute> { e -> if (e.isTabRoot()) root.Slot() else rootScreen(TopLevel.Profile, e) }
             composable<SettingsRoute> { e ->
                 SettingsScreen(notificationsAllowed = notificationsAllowed, onRequestNotifications = requestNotifications, onBack = { back(e) })
             }
@@ -413,8 +412,8 @@ private fun TabNavHost(
         }
 
         // Composed after the NavHost, so the tab's history already exists, and drawn beneath it.
-        val first by remember(nav) { nav.currentBackStack.map { it.firstScreen() }.distinctUntilChanged() }
-            .collectAsState(initial = nav.currentBackStack.value.firstScreen())
+        val first by remember(nav) { nav.currentBackStackEntryFlow.map { nav.tabRoot() }.distinctUntilChanged() }
+            .collectAsState(initial = nav.tabRoot())
         first?.let { e -> key(e.id) { TabRootLayer(root, e) { rootScreen(tab, e) } } }
     }
 
@@ -502,13 +501,15 @@ private fun TabRootScreen(
     }
 }
 
-/** The screens in a tab's history (its NavGraph entry aside). */
-private fun List<NavBackStackEntry>.screenCount(): Int = count { it.destination !is NavGraph }
+/**
+ * Whether this is its tab's first screen. A tab's first screen is only ever at the bottom of its
+ * history (Search opens over Wanted or Prices, but never over itself).
+ */
+private fun NavBackStackEntry.isTabRoot(): Boolean = destination.id == destination.parent?.startDestinationId
 
-private fun List<NavBackStackEntry>.firstScreen(): NavBackStackEntry? = firstOrNull { it.destination !is NavGraph }
-
-/** Whether [e] is its tab's first screen. */
-private fun NavHostController.isTabRoot(e: NavBackStackEntry): Boolean = currentBackStack.value.firstScreen()?.id == e.id
+/** The tab's first screen, once its history exists. */
+private fun NavHostController.tabRoot(): NavBackStackEntry? =
+    runCatching { getBackStackEntry(graph.startDestinationId) }.getOrNull()
 
 private fun openNotificationSettings(context: Context) {
     val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
