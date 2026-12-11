@@ -79,6 +79,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.material.icons.automirrored.outlined.CompareArrows
 import com.watchwatcher.app.ui.common.colorfulTopBarColors
 import com.watchwatcher.app.ui.common.headerBrush
 import com.watchwatcher.app.data.price.Money
@@ -103,6 +104,7 @@ fun WantedScreen(
     onImport: () -> Unit,
     onAddManual: () -> Unit,
     onOpenSettings: () -> Unit,
+    onCompare: () -> Unit = {},
 ) {
     val container = appContainer()
     val vm: WantedViewModel = viewModel { WantedViewModel(container) }
@@ -142,6 +144,9 @@ fun WantedScreen(
                 },
                 actions = {
                     WantedSortMenu(state.sort, vm::setSort)
+                    if (state.entries.size >= 2) {
+                        IconButton(onClick = onCompare) { Icon(Icons.AutoMirrored.Outlined.CompareArrows, "Compare watches") }
+                    }
                     IconButton(onClick = vm::refreshAll, enabled = !state.refreshing) { Icon(Icons.Outlined.Refresh, "Check prices now") }
                     IconButton(onClick = onOpenSettings) { Icon(Icons.Outlined.Settings, "Settings") }
                 },

@@ -97,6 +97,8 @@ import com.watchwatcher.app.data.price.Shops
 import com.watchwatcher.app.data.reviews.ReviewRepository
 import com.watchwatcher.app.data.specs.Manufacturers
 import com.watchwatcher.app.data.video.VideoRepository
+import androidx.compose.material.icons.automirrored.outlined.CompareArrows
+import com.watchwatcher.app.ui.compare.CompareWatch
 import com.watchwatcher.app.ui.collection.label
 import com.watchwatcher.app.ui.common.ContentCard
 import com.watchwatcher.app.ui.common.DealBadge
@@ -127,6 +129,7 @@ fun WatchDetailScreen(
     onEdit: (itemId: Long) -> Unit,
     onOpenItem: (itemId: Long) -> Unit,
     onOpenTracker: (trackerId: Long) -> Unit,
+    onCompare: (key: String) -> Unit = {},
 ) {
     val container = appContainer()
     val vm: WatchDetailViewModel = viewModel { WatchDetailViewModel(container, catalogId, itemId) }
@@ -175,6 +178,10 @@ fun WatchDetailScreen(
                         }
                         context.shareText(text)
                     }) { Icon(Icons.Outlined.Share, "Share") }
+                    val compareKey = state.item?.let { CompareWatch.itemKey(it.id) } ?: state.catalog?.let { CompareWatch.catalogKey(it.id) }
+                    if (compareKey != null) {
+                        IconButton(onClick = { onCompare(compareKey) }) { Icon(Icons.AutoMirrored.Outlined.CompareArrows, "Compare with another watch") }
+                    }
                     state.item?.let { item ->
                         IconButton(onClick = { onEdit(item.id) }) { Icon(Icons.Outlined.Edit, "Edit") }
                         var menu by remember { mutableStateOf(false) }

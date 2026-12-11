@@ -40,6 +40,8 @@ import kotlinx.serialization.Serializable
     val prefill: String = "",
 )
 @Serializable data class TrackerRoute(val trackerId: Long)
+/** Two watches side by side; each side is "catalog:<id>", "item:<id>", or empty to choose one. */
+@Serializable data class CompareRoute(val first: String = "", val second: String = "")
 @Serializable data class ImportRoute(val url: String = "")
 
 enum class TopLevel(
