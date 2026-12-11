@@ -1,0 +1,1597 @@
+[
+ {
+  "name": "Accompanist Drawable Painter library",
+  "artifact": "com.google.accompanist:accompanist-drawablepainter",
+  "version": "0.37.3",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/google/accompanist/",
+  "notices": []
+ },
+ {
+  "name": "Activity",
+  "artifact": "androidx.activity:activity",
+  "version": "1.13.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/activity#1.13.0",
+  "notices": []
+ },
+ {
+  "name": "Activity Compose",
+  "artifact": "androidx.activity:activity-compose",
+  "version": "1.13.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/activity#1.13.0",
+  "notices": []
+ },
+ {
+  "name": "Activity Kotlin Extensions",
+  "artifact": "androidx.activity:activity-ktx",
+  "version": "1.13.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/activity#1.13.0",
+  "notices": []
+ },
+ {
+  "name": "Android Arch-Common",
+  "artifact": "androidx.arch.core:core-common",
+  "version": "2.2.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/arch-core#2.2.0",
+  "notices": []
+ },
+ {
+  "name": "Android Arch-Runtime",
+  "artifact": "androidx.arch.core:core-runtime",
+  "version": "2.2.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/arch-core#2.2.0",
+  "notices": []
+ },
+ {
+  "name": "Android Graphics Path",
+  "artifact": "androidx.graphics:graphics-path",
+  "version": "1.1.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/graphics#1.1.0",
+  "notices": []
+ },
+ {
+  "name": "Android Support AnimatedVectorDrawable",
+  "artifact": "androidx.vectordrawable:vectordrawable-animated",
+  "version": "1.1.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx",
+  "notices": []
+ },
+ {
+  "name": "Android Support Library core utils",
+  "artifact": "androidx.legacy:legacy-support-core-utils",
+  "version": "1.0.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "http://developer.android.com/tools/extras/support-library.html",
+  "notices": []
+ },
+ {
+  "name": "Android Support Library Custom View",
+  "artifact": "androidx.customview:customview",
+  "version": "1.0.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "http://developer.android.com/tools/extras/support-library.html",
+  "notices": []
+ },
+ {
+  "name": "Android Support Library Document File",
+  "artifact": "androidx.documentfile:documentfile",
+  "version": "1.0.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "http://developer.android.com/tools/extras/support-library.html",
+  "notices": []
+ },
+ {
+  "name": "Android Support Library fragment",
+  "artifact": "androidx.fragment:fragment",
+  "version": "1.5.7",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/fragment#1.5.7",
+  "notices": []
+ },
+ {
+  "name": "Android Support Library Interpolators",
+  "artifact": "androidx.interpolator:interpolator",
+  "version": "1.0.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "http://developer.android.com/tools/extras/support-library.html",
+  "notices": []
+ },
+ {
+  "name": "Android Support Library loader",
+  "artifact": "androidx.loader:loader",
+  "version": "1.1.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "http://developer.android.com/tools/extras/support-library.html",
+  "notices": []
+ },
+ {
+  "name": "Android Support Library Local Broadcast Manager",
+  "artifact": "androidx.localbroadcastmanager:localbroadcastmanager",
+  "version": "1.0.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "http://developer.android.com/tools/extras/support-library.html",
+  "notices": []
+ },
+ {
+  "name": "Android Support Library Print",
+  "artifact": "androidx.print:print",
+  "version": "1.0.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "http://developer.android.com/tools/extras/support-library.html",
+  "notices": []
+ },
+ {
+  "name": "Android Support Library View Pager",
+  "artifact": "androidx.viewpager:viewpager",
+  "version": "1.0.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "http://developer.android.com/tools/extras/support-library.html",
+  "notices": []
+ },
+ {
+  "name": "Android Support VectorDrawable",
+  "artifact": "androidx.vectordrawable:vectordrawable",
+  "version": "1.1.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx",
+  "notices": []
+ },
+ {
+  "name": "AndroidX Autofill",
+  "artifact": "androidx.autofill:autofill",
+  "version": "1.0.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx",
+  "notices": []
+ },
+ {
+  "name": "AndroidX Futures",
+  "artifact": "androidx.concurrent:concurrent-futures",
+  "version": "1.1.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/topic/libraries/architecture/index.html",
+  "notices": []
+ },
+ {
+  "name": "AndroidX Futures Kotlin Extensions",
+  "artifact": "androidx.concurrent:concurrent-futures-ktx",
+  "version": "1.1.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/topic/libraries/architecture/index.html",
+  "notices": []
+ },
+ {
+  "name": "androidx.core:core-viewtree",
+  "artifact": "androidx.core:core-viewtree",
+  "version": "1.0.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/core#1.0.0",
+  "notices": []
+ },
+ {
+  "name": "androidx.customview:poolingcontainer",
+  "artifact": "androidx.customview:customview-poolingcontainer",
+  "version": "1.0.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/customview#1.0.0",
+  "notices": []
+ },
+ {
+  "name": "Annotation",
+  "artifact": "androidx.annotation:annotation",
+  "version": "1.11.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/annotation#1.11.0",
+  "notices": []
+ },
+ {
+  "name": "AppCompat Resources",
+  "artifact": "androidx.appcompat:appcompat-resources",
+  "version": "1.7.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/appcompat#1.7.1",
+  "notices": []
+ },
+ {
+  "name": "atomicfu",
+  "artifact": "org.jetbrains.kotlinx:atomicfu",
+  "version": "0.28.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/Kotlin/kotlinx.atomicfu",
+  "notices": []
+ },
+ {
+  "name": "Browser",
+  "artifact": "androidx.browser:browser",
+  "version": "1.10.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/browser#1.10.0",
+  "notices": []
+ },
+ {
+  "name": "coil",
+  "artifact": "io.coil-kt.coil3:coil",
+  "version": "3.7.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/coil-kt/coil",
+  "notices": []
+ },
+ {
+  "name": "coil-compose",
+  "artifact": "io.coil-kt.coil3:coil-compose",
+  "version": "3.7.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/coil-kt/coil",
+  "notices": []
+ },
+ {
+  "name": "coil-compose-core",
+  "artifact": "io.coil-kt.coil3:coil-compose-core",
+  "version": "3.7.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/coil-kt/coil",
+  "notices": []
+ },
+ {
+  "name": "coil-core",
+  "artifact": "io.coil-kt.coil3:coil-core",
+  "version": "3.7.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/coil-kt/coil",
+  "notices": []
+ },
+ {
+  "name": "coil-network-core",
+  "artifact": "io.coil-kt.coil3:coil-network-core",
+  "version": "3.7.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/coil-kt/coil",
+  "notices": []
+ },
+ {
+  "name": "coil-network-okhttp",
+  "artifact": "io.coil-kt.coil3:coil-network-okhttp",
+  "version": "3.7.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/coil-kt/coil",
+  "notices": []
+ },
+ {
+  "name": "collections",
+  "artifact": "androidx.collection:collection",
+  "version": "1.6.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/collection#1.6.0",
+  "notices": []
+ },
+ {
+  "name": "Collections Kotlin Extensions",
+  "artifact": "androidx.collection:collection-ktx",
+  "version": "1.6.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/collection#1.6.0",
+  "notices": []
+ },
+ {
+  "name": "Compose Animation",
+  "artifact": "androidx.compose.animation:animation",
+  "version": "1.13.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/compose-animation#1.13.1",
+  "notices": []
+ },
+ {
+  "name": "Compose Animation",
+  "artifact": "org.jetbrains.compose.animation:animation",
+  "version": "1.13.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/JetBrains/compose-multiplatform",
+  "notices": []
+ },
+ {
+  "name": "Compose Animation Core",
+  "artifact": "androidx.compose.animation:animation-core",
+  "version": "1.13.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/compose-animation#1.13.1",
+  "notices": []
+ },
+ {
+  "name": "Compose Animation Core",
+  "artifact": "org.jetbrains.compose.animation:animation-core",
+  "version": "1.13.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/JetBrains/compose-multiplatform",
+  "notices": []
+ },
+ {
+  "name": "Compose Foundation",
+  "artifact": "androidx.compose.foundation:foundation",
+  "version": "1.13.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/compose-foundation#1.13.1",
+  "notices": []
+ },
+ {
+  "name": "Compose Foundation",
+  "artifact": "org.jetbrains.compose.foundation:foundation",
+  "version": "1.13.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/JetBrains/compose-multiplatform",
+  "notices": []
+ },
+ {
+  "name": "Compose Geometry",
+  "artifact": "androidx.compose.ui:ui-geometry",
+  "version": "1.13.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.1",
+  "notices": []
+ },
+ {
+  "name": "Compose Geometry",
+  "artifact": "org.jetbrains.compose.ui:ui-geometry",
+  "version": "1.13.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/JetBrains/compose-multiplatform",
+  "notices": []
+ },
+ {
+  "name": "Compose Graphics",
+  "artifact": "androidx.compose.ui:ui-graphics",
+  "version": "1.13.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.1",
+  "notices": []
+ },
+ {
+  "name": "Compose Graphics",
+  "artifact": "org.jetbrains.compose.ui:ui-graphics",
+  "version": "1.13.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/JetBrains/compose-multiplatform",
+  "notices": []
+ },
+ {
+  "name": "Compose Layouts",
+  "artifact": "androidx.compose.foundation:foundation-layout",
+  "version": "1.13.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/compose-foundation#1.13.1",
+  "notices": []
+ },
+ {
+  "name": "Compose Layouts",
+  "artifact": "org.jetbrains.compose.foundation:foundation-layout",
+  "version": "1.13.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/JetBrains/compose-multiplatform",
+  "notices": []
+ },
+ {
+  "name": "Compose Material Icons Core",
+  "artifact": "androidx.compose.material:material-icons-core",
+  "version": "1.7.8",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/compose-material#1.7.8",
+  "notices": []
+ },
+ {
+  "name": "Compose Material Icons Extended",
+  "artifact": "androidx.compose.material:material-icons-extended",
+  "version": "1.7.8",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/compose-material#1.7.8",
+  "notices": []
+ },
+ {
+  "name": "Compose Material Ripple",
+  "artifact": "androidx.compose.material:material-ripple",
+  "version": "1.13.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/compose-material#1.13.1",
+  "notices": []
+ },
+ {
+  "name": "Compose Material3 Components",
+  "artifact": "androidx.compose.material3:material3",
+  "version": "1.5.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0",
+  "notices": []
+ },
+ {
+  "name": "Compose Material3 Ripple",
+  "artifact": "androidx.compose.material3:material3-ripple",
+  "version": "1.5.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0",
+  "notices": []
+ },
+ {
+  "name": "Compose Navigation",
+  "artifact": "androidx.navigation:navigation-compose",
+  "version": "2.10.2",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/navigation#2.10.2",
+  "notices": []
+ },
+ {
+  "name": "Compose Runtime",
+  "artifact": "androidx.compose.runtime:runtime",
+  "version": "1.13.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.1",
+  "notices": []
+ },
+ {
+  "name": "Compose Runtime",
+  "artifact": "org.jetbrains.compose.runtime:runtime",
+  "version": "1.13.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/JetBrains/compose-multiplatform",
+  "notices": []
+ },
+ {
+  "name": "Compose Runtime Annotation",
+  "artifact": "androidx.compose.runtime:runtime-annotation",
+  "version": "1.13.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.1",
+  "notices": []
+ },
+ {
+  "name": "Compose Runtime Retain",
+  "artifact": "androidx.compose.runtime:runtime-retain",
+  "version": "1.13.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.1",
+  "notices": []
+ },
+ {
+  "name": "Compose Saveable",
+  "artifact": "androidx.compose.runtime:runtime-saveable",
+  "version": "1.13.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/compose-runtime#1.13.1",
+  "notices": []
+ },
+ {
+  "name": "Compose Saveable",
+  "artifact": "org.jetbrains.compose.runtime:runtime-saveable",
+  "version": "1.13.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/JetBrains/compose-multiplatform",
+  "notices": []
+ },
+ {
+  "name": "Compose UI",
+  "artifact": "androidx.compose.ui:ui",
+  "version": "1.13.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.1",
+  "notices": []
+ },
+ {
+  "name": "Compose UI",
+  "artifact": "org.jetbrains.compose.ui:ui",
+  "version": "1.13.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/JetBrains/compose-multiplatform",
+  "notices": []
+ },
+ {
+  "name": "Compose UI Preview Tooling",
+  "artifact": "androidx.compose.ui:ui-tooling-preview",
+  "version": "1.13.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.1",
+  "notices": []
+ },
+ {
+  "name": "Compose UI Text",
+  "artifact": "androidx.compose.ui:ui-text",
+  "version": "1.13.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.1",
+  "notices": []
+ },
+ {
+  "name": "Compose UI Text",
+  "artifact": "org.jetbrains.compose.ui:ui-text",
+  "version": "1.13.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/JetBrains/compose-multiplatform",
+  "notices": []
+ },
+ {
+  "name": "Compose Unit",
+  "artifact": "androidx.compose.ui:ui-unit",
+  "version": "1.13.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.1",
+  "notices": []
+ },
+ {
+  "name": "Compose Unit",
+  "artifact": "org.jetbrains.compose.ui:ui-unit",
+  "version": "1.13.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/JetBrains/compose-multiplatform",
+  "notices": []
+ },
+ {
+  "name": "Compose Util",
+  "artifact": "androidx.compose.ui:ui-util",
+  "version": "1.13.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/compose-ui#1.13.1",
+  "notices": []
+ },
+ {
+  "name": "Compose Util",
+  "artifact": "org.jetbrains.compose.ui:ui-util",
+  "version": "1.13.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/JetBrains/compose-multiplatform",
+  "notices": []
+ },
+ {
+  "name": "Core",
+  "artifact": "androidx.core:core",
+  "version": "1.19.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/core#1.19.1",
+  "notices": []
+ },
+ {
+  "name": "Core Kotlin Extensions",
+  "artifact": "androidx.core:core-ktx",
+  "version": "1.19.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/core#1.19.1",
+  "notices": []
+ },
+ {
+  "name": "DataStore",
+  "artifact": "androidx.datastore:datastore",
+  "version": "1.3.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/datastore#1.3.0",
+  "notices": []
+ },
+ {
+  "name": "DataStore Core",
+  "artifact": "androidx.datastore:datastore-core",
+  "version": "1.3.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/datastore#1.3.0",
+  "notices": []
+ },
+ {
+  "name": "DataStore Core Okio",
+  "artifact": "androidx.datastore:datastore-core-okio",
+  "version": "1.3.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/datastore#1.3.0",
+  "notices": []
+ },
+ {
+  "name": "Emoji2",
+  "artifact": "androidx.emoji2:emoji2",
+  "version": "1.7.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/emoji2#1.7.0",
+  "notices": []
+ },
+ {
+  "name": "error-prone annotations",
+  "artifact": "com.google.errorprone:error_prone_annotations",
+  "version": "2.26.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": null,
+  "notices": []
+ },
+ {
+  "name": "ExifInterface",
+  "artifact": "androidx.exifinterface:exifinterface",
+  "version": "1.4.2",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/exifinterface#1.4.2",
+  "notices": []
+ },
+ {
+  "name": "Experimental annotation",
+  "artifact": "androidx.annotation:annotation-experimental",
+  "version": "1.5.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/annotation#1.5.1",
+  "notices": []
+ },
+ {
+  "name": "firebase-annotations",
+  "artifact": "com.google.firebase:firebase-annotations",
+  "version": "18.0.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": null,
+  "notices": []
+ },
+ {
+  "name": "firebase-bom",
+  "artifact": "com.google.firebase:firebase-bom",
+  "version": "35.3.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": null,
+  "notices": []
+ },
+ {
+  "name": "firebase-common",
+  "artifact": "com.google.firebase:firebase-common",
+  "version": "23.0.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": null,
+  "notices": []
+ },
+ {
+  "name": "firebase-components",
+  "artifact": "com.google.firebase:firebase-components",
+  "version": "20.0.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": null,
+  "notices": []
+ },
+ {
+  "name": "firebase-datatransport",
+  "artifact": "com.google.firebase:firebase-datatransport",
+  "version": "21.0.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": null,
+  "notices": []
+ },
+ {
+  "name": "firebase-encoders",
+  "artifact": "com.google.firebase:firebase-encoders",
+  "version": "18.0.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": null,
+  "notices": []
+ },
+ {
+  "name": "firebase-encoders-json",
+  "artifact": "com.google.firebase:firebase-encoders-json",
+  "version": "19.0.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": null,
+  "notices": []
+ },
+ {
+  "name": "firebase-encoders-proto",
+  "artifact": "com.google.firebase:firebase-encoders-proto",
+  "version": "17.0.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": null,
+  "notices": []
+ },
+ {
+  "name": "firebase-iid-interop",
+  "artifact": "com.google.firebase:firebase-iid-interop",
+  "version": "17.1.0",
+  "license": "Android Software Development Kit License",
+  "licenseUrl": "https://developer.android.com/studio/terms",
+  "website": null,
+  "notices": []
+ },
+ {
+  "name": "firebase-installations",
+  "artifact": "com.google.firebase:firebase-installations",
+  "version": "20.0.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": null,
+  "notices": []
+ },
+ {
+  "name": "firebase-installations-interop",
+  "artifact": "com.google.firebase:firebase-installations-interop",
+  "version": "18.0.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": null,
+  "notices": []
+ },
+ {
+  "name": "firebase-measurement-connector",
+  "artifact": "com.google.firebase:firebase-measurement-connector",
+  "version": "19.0.0",
+  "license": "Android Software Development Kit License",
+  "licenseUrl": "https://developer.android.com/studio/terms",
+  "website": null,
+  "notices": []
+ },
+ {
+  "name": "firebase-messaging",
+  "artifact": "com.google.firebase:firebase-messaging",
+  "version": "26.0.3",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": null,
+  "notices": []
+ },
+ {
+  "name": "Glance",
+  "artifact": "androidx.glance:glance",
+  "version": "1.2.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/glance#1.2.0",
+  "notices": []
+ },
+ {
+  "name": "Glance AppWidget External Protobuf",
+  "artifact": "androidx.glance:glance-appwidget-external-protobuf",
+  "version": "1.2.0",
+  "license": "BSD License",
+  "licenseUrl": "https://opensource.org/licenses/BSD-3-Clause",
+  "website": "https://developer.android.com/jetpack/androidx/releases/glance#1.2.0",
+  "notices": []
+ },
+ {
+  "name": "Glance AppWidget Protos",
+  "artifact": "androidx.glance:glance-appwidget-proto",
+  "version": "1.2.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/glance#1.2.0",
+  "notices": []
+ },
+ {
+  "name": "Glance For App Widgets",
+  "artifact": "androidx.glance:glance-appwidget",
+  "version": "1.2.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/glance#1.2.0",
+  "notices": []
+ },
+ {
+  "name": "Glance Material",
+  "artifact": "androidx.glance:glance-material3",
+  "version": "1.2.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/glance#1.2.0",
+  "notices": []
+ },
+ {
+  "name": "Graphics Shapes",
+  "artifact": "androidx.graphics:graphics-shapes",
+  "version": "1.1.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/graphics#1.1.0",
+  "notices": []
+ },
+ {
+  "name": "Guava ListenableFuture only",
+  "artifact": "com.google.guava:listenablefuture",
+  "version": "1.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/google/guava",
+  "notices": []
+ },
+ {
+  "name": "javax.inject",
+  "artifact": "javax.inject:javax.inject",
+  "version": "1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "http://code.google.com/p/atinject/",
+  "notices": []
+ },
+ {
+  "name": "JetBrains Java Annotations",
+  "artifact": "org.jetbrains:annotations",
+  "version": "23.0.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/JetBrains/java-annotations",
+  "notices": []
+ },
+ {
+  "name": "Jetpack Compose Libraries BOM",
+  "artifact": "androidx.compose:compose-bom",
+  "version": "2026.12.00",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack",
+  "notices": []
+ },
+ {
+  "name": "jsoup Java HTML Parser",
+  "artifact": "org.jsoup:jsoup",
+  "version": "1.24.1",
+  "license": "MIT License",
+  "licenseUrl": "https://opensource.org/license/mit",
+  "website": "https://jsoup.org/",
+  "notices": [
+   "The MIT License\n\nCopyright (c) 2009-2026 Jonathan Hedley <https://jsoup.org/>\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE."
+  ]
+ },
+ {
+  "name": "JSpecify annotations",
+  "artifact": "org.jspecify:jspecify",
+  "version": "1.0.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "http://jspecify.org/",
+  "notices": []
+ },
+ {
+  "name": "Kotlin Stdlib",
+  "artifact": "org.jetbrains.kotlin:kotlin-stdlib",
+  "version": "",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://kotlinlang.org/",
+  "notices": []
+ },
+ {
+  "name": "Kotlin Stdlib Common",
+  "artifact": "org.jetbrains.kotlin:kotlin-stdlib-common",
+  "version": "2.5.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://kotlinlang.org/",
+  "notices": []
+ },
+ {
+  "name": "Kotlin Stdlib Jdk7",
+  "artifact": "org.jetbrains.kotlin:kotlin-stdlib-jdk7",
+  "version": "2.1.21",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://kotlinlang.org/",
+  "notices": []
+ },
+ {
+  "name": "Kotlin Stdlib Jdk8",
+  "artifact": "org.jetbrains.kotlin:kotlin-stdlib-jdk8",
+  "version": "2.1.21",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://kotlinlang.org/",
+  "notices": []
+ },
+ {
+  "name": "kotlinx-coroutines-android",
+  "artifact": "org.jetbrains.kotlinx:kotlinx-coroutines",
+  "version": "1.11.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/Kotlin/kotlinx.coroutines",
+  "notices": []
+ },
+ {
+  "name": "kotlinx-coroutines-bom",
+  "artifact": "org.jetbrains.kotlinx:kotlinx-coroutines-bom",
+  "version": "1.11.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/Kotlin/kotlinx.coroutines",
+  "notices": []
+ },
+ {
+  "name": "kotlinx-coroutines-core",
+  "artifact": "org.jetbrains.kotlinx:kotlinx-coroutines-core",
+  "version": "1.11.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/Kotlin/kotlinx.coroutines",
+  "notices": []
+ },
+ {
+  "name": "kotlinx-coroutines-play-services",
+  "artifact": "org.jetbrains.kotlinx:kotlinx-coroutines-play-services",
+  "version": "1.11.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/Kotlin/kotlinx.coroutines",
+  "notices": []
+ },
+ {
+  "name": "kotlinx-serialization-bom",
+  "artifact": "org.jetbrains.kotlinx:kotlinx-serialization-bom",
+  "version": "1.13.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/Kotlin/kotlinx.serialization",
+  "notices": []
+ },
+ {
+  "name": "kotlinx-serialization-core",
+  "artifact": "org.jetbrains.kotlinx:kotlinx-serialization-core",
+  "version": "1.13.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/Kotlin/kotlinx.serialization",
+  "notices": []
+ },
+ {
+  "name": "kotlinx-serialization-json",
+  "artifact": "org.jetbrains.kotlinx:kotlinx-serialization-json",
+  "version": "1.13.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/Kotlin/kotlinx.serialization",
+  "notices": []
+ },
+ {
+  "name": "Lifecycle Kotlin Extensions",
+  "artifact": "androidx.lifecycle:lifecycle-runtime-ktx",
+  "version": "2.11.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/lifecycle#2.11.1",
+  "notices": []
+ },
+ {
+  "name": "Lifecycle LiveData",
+  "artifact": "androidx.lifecycle:lifecycle-livedata",
+  "version": "2.11.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/lifecycle#2.11.1",
+  "notices": []
+ },
+ {
+  "name": "Lifecycle LiveData Core",
+  "artifact": "androidx.lifecycle:lifecycle-livedata-core",
+  "version": "2.11.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/lifecycle#2.11.1",
+  "notices": []
+ },
+ {
+  "name": "Lifecycle Process",
+  "artifact": "androidx.lifecycle:lifecycle-process",
+  "version": "2.11.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/lifecycle#2.11.1",
+  "notices": []
+ },
+ {
+  "name": "Lifecycle Runtime",
+  "artifact": "androidx.lifecycle:lifecycle-runtime",
+  "version": "2.11.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/lifecycle#2.11.1",
+  "notices": []
+ },
+ {
+  "name": "Lifecycle Runtime",
+  "artifact": "org.jetbrains.androidx.lifecycle:lifecycle-runtime",
+  "version": "2.9.6",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/JetBrains/compose-jb",
+  "notices": []
+ },
+ {
+  "name": "Lifecycle Runtime Compose",
+  "artifact": "androidx.lifecycle:lifecycle-runtime-compose",
+  "version": "2.11.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/lifecycle#2.11.1",
+  "notices": []
+ },
+ {
+  "name": "Lifecycle Runtime Compose",
+  "artifact": "org.jetbrains.androidx.lifecycle:lifecycle-runtime-compose",
+  "version": "2.9.6",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/JetBrains/compose-jb",
+  "notices": []
+ },
+ {
+  "name": "Lifecycle Service",
+  "artifact": "androidx.lifecycle:lifecycle-service",
+  "version": "2.11.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/lifecycle#2.11.1",
+  "notices": []
+ },
+ {
+  "name": "Lifecycle ViewModel",
+  "artifact": "androidx.lifecycle:lifecycle-viewmodel",
+  "version": "2.11.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/lifecycle#2.11.1",
+  "notices": []
+ },
+ {
+  "name": "Lifecycle ViewModel Compose",
+  "artifact": "androidx.lifecycle:lifecycle-viewmodel-compose",
+  "version": "2.11.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/lifecycle#2.11.1",
+  "notices": []
+ },
+ {
+  "name": "Lifecycle ViewModel Kotlin Extensions",
+  "artifact": "androidx.lifecycle:lifecycle-viewmodel-ktx",
+  "version": "2.11.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/lifecycle#2.11.1",
+  "notices": []
+ },
+ {
+  "name": "Lifecycle ViewModel with SavedState",
+  "artifact": "androidx.lifecycle:lifecycle-viewmodel-savedstate",
+  "version": "2.11.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/lifecycle#2.11.1",
+  "notices": []
+ },
+ {
+  "name": "Lifecycle-Common",
+  "artifact": "androidx.lifecycle:lifecycle-common",
+  "version": "2.11.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/lifecycle#2.11.1",
+  "notices": []
+ },
+ {
+  "name": "Lifecycle-Common",
+  "artifact": "org.jetbrains.androidx.lifecycle:lifecycle-common",
+  "version": "2.9.6",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/JetBrains/compose-jb",
+  "notices": []
+ },
+ {
+  "name": "Lifecycle-Common for Java 8",
+  "artifact": "androidx.lifecycle:lifecycle-common-java8",
+  "version": "2.11.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/lifecycle#2.11.1",
+  "notices": []
+ },
+ {
+  "name": "LiveData Core Kotlin Extensions",
+  "artifact": "androidx.lifecycle:lifecycle-livedata-core-ktx",
+  "version": "2.11.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/lifecycle#2.11.1",
+  "notices": []
+ },
+ {
+  "name": "Material Adaptive",
+  "artifact": "androidx.compose.material3.adaptive:adaptive",
+  "version": "1.3.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/compose-material3-adaptive#1.3.0",
+  "notices": []
+ },
+ {
+  "name": "Material Adaptive Navigation Suite",
+  "artifact": "androidx.compose.material3:material3-adaptive-navigation-suite",
+  "version": "1.5.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/compose-material3#1.5.0",
+  "notices": []
+ },
+ {
+  "name": "MaterialKolor",
+  "artifact": "com.materialkolor:material-color-utilities",
+  "version": "5.0.1",
+  "license": "MIT License",
+  "licenseUrl": "https://opensource.org/license/mit",
+  "website": "https://github.com/jordond/materialkolor",
+  "notices": []
+ },
+ {
+  "name": "Navigation Common",
+  "artifact": "androidx.navigation:navigation-common",
+  "version": "2.10.2",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/navigation#2.10.2",
+  "notices": []
+ },
+ {
+  "name": "Navigation Event",
+  "artifact": "androidx.navigationevent:navigationevent",
+  "version": "1.1.2",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/navigationevent#1.1.2",
+  "notices": []
+ },
+ {
+  "name": "Navigation Runtime",
+  "artifact": "androidx.navigation:navigation-runtime",
+  "version": "2.10.2",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/navigation#2.10.2",
+  "notices": []
+ },
+ {
+  "name": "NavigationEvent Compose",
+  "artifact": "androidx.navigationevent:navigationevent-compose",
+  "version": "1.1.2",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/navigationevent#1.1.2",
+  "notices": []
+ },
+ {
+  "name": "okhttp",
+  "artifact": "com.squareup.okhttp3:okhttp",
+  "version": "5.5.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://lysine.dev/okhttp/",
+  "notices": []
+ },
+ {
+  "name": "okio",
+  "artifact": "com.squareup.okio:okio",
+  "version": "3.18.2",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/lysine-dev/okio/",
+  "notices": []
+ },
+ {
+  "name": "play-services-auth",
+  "artifact": "com.google.android.gms:play-services-auth",
+  "version": "22.0.0",
+  "license": "Android Software Development Kit License",
+  "licenseUrl": "https://developer.android.com/studio/terms",
+  "website": null,
+  "notices": []
+ },
+ {
+  "name": "play-services-auth-api-phone",
+  "artifact": "com.google.android.gms:play-services-auth-api-phone",
+  "version": "18.0.2",
+  "license": "Android Software Development Kit License",
+  "licenseUrl": "https://developer.android.com/studio/terms",
+  "website": null,
+  "notices": []
+ },
+ {
+  "name": "play-services-auth-base",
+  "artifact": "com.google.android.gms:play-services-auth-base",
+  "version": "18.0.10",
+  "license": "Android Software Development Kit License",
+  "licenseUrl": "https://developer.android.com/studio/terms",
+  "website": null,
+  "notices": []
+ },
+ {
+  "name": "play-services-base",
+  "artifact": "com.google.android.gms:play-services-base",
+  "version": "18.9.0",
+  "license": "Android Software Development Kit License",
+  "licenseUrl": "https://developer.android.com/studio/terms",
+  "website": null,
+  "notices": []
+ },
+ {
+  "name": "play-services-basement",
+  "artifact": "com.google.android.gms:play-services-basement",
+  "version": "18.10.0",
+  "license": "Android Software Development Kit License",
+  "licenseUrl": "https://developer.android.com/studio/terms",
+  "website": null,
+  "notices": []
+ },
+ {
+  "name": "play-services-cloud-messaging",
+  "artifact": "com.google.android.gms:play-services-cloud-messaging",
+  "version": "17.4.0",
+  "license": "Android Software Development Kit License",
+  "licenseUrl": "https://developer.android.com/studio/terms",
+  "website": null,
+  "notices": []
+ },
+ {
+  "name": "play-services-fido",
+  "artifact": "com.google.android.gms:play-services-fido",
+  "version": "20.0.1",
+  "license": "Android Software Development Kit License",
+  "licenseUrl": "https://developer.android.com/studio/terms",
+  "website": null,
+  "notices": []
+ },
+ {
+  "name": "play-services-stats",
+  "artifact": "com.google.android.gms:play-services-stats",
+  "version": "17.0.2",
+  "license": "Android Software Development Kit License",
+  "licenseUrl": "https://developer.android.com/studio/terms",
+  "website": null,
+  "notices": []
+ },
+ {
+  "name": "play-services-tasks",
+  "artifact": "com.google.android.gms:play-services-tasks",
+  "version": "18.4.1",
+  "license": "Android Software Development Kit License",
+  "licenseUrl": "https://developer.android.com/studio/terms",
+  "website": null,
+  "notices": []
+ },
+ {
+  "name": "Poko Annotations",
+  "artifact": "dev.drewhamilton.poko:poko-annotations",
+  "version": "0.23.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/drewhamilton/Poko",
+  "notices": []
+ },
+ {
+  "name": "Preferences DataStore",
+  "artifact": "androidx.datastore:datastore-preferences",
+  "version": "1.3.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/datastore#1.3.0",
+  "notices": []
+ },
+ {
+  "name": "Preferences DataStore Core",
+  "artifact": "androidx.datastore:datastore-preferences-core",
+  "version": "1.3.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/datastore#1.3.0",
+  "notices": []
+ },
+ {
+  "name": "Preferences DataStore Proto",
+  "artifact": "androidx.datastore:datastore-preferences-proto",
+  "version": "1.3.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/datastore#1.3.0",
+  "notices": []
+ },
+ {
+  "name": "Preferences External Protobuf",
+  "artifact": "androidx.datastore:datastore-preferences-external-protobuf",
+  "version": "1.3.0",
+  "license": "BSD License",
+  "licenseUrl": "https://opensource.org/licenses/BSD-3-Clause",
+  "website": "https://developer.android.com/jetpack/androidx/releases/datastore#1.3.0",
+  "notices": []
+ },
+ {
+  "name": "Profile Installer",
+  "artifact": "androidx.profileinstaller:profileinstaller",
+  "version": "1.4.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/profileinstaller#1.4.1",
+  "notices": []
+ },
+ {
+  "name": "RemoteViews",
+  "artifact": "androidx.core:core-remoteviews",
+  "version": "1.1.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/core#1.1.0",
+  "notices": []
+ },
+ {
+  "name": "Room Kotlin Extensions",
+  "artifact": "androidx.room:room-ktx",
+  "version": "2.8.5",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/room#2.8.5",
+  "notices": []
+ },
+ {
+  "name": "Room-Common",
+  "artifact": "androidx.room:room-common",
+  "version": "2.8.5",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/room#2.8.5",
+  "notices": []
+ },
+ {
+  "name": "Room-Runtime",
+  "artifact": "androidx.room:room-runtime",
+  "version": "2.8.5",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/room#2.8.5",
+  "notices": []
+ },
+ {
+  "name": "Saved State",
+  "artifact": "androidx.savedstate:savedstate",
+  "version": "1.5.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/savedstate#1.5.0",
+  "notices": []
+ },
+ {
+  "name": "Saved State",
+  "artifact": "org.jetbrains.androidx.savedstate:savedstate",
+  "version": "1.3.6",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/JetBrains/compose-jb",
+  "notices": []
+ },
+ {
+  "name": "Saved State Compose",
+  "artifact": "androidx.savedstate:savedstate-compose",
+  "version": "1.5.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/savedstate#1.5.0",
+  "notices": []
+ },
+ {
+  "name": "Saved State Compose",
+  "artifact": "org.jetbrains.androidx.savedstate:savedstate-compose",
+  "version": "1.3.6",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://github.com/JetBrains/compose-jb",
+  "notices": []
+ },
+ {
+  "name": "SavedState Kotlin Extensions",
+  "artifact": "androidx.savedstate:savedstate-ktx",
+  "version": "1.5.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/savedstate#1.5.0",
+  "notices": []
+ },
+ {
+  "name": "SplashScreen",
+  "artifact": "androidx.core:core-splashscreen",
+  "version": "1.2.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/core#1.2.0",
+  "notices": []
+ },
+ {
+  "name": "SQLite",
+  "artifact": "androidx.sqlite:sqlite",
+  "version": "2.6.2",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/sqlite#2.6.2",
+  "notices": []
+ },
+ {
+  "name": "SQLite Framework Integration",
+  "artifact": "androidx.sqlite:sqlite-framework",
+  "version": "2.6.2",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/sqlite#2.6.2",
+  "notices": []
+ },
+ {
+  "name": "Startup Runtime",
+  "artifact": "androidx.startup:startup-runtime",
+  "version": "1.2.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/startup#1.2.0",
+  "notices": []
+ },
+ {
+  "name": "Tracing",
+  "artifact": "androidx.tracing:tracing",
+  "version": "2.0.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/tracing#2.0.1",
+  "notices": []
+ },
+ {
+  "name": "Tracing Kotlin Extensions",
+  "artifact": "androidx.tracing:tracing-ktx",
+  "version": "2.0.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/tracing#2.0.1",
+  "notices": []
+ },
+ {
+  "name": "transport-api",
+  "artifact": "com.google.android.datatransport:transport-api",
+  "version": "5.0.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": null,
+  "notices": []
+ },
+ {
+  "name": "transport-backend-cct",
+  "artifact": "com.google.android.datatransport:transport-backend-cct",
+  "version": "5.0.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": null,
+  "notices": []
+ },
+ {
+  "name": "transport-runtime",
+  "artifact": "com.google.android.datatransport:transport-runtime",
+  "version": "5.0.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": null,
+  "notices": []
+ },
+ {
+  "name": "VersionedParcelable",
+  "artifact": "androidx.versionedparcelable:versionedparcelable",
+  "version": "1.1.1",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "http://developer.android.com/tools/extras/support-library.html",
+  "notices": []
+ },
+ {
+  "name": "WindowManager",
+  "artifact": "androidx.window:window",
+  "version": "1.5.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/window#1.5.0",
+  "notices": []
+ },
+ {
+  "name": "WindowManager Core",
+  "artifact": "androidx.window:window-core",
+  "version": "1.5.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/window#1.5.0",
+  "notices": []
+ },
+ {
+  "name": "WorkManager Kotlin Extensions",
+  "artifact": "androidx.work:work-runtime-ktx",
+  "version": "2.12.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/work#2.12.0",
+  "notices": []
+ },
+ {
+  "name": "WorkManager Runtime",
+  "artifact": "androidx.work:work-runtime",
+  "version": "2.12.0",
+  "license": "Apache License 2.0",
+  "licenseUrl": "https://www.apache.org/licenses/LICENSE-2.0",
+  "website": "https://developer.android.com/jetpack/androidx/releases/work#2.12.0",
+  "notices": []
+ }
+]

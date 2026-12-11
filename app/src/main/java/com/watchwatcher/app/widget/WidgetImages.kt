@@ -3,6 +3,7 @@ package com.watchwatcher.app.widget
 import android.content.Context
 import android.graphics.Bitmap
 import coil3.SingletonImageLoader
+import com.watchwatcher.app.Features
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.request.allowHardware
@@ -33,7 +34,7 @@ object WidgetImages {
             .toMap()
     }
 
-    private suspend fun fetch(context: Context, url: String): Bitmap? = withTimeoutOrNull(10_000) {
+    private suspend fun fetch(context: Context, url: String): Bitmap? = if (!Features.photoAllowed(url)) null else withTimeoutOrNull(10_000) {
         runCatching {
             val request = ImageRequest.Builder(context)
                 .data(if (isProductPhoto(url)) PictureUrls.sized(url, SIZE_PX) ?: url else url)

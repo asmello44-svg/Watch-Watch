@@ -39,9 +39,9 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "FCM_ENABLED", hasFirebaseConfig.toString())
-        // Sign in with Google (Drive backup). Off in the Play Store build until the app's Google
-        // Cloud project is published for everyone; on in debug and preview builds.
-        buildConfigField("boolean", "GOOGLE_SIGN_IN", "true")
+        // The Google Play version leaves out Google sign-in, other sites' photos and Google News
+        // feeds (see Features.kt). Debug and preview builds, the personal copies, keep them.
+        buildConfigField("boolean", "PLAY_STORE", "false")
         // Default location of the community watch catalog that the app syncs from.
         buildConfigField(
             "String",
@@ -63,7 +63,7 @@ android {
     buildTypes {
         release {
             if (uploadKey != null) signingConfig = signingConfigs.getByName("upload")
-            buildConfigField("boolean", "GOOGLE_SIGN_IN", "false")
+            buildConfigField("boolean", "PLAY_STORE", "true")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -83,8 +83,8 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-preview"
-            // Installed as the debug app, which is the one registered for Google sign-in.
-            buildConfigField("boolean", "GOOGLE_SIGN_IN", "true")
+            // A personal copy, like debug: everything the Play version leaves out stays in.
+            buildConfigField("boolean", "PLAY_STORE", "false")
             matchingFallbacks += listOf("release")
         }
     }

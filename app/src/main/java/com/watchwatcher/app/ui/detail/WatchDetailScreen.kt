@@ -5,6 +5,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.AnimatedVisibility
+import com.watchwatcher.app.Features
 import com.watchwatcher.app.ui.common.PhotoViewer
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -21,6 +22,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -128,6 +130,7 @@ import com.watchwatcher.app.ui.common.WhereToBuy
 import com.watchwatcher.app.ui.common.YourDealerBadge
 import com.watchwatcher.app.ui.common.appContainer
 import com.watchwatcher.app.ui.common.openUrl
+import com.watchwatcher.app.ui.common.isProductPhoto
 import com.watchwatcher.app.ui.common.shareText
 import com.watchwatcher.app.ui.prices.PriceChart
 import com.watchwatcher.app.ui.theme.WatchTheme
@@ -300,7 +303,7 @@ fun WatchDetailScreen(
         }
     }
 
-    val photo = state.imageUrl
+    val photo = Features.shownPhoto(state.imageUrl)
     if (photoOpen && !photo.isNullOrBlank()) {
         PhotoViewer(photo, listOf(state.brand, state.model).filter { it.isNotBlank() }.joinToString(" ")) { photoOpen = false }
     }
@@ -345,7 +348,7 @@ private fun Tabs(selected: Int, onSelect: (Int) -> Unit) {
 @Composable
 private fun Hero(state: DetailUiState, onOpenPhoto: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        val hasPhoto = !state.imageUrl.isNullOrBlank()
+        val hasPhoto = Features.photoAllowed(state.imageUrl)
         WatchArt(
             brand = state.brand,
             imageUrl = state.imageUrl,
@@ -356,6 +359,19 @@ private fun Hero(state: DetailUiState, onOpenPhoto: () -> Unit) {
             contentScale = ContentScale.Fit,
             pictureSizePx = PictureUrls.HERO_PX,
         )
+        if (!hasPhoto && isProductPhoto(state.imageUrl)) {
+            // The Play version leaves out other websites' photos: link to them instead.
+            val context = LocalContext.current
+            val page = state.catalog?.manufacturerUrl ?: Manufacturers.forBrand(state.brand)?.homepage
+            val site = page?.let { runCatching { java.net.URI(it).host?.removePrefix("www.") }.getOrNull() }
+            if (page != null && site != null) {
+                TextButton(onClick = { context.openUrl(page) }, contentPadding = PaddingValues(horizontal = 4.dp)) {
+                    Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, Modifier.size(18.dp))
+                    Spacer(Modifier.size(6.dp))
+                    Text("See photos on $site")
+                }
+            }
+        }
         Text(state.brand.uppercase(), style = MaterialTheme.typography.labelLargeEmphasized, color = MaterialTheme.colorScheme.primary)
         Text(state.item?.nickname?.takeIf { it.isNotBlank() } ?: state.model, style = MaterialTheme.typography.headlineMediumEmphasized)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -729,7 +745,7 @@ private fun ReviewsTab(state: DetailUiState, vm: WatchDetailViewModel) {
                             review.excerpt?.let { Text(it, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                             review.publishedAt?.let { Text(Fmt.date(it), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
                         }
-                        review.imageUrl?.let {
+                        Features.shownPhoto(review.imageUrl)?.let {
                             AsyncImage(it, null, Modifier.size(84.dp).clip(MaterialTheme.shapes.medium), contentScale = ContentScale.Crop)
                         }
                     }

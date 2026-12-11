@@ -339,6 +339,16 @@ fun SettingsScreen(notificationsAllowed: Boolean, onRequestNotifications: () -> 
                         FilledTonalButton(onClick = { vm.saveYoutube(yt) }, shapes = ButtonDefaults.shapes()) { Text("Save") }
                         TextButton(onClick = { context.openUrl("https://console.cloud.google.com/apis/library/youtube.googleapis.com") }) { Text("Get a key") }
                     }
+                    // YouTube's API terms: say the app uses YouTube API Services and link YouTube's terms and Google's privacy policy.
+                    Text(
+                        "Video search uses YouTube API Services. By using it you agree to the YouTube Terms of Service, and Google's Privacy Policy covers what YouTube receives.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(onClick = { context.openUrl("https://www.youtube.com/t/terms") }) { Text("YouTube Terms of Service") }
+                        TextButton(onClick = { context.openUrl("https://policies.google.com/privacy") }) { Text("Google Privacy Policy") }
+                    }
                 }
 
                 Group("News sources") {
@@ -406,6 +416,15 @@ fun SettingsScreen(notificationsAllowed: Boolean, onRequestNotifications: () -> 
                     Text(if (Features.googleSignIn) "API keys stay on this device and are left out of backups, including your Google backup." else "API keys stay on this device and are left out of backups.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
 
+                var licenses by rememberSaveable { mutableStateOf(false) }
+                Group("About") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { licenses = true }, shapes = ButtonDefaults.shapes()) { Text("Open-source licenses") }
+                        TextButton(onClick = { context.openUrl(PRIVACY_POLICY_URL) }) { Text("Privacy policy") }
+                    }
+                }
+                if (licenses) OpenSourceLicensesDialog { licenses = false }
+
                 Text(
                     "Watch-Watcher ${BuildConfig.VERSION_NAME} · ${Features.INDEPENDENCE_NOTE} Specs come from manufacturers' public pages.",
                     style = MaterialTheme.typography.labelSmall,
@@ -471,3 +490,6 @@ private fun EditableChips(values: List<String>, placeholder: String, onAdd: (Str
         FilledTonalButton(onClick = { onAdd(text); text = "" }, enabled = text.isNotBlank(), shapes = ButtonDefaults.shapes()) { Text("Add") }
     }
 }
+
+/** Where the privacy policy is published (it has to be public for Google Play). */
+const val PRIVACY_POLICY_URL = "https://github.com/asmello44-svg/Watch-Watch/blob/main/docs/privacy-policy.md"

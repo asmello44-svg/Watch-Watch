@@ -64,6 +64,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
+import com.watchwatcher.app.ui.common.brandGradient
+import com.watchwatcher.app.ui.common.BrandMark
+import com.watchwatcher.app.Features
 import com.watchwatcher.app.ui.common.colorfulTopBarColors
 import com.watchwatcher.app.ui.common.headerBrush
 import com.watchwatcher.app.data.db.NewsArticleEntity
@@ -217,7 +220,14 @@ fun NewsScreen(onOpenSettings: () -> Unit) {
                             val a = state.featured[i]
                             Box(Modifier.fillMaxSize().maskClip(MaterialTheme.shapes.extraLarge)) {
                                 Surface(onClick = { open(a) }, modifier = Modifier.fillMaxSize()) {
-                                    AsyncImage(a.imageUrl, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                    val picture = Features.shownPhoto(a.imageUrl)
+                                    if (picture != null) {
+                                        AsyncImage(picture, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                    } else {
+                                        Box(Modifier.fillMaxSize().background(brandGradient(a.sourceName)), contentAlignment = Alignment.TopCenter) {
+                                            BrandMark(a.sourceName, Modifier.padding(top = 20.dp).size(96.dp))
+                                        }
+                                    }
                                     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f)))))
                                     Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.Bottom) {
                                         Text("NEW RELEASE · ${a.sourceName.uppercase()}", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.85f))
@@ -254,8 +264,8 @@ private fun ArticleCard(a: NewsArticleEntity, onOpen: () -> Unit, onBookmark: ()
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
     ) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (a.imageUrl != null) {
-                AsyncImage(a.imageUrl, null, Modifier.size(96.dp).clip(MaterialTheme.shapes.medium), contentScale = ContentScale.Crop)
+            Features.shownPhoto(a.imageUrl)?.let { picture ->
+                AsyncImage(picture, null, Modifier.size(96.dp).clip(MaterialTheme.shapes.medium), contentScale = ContentScale.Crop)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

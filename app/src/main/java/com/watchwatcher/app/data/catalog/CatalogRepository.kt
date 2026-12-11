@@ -287,7 +287,8 @@ class CatalogRepository(
             msrp = product.price ?: existing.msrp,
             msrpCurrency = product.currency ?: existing.msrpCurrency,
             imageUrl = product.imageUrl ?: existing.imageUrl,
-            description = product.description ?: existing.description,
+            // Brands' own product text is theirs: keep only the summary the watch database ships with.
+            description = existing.description,
             manufacturerUrl = pageUrl,
             extraSpecs = existing.extraSpecs + product.specs,
             source = CatalogWatchEntity.SOURCE_MANUFACTURER,

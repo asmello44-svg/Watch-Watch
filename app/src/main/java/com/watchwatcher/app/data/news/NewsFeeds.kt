@@ -1,5 +1,6 @@
 package com.watchwatcher.app.data.news
 
+import com.watchwatcher.app.Features
 import com.watchwatcher.app.data.net.Urls
 import com.watchwatcher.app.data.db.NewsCategory
 
@@ -14,10 +15,18 @@ data class NewsFeed(
 /** Watch publications and searches that feed the News tab. */
 object NewsFeeds {
 
-    private fun googleNews(query: String) =
-        "https://news.google.com/rss/search?q=${Urls.encode(query)}&hl=en-US&gl=US&ceid=US:en"
+    private const val GOOGLE_NEWS = "https://news.google.com/rss/search"
 
-    val defaults: List<NewsFeed> = listOf(
+    private fun googleNews(query: String) = "$GOOGLE_NEWS?q=${Urls.encode(query)}&hl=en-US&gl=US&ceid=US:en"
+
+    /** Whether [url] is a Google News search feed, which the Play version leaves out (see [Features.googleNewsFeeds]). */
+    fun isGoogleNews(url: String) = url.startsWith(GOOGLE_NEWS)
+
+    /** The feeds this version of the app reads unless the user turns them off. */
+    val defaults: List<NewsFeed>
+        get() = if (Features.googleNewsFeeds) all else all.filterNot { isGoogleNews(it.url) }
+
+    private val all: List<NewsFeed> = listOf(
         NewsFeed("fratello", "Fratello", "https://www.fratellowatches.com/feed/", "Reviews, launches and collector stories"),
         NewsFeed("monochrome", "Monochrome", "https://monochrome-watches.com/feed/", "In-depth reviews and novelties"),
         // aBlogtoWatch and WatchTime refuse apps that read their feeds directly, so their stories come via Google News.

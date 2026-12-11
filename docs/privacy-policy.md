@@ -1,6 +1,6 @@
 # Watch-Watcher privacy policy
 
-_Effective December 11, 2026_
+_Effective December 11, 2026 · for Watch-Watcher on Google Play_
 
 Watch-Watcher is an independent Android app for keeping track of a wristwatch collection, watching
 prices and reading watch news. It has no accounts, no ads and no analytics, and it doesn't sell or
@@ -37,18 +37,28 @@ they name the watch being looked up. Each site's own privacy policy applies to i
 
 - **Watch database:** the list of watches is downloaded from the app's public GitHub repository
   (raw.githubusercontent.com).
-- **Specs, photos and prices:** watch brands' websites, and the authorized dealers and shops on your
-  shop list, are asked about the watches you look at, collect, want or follow.
+- **Specs and prices:** watch brands' websites, and the authorized dealers and shops on your shop
+  list, are asked about the watches you look at, collect, want or follow. The app doesn't download
+  photos from these sites; it shows the photos you add yourself.
 - **New releases:** the online stores of some watch brands are checked about once a day for newly
   added watches.
-- **News and reviews:** news feeds from watch publications, and Google News search feeds for a
-  watch's name.
+- **News and reviews:** news feeds and article searches from watch publications.
 - **Optional services that use your own key:** if you add a YouTube Data API key, the app searches
-  YouTube (Google) for video reviews of a watch; if you add a SerpApi key, the app searches SerpApi
-  for shop prices. These requests include the watch's name and your key, and are only made once you
-  add the key. Without a key, nothing is sent to these services.
+  YouTube for video reviews of a watch; if you add a SerpApi key, the app searches SerpApi for shop
+  prices. These requests include the watch's name and your key, and are only made once you add the
+  key. Without a key, nothing is sent to these services.
 - **Links you open,** such as a shop, a review, a video or a web search, open in your browser or the
   matching app.
+
+## YouTube
+
+Video search uses YouTube API Services. By using it you agree to the
+[YouTube Terms of Service](https://www.youtube.com/t/terms), and the
+[Google Privacy Policy](https://policies.google.com/privacy) applies to the information YouTube
+receives. The app keeps only the list of videos it found for a watch, on your phone, and doesn't use
+your Google or YouTube account. You can stop it at any time by removing the key in Settings.
+
+## Network time
 
 The accuracy tracker uses the time your phone already gets from its network; the app doesn't contact
 a time server.

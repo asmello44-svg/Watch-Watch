@@ -1,5 +1,6 @@
 package com.watchwatcher.app.data.reviews
 
+import com.watchwatcher.app.Features
 import com.watchwatcher.app.data.ExcludedSources
 import com.watchwatcher.app.data.catalog.SearchNormalizer
 import com.watchwatcher.app.data.net.Http
@@ -27,7 +28,8 @@ class ReviewRepository(private val http: Http) {
 
     suspend fun reviewsFor(brand: String, model: String, reference: String): List<Review> = coroutineScope {
         val subject = "$brand $model".trim()
-        val fromNews = async { runCatching { googleNews(subject) }.getOrDefault(emptyList()) }
+        // Google News search feeds are for personal use, so the Play version reads the publications directly.
+        val fromNews = async { if (Features.googleNewsFeeds) runCatching { googleNews(subject) }.getOrDefault(emptyList()) else emptyList() }
         val fromWordPress = PUBLICATIONS.filter { it.wordpress }.map { pub ->
             async { runCatching { wordpressSearch(pub, subject) }.getOrDefault(emptyList()) }
         }
