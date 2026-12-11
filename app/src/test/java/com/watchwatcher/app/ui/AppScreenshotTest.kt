@@ -39,6 +39,8 @@ import com.watchwatcher.app.data.db.OwnershipStatus
 import com.watchwatcher.app.data.db.PriceOfferEntity
 import com.watchwatcher.app.data.db.PricePointEntity
 import com.watchwatcher.app.data.db.WearEntity
+import com.watchwatcher.app.data.settings.AppPalette
+import com.watchwatcher.app.data.settings.ColorStyle
 import com.watchwatcher.app.data.settings.ThemeMode
 import com.watchwatcher.app.ui.navigation.NAV_ITEM_TAG
 import kotlinx.coroutines.flow.first
@@ -75,6 +77,11 @@ class AppScreenshotTest {
         c.catalog.ensureSeeded()
         c.settings.setOnboardingDone()
         c.settings.dismissShopsHint()
+        // Settings outlive a test in the same JVM, so start every test on the default theme: the dark
+        // mode test would otherwise leave every later screenshot dark.
+        c.settings.setThemeMode(ThemeMode.SYSTEM)
+        c.settings.setPalette(AppPalette.HOROLOGY)
+        c.settings.setColorStyle(ColorStyle.EXPRESSIVE)
 
         val dao = c.database.collectionDao()
         val catalog = c.database.catalogDao()
