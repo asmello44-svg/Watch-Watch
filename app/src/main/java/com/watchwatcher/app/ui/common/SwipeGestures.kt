@@ -5,6 +5,7 @@ import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -62,7 +63,11 @@ fun Modifier.swipeBetweenPages(
     val distancePx = with(density) { 72.dp.toPx() }
     val flingPx = with(density) { 500.dp.toPx() }
     val maxShiftPx = with(density) { 48.dp.toPx() }
-    if (!enabled) return@composed Modifier
+    // The offset stays applied when swiping turns off, e.g. because the tab a swipe opened reopens on
+    // a watch page: dropping it mid-way would make the page jump instead of easing back.
+    val follow = Modifier.graphicsLayer { translationX = offset.value }
+    LaunchedEffect(enabled) { if (!enabled && !offset.isRunning && offset.value != 0f) offset.animateTo(0f) }
+    if (!enabled) return@composed follow
     Modifier
         .pointerInput(rtl) {
             val velocity = VelocityTracker()
@@ -93,5 +98,5 @@ fun Modifier.swipeBetweenPages(
                 scope.launch { offset.snapTo((dragged * pull).coerceIn(-maxShiftPx, maxShiftPx)) }
             }
         }
-        .graphicsLayer { translationX = offset.value }
+        .then(follow)
 }

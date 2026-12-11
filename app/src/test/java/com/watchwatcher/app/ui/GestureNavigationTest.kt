@@ -287,6 +287,42 @@ class GestureNavigationTest {
     }
 
     @Test
+    fun `a search opened from Prices slides in over it, not like a tab switch`() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.waitForText("My collection")
+            compose.clickText("Prices", exact = true)
+            compose.waitForText("Track a watch")
+            compose.mainClock.autoAdvance = false
+            compose.onAllNodesWithText("Track a watch").onFirst().performClick()
+            compose.mainClock.advanceTimeBy(160)
+            val width = compose.onRoot().fetchSemanticsNode().size.width
+            val x = compose.onAllNodesWithText("Featured references").onFirst().fetchSemanticsNode().positionInRoot.x
+            compose.mainClock.autoAdvance = true
+            // Opened screens come in from the end side (the right); Search is left of Prices on the
+            // bar, so a tab switch would have brought it in from the left.
+            assertTrue("search at x=$x of $width", x > 0f && x < width)
+        }
+    }
+
+    @Test
+    fun `the Search tab takes a watch page opened from search back to search`() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.waitForText("My collection")
+            // The Collection tab's "Search the watch database" opens the Search tab with the box focused.
+            compose.onAllNodes(hasContentDescription("Add a watch")).onFirst().performClick()
+            compose.clickText("Search the watch database")
+            compose.waitForText("Featured references")
+            compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("126610LN")
+            compose.waitForText("Submariner Date")
+            compose.clickText("Submariner Date")
+            compose.waitForText("Specs")
+            compose.onAllNodes(hasText("Search") and isSelected()).onFirst().performClick()
+            compose.waitUntilGone("Specs")
+            assertTrue(compose.onAllNodes(hasSetTextAction()).fetchSemanticsNodes().isNotEmpty())
+        }
+    }
+
+    @Test
     fun `the bottom bar stays on a watch page, and its tab takes you back to the list`() {
         ActivityScenario.launch(MainActivity::class.java).use {
             compose.waitForText("My collection")

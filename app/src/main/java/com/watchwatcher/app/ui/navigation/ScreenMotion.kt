@@ -8,31 +8,39 @@ import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.Easing
 import androidx.compose.animation.core.tween
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavGraph
 import androidx.navigation.NavDestination.Companion.hasRoute
 import kotlin.math.sign
 
 /**
  * Which tab each screen belongs to. A tab keeps its own history and can reopen on a watch page or
- * another inner screen, so a screen's route alone can't say whether a change is a tab switch.
- * Each tab's history starts with that tab's first screen, so everything above it belongs to it.
+ * another inner screen, so a screen's route alone can't say whether a change is a tab switch. Only
+ * the open tab's history is on the back stack, and it starts with that tab's first screen, so every
+ * screen on it belongs to the tab of the first one: a search opened from Wanted ("Add to Wanted") is
+ * part of Wanted, not the Search tab.
  */
 internal class TabOwners {
-    private val owners = HashMap<String, TopLevel>()
+    // Most recently seen last; only the latest few are kept, enough for both sides of any switch.
+    private val owners = LinkedHashMap<String, TopLevel>()
 
-    /** Notes the tab of every screen in [backStack]; a screen keeps the tab it was first seen in. */
+    /** Notes the tab of every screen in [backStack]. */
     fun record(backStack: List<NavBackStackEntry>) {
-        var tab: TopLevel? = null
-        for (entry in backStack) {
-            TopLevel.entries.firstOrNull { entry.destination.hasRoute(it.route::class) }?.let { tab = it }
-            tab?.let { owners.putIfAbsent(entry.id, it) }
+        val screens = backStack.filter { it.destination !is NavGraph }
+        val root = screens.firstOrNull() ?: return
+        val tab = TopLevel.entries.firstOrNull { root.destination.hasRoute(it.route::class) } ?: return
+        for (entry in screens) {
+            owners.remove(entry.id)
+            owners[entry.id] = tab
         }
+        val extra = owners.size - REMEMBERED
+        if (extra > 0) owners.keys.take(extra).forEach { owners.remove(it) }
     }
 
-    /** +1 or -1 when [to] is on a tab further along or back along the bar from [from]; null within a tab or when unknown. */
-    fun step(from: NavBackStackEntry, to: NavBackStackEntry): Int? {
-        val a = owners[from.id] ?: return null
-        val b = owners[to.id] ?: return null
-        return if (a == b) null else (b.ordinal - a.ordinal).sign
+    /** The tab [entry] was last seen on, or null if it hasn't been recorded. */
+    fun ownerOf(entry: NavBackStackEntry): TopLevel? = owners[entry.id]
+
+    private companion object {
+        const val REMEMBERED = 64
     }
 }
 
@@ -50,9 +58,14 @@ internal class TabOwners {
  */
 internal class ScreenMotion(private val tabs: TabOwners) {
 
+    /** +1 or -1 for a switch to a tab further along or back along the bar; null within a tab. */
     private fun AnimatedContentTransitionScope<NavBackStackEntry>.tabStep(): Int? {
-        tabs.step(initialState, targetState)?.let { return it }
-        // Two tabs' first screens meeting without a record, e.g. after the app was restored.
+        val a = tabs.ownerOf(initialState)
+        val b = tabs.ownerOf(targetState)
+        if (a != null && b != null) return if (a == b) null else (b.ordinal - a.ordinal).sign
+        // Not recorded yet (e.g. right after the app was restored): only two tabs' first screens
+        // meeting can be told apart by route.
+        if (a != null || b != null) return null
         val from = initialState.tabIndex()
         val to = targetState.tabIndex()
         return if (from < 0 || to < 0 || from == to) null else (to - from).sign
