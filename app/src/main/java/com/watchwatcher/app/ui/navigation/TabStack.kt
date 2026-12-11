@@ -9,7 +9,6 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
 import com.watchwatcher.app.ui.common.SwipeDecision
@@ -163,12 +162,12 @@ internal fun TabStack(
     }
 
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val density = LocalDensity.current
     val swipe = if (!swipeEnabled) Modifier else Modifier.pointerInput(rtl) {
         val velocity = VelocityTracker()
         var dragged = 0f
-        val flingPx = with(density) { FLING_DP.dp.toPx() }
-        val edgePx = with(density) { EDGE_DP.dp.toPx() }
+        // In the gesture's own density, which follows a change of screen or display size.
+        val flingPx = FLING_DP.dp.toPx()
+        val edgePx = EDGE_DP.dp.toPx()
         /** The tab a drag of [px] brings in: the next one when moving towards the start side. */
         fun neighbour(px: Float): TopLevel? {
             val next = if (rtl) px > 0f else px < 0f
