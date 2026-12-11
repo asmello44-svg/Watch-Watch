@@ -1,5 +1,7 @@
 package com.watchwatcher.app.ui.collection
 
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.Dispatchers
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.watchwatcher.app.data.collection.CollectionStats
@@ -48,7 +50,7 @@ class CollectionViewModel(private val c: AppContainer) : ViewModel() {
             CollectionSort.MOST_WORN -> filtered.sortedByDescending { snap.stats.wearCounts[it.id] ?: 0 }
         }
         CollectionUiState(false, f, s, sorted, snap.stats, settings.currency, images)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CollectionUiState())
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), CollectionUiState())
 
     fun setFilter(status: OwnershipStatus) { filter.value = status }
     fun setSort(s: CollectionSort) { sort.value = s }

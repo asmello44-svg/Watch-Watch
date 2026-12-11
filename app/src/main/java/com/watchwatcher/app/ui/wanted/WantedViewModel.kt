@@ -1,5 +1,7 @@
 package com.watchwatcher.app.ui.wanted
 
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.Dispatchers
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.watchwatcher.app.data.db.CollectionItemEntity
@@ -101,7 +103,7 @@ class WantedViewModel(private val c: AppContainer) : ViewModel() {
             WantedSort.BRAND -> entries.sortedWith(compareBy({ it.item.brand.lowercase() }, { it.item.model.lowercase() }))
         }
         WantedUiState(false, sorted, s, settings.currency, r)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WantedUiState())
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), WantedUiState())
 
     fun setSort(s: WantedSort) { sort.value = s }
 

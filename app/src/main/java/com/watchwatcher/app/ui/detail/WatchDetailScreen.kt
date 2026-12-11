@@ -1,5 +1,10 @@
 package com.watchwatcher.app.ui.detail
 
+import kotlinx.coroutines.flow.first
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.AnimatedVisibility
 import com.watchwatcher.app.ui.common.PhotoViewer
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
@@ -151,6 +156,14 @@ fun WatchDetailScreen(
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var photoOpen by rememberSaveable { mutableStateOf(false) }
     val pullState = rememberPullToRefreshState()
+    // The page's lower part (its tabs and your watch's records) is built once the page has slid in:
+    // building the whole page at once stalled the slide half-way. Coming back to the page, it's there.
+    var settled by rememberSaveable { mutableStateOf(false) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    if (!settled) LaunchedEffect(lifecycle) {
+        lifecycle.currentStateFlow.first { it.isAtLeast(Lifecycle.State.RESUMED) }
+        settled = true
+    }
 
     LaunchedEffect(Unit) {
         vm.events.collect { e ->
@@ -243,14 +256,20 @@ fun WatchDetailScreen(
                         Hero(state) { photoOpen = true }
                         Actions(state, vm, onOpenItem)
                         state.item?.let { item ->
-                            OwnershipCard(state)
-                            OwnedExtras(state, vm) { onEdit(item.id) }
+                            Later(settled) {
+                                Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                                    OwnershipCard(state)
+                                    OwnedExtras(state, vm) { onEdit(item.id) }
+                                }
+                            }
                         }
                     }
-                    Column(Modifier.weight(1f).fillMaxSize()) {
-                        Tabs(tab) { tab = it }
-                        Column(Modifier.fillMaxSize().swipeTabs(tab) { tab = it }.verticalScroll(rememberScrollState()).padding(16.dp)) {
-                            TabContent(tab, state, vm, onOpenTracker)
+                    Later(settled, Modifier.weight(1f).fillMaxSize()) {
+                        Column(Modifier.fillMaxSize()) {
+                            Tabs(tab) { tab = it }
+                            Column(Modifier.fillMaxSize().swipeTabs(tab) { tab = it }.verticalScroll(rememberScrollState()).padding(16.dp)) {
+                                TabContent(tab, state, vm, onOpenTracker)
+                            }
                         }
                     }
                 }
@@ -260,15 +279,19 @@ fun WatchDetailScreen(
                         Hero(state) { photoOpen = true }
                         Actions(state, vm, onOpenItem)
                     }
-                    Tabs(tab) { tab = it }
-                    Column(Modifier.swipeTabs(tab) { tab = it }.padding(16.dp)) {
-                        if (tab == 0) state.item?.let { item ->
-                            OwnershipCard(state)
-                            Spacer(Modifier.size(16.dp))
-                            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { OwnedExtras(state, vm) { onEdit(item.id) } }
-                            Spacer(Modifier.size(16.dp))
+                    Later(settled) {
+                        Column {
+                            Tabs(tab) { tab = it }
+                            Column(Modifier.swipeTabs(tab) { tab = it }.padding(16.dp)) {
+                                if (tab == 0) state.item?.let { item ->
+                                    OwnershipCard(state)
+                                    Spacer(Modifier.size(16.dp))
+                                    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { OwnedExtras(state, vm) { onEdit(item.id) } }
+                                    Spacer(Modifier.size(16.dp))
+                                }
+                                TabContent(tab, state, vm, onOpenTracker)
+                            }
                         }
-                        TabContent(tab, state, vm, onOpenTracker)
                     }
                 }
             }
@@ -290,6 +313,12 @@ fun WatchDetailScreen(
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } },
         )
     }
+}
+
+/** [content] once the page has [settled], fading in. */
+@Composable
+private fun Later(settled: Boolean, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    AnimatedVisibility(settled, modifier, enter = fadeIn(tween(180)), exit = ExitTransition.None) { content() }
 }
 
 /** Swiping sideways over a tab's content opens the neighbouring tab. */

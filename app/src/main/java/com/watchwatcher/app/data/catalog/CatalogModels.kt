@@ -75,26 +75,61 @@ data class CatalogWatchDto(
 }
 
 object CatalogIds {
+    private val separators = Regex("[^a-z0-9]+")
+
     fun idFor(brand: String, model: String, reference: String): String =
         SearchNormalizer.normalize(listOf(brand, model, reference).joinToString(" "))
-            .replace(Regex("[^a-z0-9]+"), "-")
+            .replace(separators, "-")
             .trim('-')
 }
 
 object SearchNormalizer {
     private val diacritics = Regex("\\p{Mn}+")
+    private val notKept = Regex("[^a-z0-9.\\-/ ]")
+    private val spaces = Regex("\\s+")
 
+    /**
+     * Lowercase words of letters, digits and `.-/`, one space apart, accents removed: "Grand Seiko
+     * & Co." becomes "grand seiko co.". Screens call this for every shop and seller name they show,
+     * so plain ASCII text (nearly all of it) takes a quick path with the same result.
+     */
     fun normalize(text: String): String {
+        for (ch in text) if (ch.code >= 128) return normalizeAny(text)
+        return normalizeAscii(text)
+    }
+
+    internal fun normalizeAny(text: String): String {
         val decomposed = java.text.Normalizer.normalize(text, java.text.Normalizer.Form.NFD)
         return diacritics.replace(decomposed, "").lowercase()
             .replace('&', ' ')
-            .replace(Regex("[^a-z0-9.\\-/ ]"), " ")
-            .replace(Regex("\\s+"), " ")
+            .replace(notKept, " ")
+            .replace(spaces, " ")
             .trim()
     }
 
+    private fun normalizeAscii(text: String): String {
+        val out = StringBuilder(text.length)
+        var gap = false
+        for (ch in text) {
+            val c = if (ch in 'A'..'Z') ch + ('a' - 'A') else ch
+            if (c in 'a'..'z' || c in '0'..'9' || c == '.' || c == '-' || c == '/') {
+                if (gap && out.isNotEmpty()) out.append(' ')
+                gap = false
+                out.append(c)
+            } else {
+                gap = true // a space, '&' or other punctuation: one space between words
+            }
+        }
+        return out.toString()
+    }
+
     /** Lowercase alphanumerics only; used to match reference numbers like "126610LN" vs "126610-ln". */
-    fun compact(text: String): String = normalize(text).replace(Regex("[^a-z0-9]"), "")
+    fun compact(text: String): String {
+        val n = normalize(text)
+        val out = StringBuilder(n.length)
+        for (c in n) if (c in 'a'..'z' || c in '0'..'9') out.append(c)
+        return out.toString()
+    }
 
     fun tokens(query: String): List<String> =
         normalize(query).split(' ').map { it.trim('.', '-', '/') }.filter { it.isNotBlank() }

@@ -61,17 +61,20 @@ fun LongPressMenuBox(
     content: @Composable () -> Unit,
 ) {
     var open by remember { mutableStateOf(false) }
-    var pressAt by remember { mutableStateOf(Offset.Zero) }
-    var size by remember { mutableStateOf(IntSize.Zero) }
+    var everOpened by remember { mutableStateOf(false) }
+    // Where the menu opens. Set at the long press, from the finger's position and the card's size,
+    // which are noted without being watched: a card doesn't rebuild at every touch or resize.
+    var menuAt by remember { mutableStateOf(DpOffset.Zero) }
+    val noted = remember { Noted() }
     val haptics = LocalHapticFeedback.current
     val density = LocalDensity.current
     val layoutDirection = LocalLayoutDirection.current
     Box(
         modifier
-            .onSizeChanged { size = it }
+            .onSizeChanged { noted.size = it }
             // Note where the finger went down (without consuming anything) to open the menu there.
             .pointerInput(Unit) {
-                awaitEachGesture { pressAt = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position }
+                awaitEachGesture { noted.pressAt = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial).position }
             }
             .clip(shape)
             .combinedClickable(
@@ -79,37 +82,50 @@ fun LongPressMenuBox(
                 onLongClick = if (actions.isEmpty()) null else {
                     {
                         haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                        // A dropdown is placed below its anchor; shift it up to the press point. Its x
+                        // offset counts from the anchor's start edge, which is the right edge in
+                        // right-to-left languages, while touch positions always count from the left.
+                        val x = if (layoutDirection == LayoutDirection.Rtl) noted.size.width - noted.pressAt.x else noted.pressAt.x
+                        menuAt = with(density) { DpOffset(x.toDp(), (noted.pressAt.y - noted.size.height).toDp()) }
                         open = true
+                        everOpened = true
                     }
                 },
                 onLongClickLabel = if (actions.isEmpty()) null else "More actions",
             ),
     ) {
         content()
-        // A dropdown is placed below its anchor; shift it up to the press point. Its x offset counts from
-        // the anchor's start edge, which is the right edge in right-to-left languages, while touch
-        // positions always count from the left.
-        val fromStart = if (layoutDirection == LayoutDirection.Rtl) size.width - pressAt.x else pressAt.x
-        val offset = with(density) { DpOffset(fromStart.toDp(), (pressAt.y - size.height).toDp()) }
-        DropdownMenu(expanded = open && LocalTabInView.current, onDismissRequest = { open = false }, offset = offset, shape = MaterialTheme.shapes.large) {
-            Text(
-                title,
-                style = MaterialTheme.typography.titleSmallEmphasized,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        // The menu is only built once it has been opened: a list of cards carries no hidden menus.
+        if (everOpened) Menu(title, actions, expanded = open && LocalTabInView.current, offset = menuAt) { open = false }
+    }
+}
+
+/** Plain notes about the card, read only when the menu opens. */
+private class Noted {
+    var pressAt = Offset.Zero
+    var size = IntSize.Zero
+}
+
+@Composable
+private fun Menu(title: String, actions: List<MenuAction>, expanded: Boolean, offset: DpOffset, close: () -> Unit) {
+    DropdownMenu(expanded = expanded, onDismissRequest = close, offset = offset, shape = MaterialTheme.shapes.large) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleSmallEmphasized,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+        HorizontalDivider()
+        actions.forEach { a ->
+            val tint = if (a.destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+            DropdownMenuItem(
+                text = { Text(a.label) },
+                leadingIcon = { Icon(a.icon, null) },
+                enabled = a.enabled,
+                onClick = { close(); a.onClick() },
+                colors = MenuDefaults.itemColors(textColor = tint, leadingIconColor = tint),
             )
-            HorizontalDivider()
-            actions.forEach { a ->
-                val tint = if (a.destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
-                DropdownMenuItem(
-                    text = { Text(a.label) },
-                    leadingIcon = { Icon(a.icon, null) },
-                    enabled = a.enabled,
-                    onClick = { open = false; a.onClick() },
-                    colors = MenuDefaults.itemColors(textColor = tint, leadingIconColor = tint),
-                )
-            }
         }
     }
 }

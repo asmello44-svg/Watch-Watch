@@ -1,5 +1,9 @@
 package com.watchwatcher.app.ui.navigation
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.collectAsState
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.draw.clipToBounds
 import com.watchwatcher.app.ui.common.swipeBetweenPages
@@ -57,7 +61,6 @@ import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import androidx.window.core.layout.WindowSizeClass
@@ -157,7 +160,6 @@ internal class TabNavigator(
 fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
     val container = appContainer()
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
     val navs = TopLevel.entries.associateWith { tab -> key(tab) { rememberNavController() } }
     val selectedState = rememberSaveable { mutableStateOf(TopLevel.Collection) }
@@ -165,17 +167,8 @@ fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
     // The keyboard closes when the tab changes, instead of staying up over the tab you just opened...
     val currentKeyboard by rememberUpdatedState(keyboard)
     val navigator = remember { TabNavigator(navs, selectedState, searchFocusState) { currentKeyboard?.hide() } }
-    val selected = selectedState.value
-    val nav = navigator.nav
-    val top by nav.currentBackStackEntryAsState()
-    // ...and when a screen opens or closes within the tab. A screen that wants it (Search, "Add to
-    // Wanted") opens it again itself.
-    DisposableEffect(nav, keyboard) {
-        val hide = NavController.OnDestinationChangedListener { _, _, _ -> keyboard?.hide() }
-        nav.addOnDestinationChangedListener(hide)
-        onDispose { nav.removeOnDestinationChangedListener(hide) }
-    }
-    val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = null)
+    // Nothing here reads the tab in view or its screens: a switch or a screen change then only
+    // recomposes the bar and the tabs, not the whole app around them.
 
     // Notification permission, re-checked whenever the app returns to the foreground.
     var notificationsAllowed by rememberSaveable { mutableStateOf(container.notifier.canPost()) }
@@ -231,6 +224,7 @@ fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
     NavigationSuiteScaffold(
         navigationSuiteType = suiteType,
         navigationItems = {
+            val selected = navigator.selected
             TopLevel.entries.forEach { tab ->
                 val isSelected = tab == selected
                 NavigationSuiteItem(
@@ -259,12 +253,16 @@ fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
         // Back steps through the tab you're in (a watch page back to the list) and, on the tab's first
         // screen, leaves the app instead of jumping to the Collection tab; reopening shows the same tab.
         // Swiping sideways on a tab moves to the neighbouring tab, in the bar's order.
+        val selected = navigator.selected
+        val nav = navs.getValue(selected)
+        val atTabRoot by remember(nav) { nav.currentBackStackEntryFlow.map { it.isTabRoot() }.distinctUntilChanged() }
+            .collectAsState(initial = nav.currentBackStackEntry?.isTabRoot() ?: true)
         TabStack(
             selected = selected,
             // Clipped so a screen sliding out doesn't pass over the navigation rail.
             modifier = Modifier.fillMaxSize().clipToBounds().swipeBetweenPages(
                 // Only on a tab's first screen: not on a watch page, or the search opened from Wanted.
-                enabled = top != null && nav.previousBackStackEntry == null,
+                enabled = atTabRoot,
                 canGo = { step -> (navigator.selected.ordinal + step) in TopLevel.entries.indices },
                 onGo = { step -> navigator.select(TopLevel.entries[navigator.selected.ordinal + step]) },
                 // The page finishes the swipe's movement on the tab switch's own curve, so the two move as one.
@@ -277,6 +275,15 @@ fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
         }
     }
 
+    OnboardingPrompt(notificationsAllowed, requestNotifications)
+}
+
+/** The first-run question about alerts. Reads the settings itself, so their changes recompose only this. */
+@Composable
+private fun OnboardingPrompt(notificationsAllowed: Boolean, requestNotifications: () -> Unit) {
+    val container = appContainer()
+    val scope = rememberCoroutineScope()
+    val settings by container.settings.settings.collectAsStateWithLifecycle(initialValue = null)
     val s = settings
     if (s != null && !s.onboardingDone) {
         if (notificationsAllowed) {
@@ -318,41 +325,145 @@ private fun TabNavHost(
     // Each screen navigates only while it's the one on top (see SettledNavigation.kt).
     val openSettings: (NavBackStackEntry) -> Unit = { from -> nav.push(from, SettingsRoute) { launchSingleTop = true } }
     val back: (NavBackStackEntry) -> Unit = { from -> nav.goBack(from) }
+    val root = remember { TabRoot() }
+    val rootScreen: @Composable (TopLevel, NavBackStackEntry) -> Unit = { rootTab, e ->
+        TabRootScreen(rootTab, tab, e, nav, navigator, notificationsAllowed, requestNotifications, openSettings)
+    }
 
-    // Every tab can open every screen (a watch from Wanted, a search from Prices); each starts on its own.
-    NavHost(
-        navController = nav,
-        startDestination = tab.route,
-        enterTransition = ScreenMotion.enter,
-        exitTransition = ScreenMotion.exit,
-        popEnterTransition = ScreenMotion.popEnter,
-        popExitTransition = ScreenMotion.popExit,
-    ) {
-        composable<CollectionRoute> { e ->
-            CollectionScreen(
-                onOpenItem = { nav.push(e, WatchRoute(itemId = it)) },
-                onAddManual = { wishlist -> nav.push(e, EditItemRoute(wishlist = wishlist)) },
-                onSearch = { navigator.openSearch() },
-                onImport = { nav.push(e, ImportRoute()) },
-                onOpenSettings = { openSettings(e) },
-                onEditItem = { nav.push(e, EditItemRoute(itemId = it)) },
-                onCompare = { key -> nav.push(e, CompareRoute(first = key)) },
-            )
+    Box(Modifier.fillMaxSize()) {
+        // Every tab can open every screen (a watch from Wanted, a search from Prices); each starts on its own.
+        NavHost(
+            navController = nav,
+            startDestination = tab.route,
+            enterTransition = ScreenMotion.enter,
+            exitTransition = ScreenMotion.exit,
+            popEnterTransition = ScreenMotion.popEnter,
+            popExitTransition = ScreenMotion.popExit,
+        ) {
+            // A tab's first screen is drawn by [TabRootLayer] below; here it only marks where it shows.
+            composable<CollectionRoute> { e -> if (e.isTabRoot()) root.Slot() else rootScreen(TopLevel.Collection, e) }
+            composable<WantedRoute> { e -> if (e.isTabRoot()) root.Slot() else rootScreen(TopLevel.Wanted, e) }
+            composable<DiscoverRoute> { e -> if (e.isTabRoot()) root.Slot() else rootScreen(TopLevel.Discover, e) }
+            composable<PricesRoute> { e -> if (e.isTabRoot()) root.Slot() else rootScreen(TopLevel.Prices, e) }
+            composable<NewsRoute> { e -> if (e.isTabRoot()) root.Slot() else rootScreen(TopLevel.News, e) }
+            composable<ProfileRoute> { e -> if (e.isTabRoot()) root.Slot() else rootScreen(TopLevel.Profile, e) }
+            composable<SettingsRoute> { e ->
+                SettingsScreen(notificationsAllowed = notificationsAllowed, onRequestNotifications = requestNotifications, onBack = { back(e) })
+            }
+            composable<WatchRoute> { e ->
+                val r = e.toRoute<WatchRoute>()
+                WatchDetailScreen(
+                    catalogId = r.catalogId,
+                    itemId = r.itemId,
+                    initialTab = r.tab,
+                    onBack = { back(e) },
+                    onEdit = { nav.push(e, EditItemRoute(itemId = it)) },
+                    onOpenItem = { id -> nav.push(e, WatchRoute(itemId = id)) { popUpTo<WatchRoute> { inclusive = true } } },
+                    onOpenTracker = { nav.push(e, TrackerRoute(it)) },
+                    onCompare = { key -> nav.push(e, CompareRoute(first = key)) },
+                )
+            }
+            composable<CompareRoute> { e ->
+                val r = e.toRoute<CompareRoute>()
+                CompareScreen(
+                    first = r.first,
+                    second = r.second,
+                    onBack = { back(e) },
+                    onOpenWatch = { key ->
+                        val id = key.substringAfter(':')
+                        nav.push(e, if (key.startsWith("item:")) WatchRoute(itemId = id.toLong()) else WatchRoute(catalogId = id))
+                    },
+                )
+            }
+            composable<EditItemRoute> { e ->
+                val r = e.toRoute<EditItemRoute>()
+                EditItemScreen(
+                    itemId = r.itemId,
+                    catalogId = r.catalogId,
+                    wishlist = r.wishlist,
+                    prefill = r.prefill,
+                    onDone = { saved ->
+                        if (saved != null && r.itemId == 0L) {
+                            nav.push(e, WatchRoute(itemId = saved)) { popUpTo<EditItemRoute> { inclusive = true } }
+                        } else {
+                            nav.goBack(e)
+                        }
+                    },
+                )
+            }
+            composable<TrackerRoute> { e ->
+                val r = e.toRoute<TrackerRoute>()
+                TrackerScreen(
+                    trackerId = r.trackerId,
+                    onBack = { back(e) },
+                    onOpenWatch = { catalogId, itemId -> nav.push(e, WatchRoute(catalogId = catalogId, itemId = itemId, tab = 2)) },
+                )
+            }
+            composable<ImportRoute> { e ->
+                val r = e.toRoute<ImportRoute>()
+                ImportScreen(
+                    initialUrl = r.url,
+                    onBack = { back(e) },
+                    onOpenWatch = { nav.push(e, WatchRoute(catalogId = it)) { popUpTo<ImportRoute> { inclusive = true } } },
+                    onOpenItem = { nav.push(e, WatchRoute(itemId = it)) { popUpTo<ImportRoute> { inclusive = true } } },
+                    onOpenTracker = { nav.push(e, TrackerRoute(it)) { popUpTo<ImportRoute> { inclusive = true } } },
+                )
+            }
         }
-        composable<WantedRoute> { e ->
-            WantedScreen(
-                notificationsAllowed = notificationsAllowed,
-                onRequestNotifications = requestNotifications,
-                onOpenItem = { id, _ -> nav.push(e, WatchRoute(itemId = id, tab = 2)) },
-                onBought = { id -> nav.push(e, EditItemRoute(itemId = id)) },
-                onSearch = { nav.push(e, DiscoverRoute(pickForWanted = true, focus = true)) },
-                onImport = { nav.push(e, ImportRoute()) },
-                onAddManual = { nav.push(e, EditItemRoute(wishlist = true)) },
-                onCompare = { key -> nav.push(e, CompareRoute(first = key)) },
-                onOpenSettings = { openSettings(e) },
-            )
-        }
-        composable<DiscoverRoute> { e ->
+
+        // Composed after the NavHost, so the tab's history already exists, and drawn beneath it.
+        val first by remember(nav) { nav.currentBackStackEntryFlow.map { nav.tabRoot() }.distinctUntilChanged() }
+            .collectAsState(initial = nav.tabRoot())
+        first?.let { e -> key(e.id) { TabRootLayer(root, e) { rootScreen(tab, e) } } }
+    }
+
+    // The keyboard closes when a screen opens or closes within the tab in view. A screen that wants
+    // it (Search, "Add to Wanted") opens it again itself.
+    val keyboard = LocalSoftwareKeyboardController.current
+    DisposableEffect(nav, keyboard) {
+        val hide = NavController.OnDestinationChangedListener { _, _, _ -> if (navigator.selected == tab) keyboard?.hide() }
+        nav.addOnDestinationChangedListener(hide)
+        onDispose { nav.removeOnDestinationChangedListener(hide) }
+    }
+}
+
+/**
+ * A tab's first screen (Collection, Wanted, Search...). [rootTab] is the screen; [tab] the tab whose
+ * history it's in: the Search screen also opens, as a picker, over Wanted and Prices.
+ */
+@Composable
+private fun TabRootScreen(
+    rootTab: TopLevel,
+    tab: TopLevel,
+    e: NavBackStackEntry,
+    nav: NavHostController,
+    navigator: TabNavigator,
+    notificationsAllowed: Boolean,
+    requestNotifications: () -> Unit,
+    openSettings: (NavBackStackEntry) -> Unit,
+) {
+    when (rootTab) {
+        TopLevel.Collection -> CollectionScreen(
+            onOpenItem = { nav.push(e, WatchRoute(itemId = it)) },
+            onAddManual = { wishlist -> nav.push(e, EditItemRoute(wishlist = wishlist)) },
+            onSearch = { navigator.openSearch() },
+            onImport = { nav.push(e, ImportRoute()) },
+            onOpenSettings = { openSettings(e) },
+            onEditItem = { nav.push(e, EditItemRoute(itemId = it)) },
+            onCompare = { key -> nav.push(e, CompareRoute(first = key)) },
+        )
+        TopLevel.Wanted -> WantedScreen(
+            notificationsAllowed = notificationsAllowed,
+            onRequestNotifications = requestNotifications,
+            onOpenItem = { id, _ -> nav.push(e, WatchRoute(itemId = id, tab = 2)) },
+            onBought = { id -> nav.push(e, EditItemRoute(itemId = id)) },
+            onSearch = { nav.push(e, DiscoverRoute(pickForWanted = true, focus = true)) },
+            onImport = { nav.push(e, ImportRoute()) },
+            onAddManual = { nav.push(e, EditItemRoute(wishlist = true)) },
+            onCompare = { key -> nav.push(e, CompareRoute(first = key)) },
+            onOpenSettings = { openSettings(e) },
+        )
+        TopLevel.Discover -> {
             val r = e.toRoute<DiscoverRoute>()
             DiscoverScreen(
                 initialQuery = r.query,
@@ -373,88 +484,32 @@ private fun TabNavHost(
                 focusRequest = if (tab == TopLevel.Discover && !r.pickForWanted && !r.pickForTracking) navigator.searchFocus else 0,
             )
         }
-        composable<PricesRoute> { e ->
-            PricesScreen(
-                notificationsAllowed = notificationsAllowed,
-                onRequestNotifications = requestNotifications,
-                onOpenTracker = { nav.push(e, TrackerRoute(it)) },
-                onTrackNew = { nav.push(e, DiscoverRoute(pickForTracking = true, focus = true)) },
-                onOpenSettings = { openSettings(e) },
-            )
-        }
-        composable<NewsRoute> { e -> NewsScreen(onOpenSettings = { openSettings(e) }) }
-        composable<ProfileRoute> { e ->
-            ProfileScreen(
-                onOpenCollection = { navigator.select(TopLevel.Collection) },
-                onOpenWanted = { navigator.select(TopLevel.Wanted) },
-                onOpenPrices = { navigator.select(TopLevel.Prices) },
-                onOpenSettings = { openSettings(e) },
-            )
-        }
-        composable<SettingsRoute> { e ->
-            SettingsScreen(notificationsAllowed = notificationsAllowed, onRequestNotifications = requestNotifications, onBack = { back(e) })
-        }
-        composable<WatchRoute> { e ->
-            val r = e.toRoute<WatchRoute>()
-            WatchDetailScreen(
-                catalogId = r.catalogId,
-                itemId = r.itemId,
-                initialTab = r.tab,
-                onBack = { back(e) },
-                onEdit = { nav.push(e, EditItemRoute(itemId = it)) },
-                onOpenItem = { id -> nav.push(e, WatchRoute(itemId = id)) { popUpTo<WatchRoute> { inclusive = true } } },
-                onOpenTracker = { nav.push(e, TrackerRoute(it)) },
-                onCompare = { key -> nav.push(e, CompareRoute(first = key)) },
-            )
-        }
-        composable<CompareRoute> { e ->
-            val r = e.toRoute<CompareRoute>()
-            CompareScreen(
-                first = r.first,
-                second = r.second,
-                onBack = { back(e) },
-                onOpenWatch = { key ->
-                    val id = key.substringAfter(':')
-                    nav.push(e, if (key.startsWith("item:")) WatchRoute(itemId = id.toLong()) else WatchRoute(catalogId = id))
-                },
-            )
-        }
-        composable<EditItemRoute> { e ->
-            val r = e.toRoute<EditItemRoute>()
-            EditItemScreen(
-                itemId = r.itemId,
-                catalogId = r.catalogId,
-                wishlist = r.wishlist,
-                prefill = r.prefill,
-                onDone = { saved ->
-                    if (saved != null && r.itemId == 0L) {
-                        nav.push(e, WatchRoute(itemId = saved)) { popUpTo<EditItemRoute> { inclusive = true } }
-                    } else {
-                        nav.goBack(e)
-                    }
-                },
-            )
-        }
-        composable<TrackerRoute> { e ->
-            val r = e.toRoute<TrackerRoute>()
-            TrackerScreen(
-                trackerId = r.trackerId,
-                onBack = { back(e) },
-                onOpenWatch = { catalogId, itemId -> nav.push(e, WatchRoute(catalogId = catalogId, itemId = itemId, tab = 2)) },
-            )
-        }
-        composable<ImportRoute> { e ->
-            val r = e.toRoute<ImportRoute>()
-            ImportScreen(
-                initialUrl = r.url,
-                onBack = { back(e) },
-                onOpenWatch = { nav.push(e, WatchRoute(catalogId = it)) { popUpTo<ImportRoute> { inclusive = true } } },
-                onOpenItem = { nav.push(e, WatchRoute(itemId = it)) { popUpTo<ImportRoute> { inclusive = true } } },
-                onOpenTracker = { nav.push(e, TrackerRoute(it)) { popUpTo<ImportRoute> { inclusive = true } } },
-            )
-        }
+        TopLevel.Prices -> PricesScreen(
+            notificationsAllowed = notificationsAllowed,
+            onRequestNotifications = requestNotifications,
+            onOpenTracker = { nav.push(e, TrackerRoute(it)) },
+            onTrackNew = { nav.push(e, DiscoverRoute(pickForTracking = true, focus = true)) },
+            onOpenSettings = { openSettings(e) },
+        )
+        TopLevel.News -> NewsScreen(onOpenSettings = { openSettings(e) })
+        TopLevel.Profile -> ProfileScreen(
+            onOpenCollection = { navigator.select(TopLevel.Collection) },
+            onOpenWanted = { navigator.select(TopLevel.Wanted) },
+            onOpenPrices = { navigator.select(TopLevel.Prices) },
+            onOpenSettings = { openSettings(e) },
+        )
     }
 }
+
+/**
+ * Whether this is its tab's first screen. A tab's first screen is only ever at the bottom of its
+ * history (Search opens over Wanted or Prices, but never over itself).
+ */
+private fun NavBackStackEntry.isTabRoot(): Boolean = destination.id == destination.parent?.startDestinationId
+
+/** The tab's first screen, once its history exists. */
+private fun NavHostController.tabRoot(): NavBackStackEntry? =
+    runCatching { getBackStackEntry(graph.startDestinationId) }.getOrNull()
 
 private fun openNotificationSettings(context: Context) {
     val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)

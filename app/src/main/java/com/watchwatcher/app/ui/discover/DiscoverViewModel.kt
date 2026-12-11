@@ -1,5 +1,7 @@
 package com.watchwatcher.app.ui.discover
 
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.Dispatchers
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.watchwatcher.app.data.catalog.CatalogFilters
@@ -88,7 +90,7 @@ class DiscoverViewModel(private val c: AppContainer, initialQuery: String) : Vie
     ) { s, brands, (recent, releases, items), count, settings ->
         fun ids(status: OwnershipStatus) = items.filter { it.status == status }.mapNotNullTo(HashSet()) { it.catalogId }
         DiscoverUiState(s, brands, recent, count, settings.lastCatalogSync, settings.catalogUrl, releases, ids(OwnershipStatus.OWNED), ids(OwnershipStatus.WISHLIST))
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DiscoverUiState(search = SearchState(query = initialQuery)))
+    }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DiscoverUiState(search = SearchState(query = initialQuery)))
 
     init {
         viewModelScope.launch {

@@ -86,7 +86,7 @@ data class AppSettings(
     val hasSerpApi: Boolean get() = serpApiKey.isNotBlank()
     val hasYoutube: Boolean get() = youtubeApiKey.isNotBlank()
     /** The preferred dealer in effect; blank when none, or when it's switched off in the user's shops. */
-    val dealer: String get() = Shops.effectivePreferred(preferredDealer, trustedSellers)
+    val dealer: String by lazy { Shops.effectivePreferred(preferredDealer, trustedSellers) }
 }
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")

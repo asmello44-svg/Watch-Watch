@@ -20,6 +20,27 @@ class CatalogTest {
     private val json = Json { ignoreUnknownKeys = true }
 
     @Test
+    fun `quick normalization of plain text matches the full one`() {
+        // Every brand, model and reference in the catalog, plus random plain text with spaces,
+        // tabs, punctuation and control characters, must come out exactly as the regex path makes it.
+        val catalog = json.decodeFromString(CatalogFile.serializer(), File("src/main/assets/catalog/watches.json").readText())
+        val samples = catalog.watches.flatMap { listOfNotNull(it.brand, it.model, it.reference, it.family, it.movement, "${it.brand} ${it.model} ${it.reference}") } +
+            Shops.all.flatMap { listOf(it.name) + it.aliases + it.domains } +
+            listOf("", " ", "  Rolex  ", "&", "A & B", "\tTAB\tand\nnew line", "--x--", "...", "a\u0001b", "Ref. 126610LN / 2024", "x\u007Fy")
+        val random = java.util.Random(7)
+        val alphabet = (0 until 128).map { it.toChar() }
+        val randomText = List(5_000) { String(CharArray(random.nextInt(24)) { alphabet[random.nextInt(alphabet.size)] }) }
+        for (text in samples + randomText) {
+            assertEquals("normalize(\"$text\")", SearchNormalizer.normalizeAny(text), SearchNormalizer.normalize(text))
+            assertEquals(
+                "compact(\"$text\")",
+                SearchNormalizer.normalizeAny(text).replace(Regex("[^a-z0-9]"), ""),
+                SearchNormalizer.compact(text),
+            )
+        }
+    }
+
+    @Test
     fun `search normalization handles accents and reference formats`() {
         assertEquals("a. lange sohne", SearchNormalizer.normalize("A. Lange & Söhne"))
         assertEquals("126610ln", SearchNormalizer.compact("126610-LN"))
