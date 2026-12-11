@@ -1,3 +1,5 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -15,6 +17,13 @@ if (hasFirebaseConfig) {
     apply(plugin = "com.google.gms.google-services")
 }
 
+// The Google Play upload key. Its location and passwords live in keystore.properties at the
+// project's root, which (like the key itself) is never committed; see PUBLISHING.md. Without it,
+// release builds are left unsigned.
+val uploadKey = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { f ->
+    Properties().apply { f.inputStream().use { load(it) } }
+}
+
 android {
     namespace = "com.watchwatcher.app"
     compileSdk {
@@ -30,6 +39,9 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "FCM_ENABLED", hasFirebaseConfig.toString())
+        // Sign in with Google (Drive backup). Off in the Play Store build until the app's Google
+        // Cloud project is published for everyone; on in debug and preview builds.
+        buildConfigField("boolean", "GOOGLE_SIGN_IN", "true")
         // Default location of the community watch catalog that the app syncs from.
         buildConfigField(
             "String",
@@ -38,8 +50,20 @@ android {
         )
     }
 
+    signingConfigs {
+        if (uploadKey != null) {
+            create("upload") {
+                storeFile = rootProject.file(uploadKey.getProperty("storeFile"))
+                storePassword = uploadKey.getProperty("storePassword")
+                keyAlias = uploadKey.getProperty("keyAlias")
+                keyPassword = uploadKey.getProperty("keyPassword")
+            }
+        }
+    }
     buildTypes {
         release {
+            if (uploadKey != null) signingConfig = signingConfigs.getByName("upload")
+            buildConfigField("boolean", "GOOGLE_SIGN_IN", "false")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -59,6 +83,8 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-preview"
+            // Installed as the debug app, which is the one registered for Google sign-in.
+            buildConfigField("boolean", "GOOGLE_SIGN_IN", "true")
             matchingFallbacks += listOf("release")
         }
     }

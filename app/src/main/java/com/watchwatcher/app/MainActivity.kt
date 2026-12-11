@@ -52,7 +52,7 @@ class MainActivity : ComponentActivity() {
             val s = settings ?: return@setContent
             SideEffect {
                 settingsLoaded = true
-                backingUp = s.googleEmail.isNotBlank()
+                backingUp = Features.googleSignIn && s.googleEmail.isNotBlank()
             }
             val dark = when (s.themeMode) {
                 ThemeMode.SYSTEM -> isSystemInDarkTheme()

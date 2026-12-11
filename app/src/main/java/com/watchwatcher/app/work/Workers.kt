@@ -1,5 +1,6 @@
 package com.watchwatcher.app.work
 
+import com.watchwatcher.app.Features
 import android.content.Context
 import androidx.work.BackoffPolicy
 import androidx.work.Constraints
@@ -147,14 +148,18 @@ class WorkScheduler(private val context: Context) {
                 .setInitialDelay(2, TimeUnit.MINUTES)
                 .build(),
         )
-        wm.enqueueUniquePeriodicWork(
-            BACKUP_WORK,
-            ExistingPeriodicWorkPolicy.KEEP,
-            PeriodicWorkRequestBuilder<GoogleBackupWorker>(1, TimeUnit.DAYS)
-                .setConstraints(network)
-                .setInitialDelay(1, TimeUnit.HOURS)
-                .build(),
-        )
+        if (Features.googleSignIn) {
+            wm.enqueueUniquePeriodicWork(
+                BACKUP_WORK,
+                ExistingPeriodicWorkPolicy.KEEP,
+                PeriodicWorkRequestBuilder<GoogleBackupWorker>(1, TimeUnit.DAYS)
+                    .setConstraints(network)
+                    .setInitialDelay(1, TimeUnit.HOURS)
+                    .build(),
+            )
+        } else {
+            wm.cancelUniqueWork(BACKUP_WORK)
+        }
         wm.enqueueUniquePeriodicWork(
             REMINDER_WORK,
             ExistingPeriodicWorkPolicy.KEEP,

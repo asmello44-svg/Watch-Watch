@@ -71,6 +71,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.watchwatcher.app.BuildConfig
+import com.watchwatcher.app.Features
 import com.watchwatcher.app.data.backup.Connected
 import com.watchwatcher.app.data.catalog.NewReleaseFinder
 import com.watchwatcher.app.data.news.NewsFeed
@@ -247,8 +248,10 @@ fun SettingsScreen(notificationsAllowed: Boolean, onRequestNotifications: () -> 
                 Modifier.readableWidth(820.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
-                Group("Google account") {
-                    GoogleAccountContent(s, googleBusy, backupChoice, vm.google)
+                if (Features.googleSignIn) {
+                    Group("Google account") {
+                        GoogleAccountContent(s, googleBusy, backupChoice, vm.google)
+                    }
                 }
 
                 Group("Appearance") {
@@ -400,11 +403,11 @@ fun SettingsScreen(notificationsAllowed: Boolean, onRequestNotifications: () -> 
                         FilledTonalButton(onClick = { exportLauncher.launch("watch-collection.json") }, shapes = ButtonDefaults.shapes()) { Text("Export collection") }
                         OutlinedButton(onClick = { importLauncher.launch(arrayOf("application/json", "text/plain")) }, shapes = ButtonDefaults.shapes()) { Text("Import") }
                     }
-                    Text("API keys stay on this device and are left out of backups, including your Google backup.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(if (Features.googleSignIn) "API keys stay on this device and are left out of backups, including your Google backup." else "API keys stay on this device and are left out of backups.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
 
                 Text(
-                    "Watch-Watcher ${BuildConfig.VERSION_NAME} · Prices, reviews and news belong to their publishers; specs from manufacturers' public pages.",
+                    "Watch-Watcher ${BuildConfig.VERSION_NAME} · ${Features.INDEPENDENCE_NOTE} Specs come from manufacturers' public pages.",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

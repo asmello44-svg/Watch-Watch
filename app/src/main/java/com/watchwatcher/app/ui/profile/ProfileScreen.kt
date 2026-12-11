@@ -60,6 +60,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.ui.platform.LocalContext
 import com.watchwatcher.app.BuildConfig
+import com.watchwatcher.app.Features
 import com.watchwatcher.app.data.report.ReportData
 import com.watchwatcher.app.data.report.ReportText
 import kotlinx.coroutines.channels.Channel
@@ -170,7 +171,7 @@ fun ProfileScreen(
                 .onFailure { snackbar.showSnackbar("No app on this device can share a PDF") }
         }
     }
-    GoogleSignInHost(vm.google) { snackbar.showSnackbar("Couldn't open Google sign-in on this device") }
+    if (Features.googleSignIn) GoogleSignInHost(vm.google) { snackbar.showSnackbar("Couldn't open Google sign-in on this device") }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -180,7 +181,15 @@ fun ProfileScreen(
                 colors = colorfulTopBarColors(),
                 modifier = Modifier.background(headerBrush()),
                 title = { Text("Profile") },
-                subtitle = { Text(if (s.googleEmail.isBlank()) "Your watches, your dealer, your backup" else s.googleName.ifBlank { s.googleEmail }) },
+                subtitle = {
+                    Text(
+                        when {
+                            s.googleEmail.isNotBlank() -> s.googleName.ifBlank { s.googleEmail }
+                            Features.googleSignIn -> "Your watches, your dealer, your backup"
+                            else -> "Your watches and your dealer"
+                        },
+                    )
+                },
                 actions = { IconButton(onClick = onOpenSettings) { Icon(Icons.Outlined.Settings, "Settings") } },
                 scrollBehavior = scrollBehavior,
             )
@@ -194,8 +203,10 @@ fun ProfileScreen(
                 ContentCard {
                     Identity(s)
                     Spacer(Modifier.size(12.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        GoogleAccountContent(s, busy, choice, vm.google, showIdentity = false)
+                    if (Features.googleSignIn) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            GoogleAccountContent(s, busy, choice, vm.google, showIdentity = false)
+                        }
                     }
                 }
 
@@ -285,13 +296,21 @@ private fun Identity(s: AppSettings) {
         }
         Column(Modifier.weight(1f).widthIn(min = 0.dp)) {
             Text(
-                if (signedIn) s.googleName.ifBlank { s.googleEmail.substringBefore('@') } else "Not signed in",
+                when {
+                    signedIn -> s.googleName.ifBlank { s.googleEmail.substringBefore('@') }
+                    Features.googleSignIn -> "Not signed in"
+                    else -> "On this device"
+                },
                 style = MaterialTheme.typography.titleLargeEmphasized,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                if (signedIn) s.googleEmail else "Your watches are saved on this device",
+                when {
+                    signedIn -> s.googleEmail
+                    Features.googleSignIn -> "Your watches are saved on this device"
+                    else -> "Saved on this phone and in its Android backup"
+                },
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
