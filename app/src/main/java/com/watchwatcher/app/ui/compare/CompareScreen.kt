@@ -121,12 +121,12 @@ fun CompareScreen(
     }
 
     if (picking >= 0) {
-        ModalBottomSheet(onDismissRequest = { picking = -1 }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
+        ModalBottomSheet(onDismissRequest = { picking = -1; vm.setQuery("") }, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)) {
             Column(Modifier.padding(horizontal = 16.dp)) {
                 Text(if (picking == 0) "First watch" else "Second watch", style = MaterialTheme.typography.titleMedium)
                 Spacer(Modifier.height(8.dp))
                 OutlinedTextField(
-                    value = picker.query,
+                    value = vm.queryText,
                     onValueChange = vm::setQuery,
                     placeholder = { Text("Search brand, model or reference") },
                     leadingIcon = { Icon(Icons.Outlined.Search, null) },
@@ -135,7 +135,7 @@ fun CompareScreen(
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Spacer(Modifier.height(8.dp))
-                if (picker.query.isBlank()) {
+                if (vm.queryText.isBlank()) {
                     Text("Your watches", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
                 }
                 LazyColumn(Modifier.fillMaxWidth().height(420.dp)) {

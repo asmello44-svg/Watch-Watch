@@ -10,6 +10,7 @@ import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.isFocused
 import androidx.compose.ui.test.isSelected
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
@@ -267,6 +268,21 @@ class GestureNavigationTest {
             compose.waitForText("Featured references")
             compose.waitForIdle()
             assertTrue(compose.onAllNodes(isFocused()).fetchSemanticsNodes().isEmpty())
+        }
+    }
+
+    @Test
+    fun `typing in the compare search box shows every letter right away`() {
+        ActivityScenario.launch(MainActivity::class.java).use {
+            compose.waitForText("My collection")
+            compose.clickText("Wanted", exact = true)
+            compose.waitForText("Submariner Date")
+            compose.clickText("Submariner Date")
+            compose.waitForText("Specs")
+            compose.onAllNodes(hasContentDescription("Compare with another watch")).onFirst().performClick()
+            compose.waitForText("Your watches")
+            compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("GMT")
+            compose.onAllNodes(hasSetTextAction()).onFirst().assert(hasText("GMT"))
         }
     }
 

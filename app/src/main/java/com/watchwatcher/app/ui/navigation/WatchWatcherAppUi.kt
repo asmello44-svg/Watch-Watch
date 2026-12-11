@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.testTag
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -82,6 +83,9 @@ sealed interface AppCommand {
     data object AddWatch : AppCommand
     data object Settings : AppCommand
 }
+
+/** Marks the bottom bar and rail items, so tests can tell them apart from a screen's own tabs. */
+internal const val NAV_ITEM_TAG = "navItem"
 
 @Composable
 fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
@@ -177,6 +181,7 @@ fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
             TopLevel.entries.forEach { tab ->
                 val selected = tab == highlightedTab
                 NavigationSuiteItem(
+                    modifier = Modifier.testTag(NAV_ITEM_TAG),
                     selected = selected,
                     onClick = {
                         when (tab) {

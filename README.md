@@ -69,9 +69,10 @@ The SHA-1 belongs to the key that signed the APK (`keytool -list -v -keystore ~/
 
 ## Glitch-proofing
 
-Behaviour that's easy to get wrong in an Android app. Repeat taps, the search keyboard after rotating, overlapping gestures, the bottom bar on watch pages and the theme of the system bars are checked by tests in `GestureNavigationTest` and `SystemBarsTest`.
+Behaviour that's easy to get wrong in an Android app. Repeat taps, typing in the compare search, the search keyboard after rotating, overlapping gestures, the bottom bar on watch pages and the theme of the system bars are checked by tests in `GestureNavigationTest` and `SystemBarsTest`.
 
 - **Repeat taps.** A quick double tap on a watch opens it once, and a double tap on a back arrow goes back one screen (never past a tab's first screen, which would leave an empty window). Taps only count once a screen has finished moving.
+- **Typing.** Search boxes show each letter as you type it, without waiting for results, so fast typing doesn't drop letters or move the cursor.
 - **Keyboard.** It closes when you change screens or tabs, opens by itself only the first time you reach a search box (not again after rotating or coming back from a watch), and text boxes on Settings, a price tracker, the import screen and the edit screen scroll above it instead of hiding behind it.
 - **Gestures that overlap.** Swiping a carousel or a row of chips scrolls it instead of switching tabs.
 - **Theme.** The status bar icons, launch screen and window background follow the app's own light or dark setting.
