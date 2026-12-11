@@ -3,14 +3,15 @@ package com.watchwatcher.app.ui.common
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import androidx.core.net.toUri
 import android.text.format.DateUtils
 import androidx.browser.customtabs.CustomTabColorSchemeParams
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.net.toUri
 import com.watchwatcher.app.WatchWatcherApp
+import com.watchwatcher.app.data.collection.CalendarDates
 import com.watchwatcher.app.data.net.Urls
 import com.watchwatcher.app.di.AppContainer
 import java.text.DateFormat
@@ -57,6 +58,9 @@ object Fmt {
     }
 
     fun date(millis: Long?): String = millis?.let { DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(it)) } ?: "—"
+
+    /** A purchase, service or warranty date: a day, not a moment (see [CalendarDates]). */
+    fun day(millis: Long?): String = millis?.let { CalendarDates.format(it) } ?: "—"
 
     fun mm(value: Double?): String? = value?.let { if (it % 1.0 == 0.0) "${it.toInt()} mm" else "$it mm" }
 

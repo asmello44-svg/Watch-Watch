@@ -55,6 +55,18 @@ object Shops {
         aliases = listOf("Henne", "Henne Jewelers Pittsburgh"),
     )
 
+    val LOUIS_ANTHONY = Shop(
+        name = "Louis Anthony Jewelers",
+        domains = listOf("louisanthony.com"),
+        type = ShopType.AUTHORIZED,
+        location = "1775 North Highland Road, Pittsburgh, PA",
+        // Confirmed by Rolex's and Tudor's own retailer locators. It also sells Baume & Mercier and Raymond Weil.
+        authorizedBrands = listOf("Rolex", "Tudor"),
+        searchUrl = "https://www.louisanthony.com/search?q={q}",
+        shopify = true,
+        aliases = listOf("Louis Anthony", "Louis Anthony Jewelry", "Louis Anthony Jewellers"),
+    )
+
     val TEDDY_BALDASSARRE = Shop(
         name = "Teddy Baldassarre",
         domains = listOf("teddybaldassarre.com"),
@@ -67,6 +79,23 @@ object Shops {
         searchUrl = "https://teddybaldassarre.com/search?q={q}",
         shopify = true,
         aliases = listOf("Teddy Baldassarre Watches"),
+    )
+
+    val WATCHES_OF_SWITZERLAND = Shop(
+        name = "Watches of Switzerland",
+        domains = listOf("watchesofswitzerland.com", "watches-of-switzerland.co.uk"),
+        type = ShopType.AUTHORIZED,
+        // The brands it sells new online, as an official retailer. Its Rolex listings are Rolex Certified
+        // Pre-Owned, which only official Rolex retailers may sell.
+        authorizedBrands = listOf(
+            "Cartier", "Omega", "Tudor", "Rolex", "Breitling", "Patek Philippe", "TAG Heuer", "IWC", "Grand Seiko", "Zenith",
+            "Vacheron Constantin", "Audemars Piguet", "A. Lange & Söhne", "Blancpain", "Panerai", "Longines", "Tissot", "Hamilton",
+            "Oris", "Doxa", "Hublot", "Jaeger-LeCoultre", "Breguet", "Glashütte Original", "Ulysse Nardin", "Girard-Perregaux",
+            "H. Moser & Cie.", "Citizen", "Seiko", "Casio",
+        ),
+        searchUrl = "https://www.watchesofswitzerland.com/search?q={q}",
+        shopify = true,
+        aliases = listOf("WOS", "Watches of Switzerland US"),
     )
 
     /** Independent brands that sell direct from their own stores, so their own price is the real one. */
@@ -117,8 +146,9 @@ object Shops {
 
     val all: List<Shop> = listOf(
         HENNE,
+        LOUIS_ANTHONY,
         TEDDY_BALDASSARRE,
-        Shop("Watches of Switzerland", listOf("watchesofswitzerland.com", "watches-of-switzerland.co.uk"), ShopType.AUTHORIZED),
+        WATCHES_OF_SWITZERLAND,
         Shop("Mayors", listOf("mayors.com"), ShopType.AUTHORIZED, aliases = listOf("Mayors Jewelers")),
         Shop("Bucherer", listOf("bucherer.com", "tourneau.com"), ShopType.AUTHORIZED, aliases = listOf("Tourneau", "Bucherer Tourneau")),
         Shop("Wempe", listOf("wempe.com"), ShopType.AUTHORIZED),

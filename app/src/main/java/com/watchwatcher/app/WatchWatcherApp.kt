@@ -7,6 +7,7 @@ import coil3.SingletonImageLoader
 import coil3.network.okhttp.OkHttpNetworkFetcherFactory
 import coil3.request.crossfade
 import com.watchwatcher.app.di.AppContainer
+import com.watchwatcher.app.widget.WatchWidget
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
 
@@ -20,6 +21,7 @@ class WatchWatcherApp : Application(), SingletonImageLoader.Factory {
         container = AppContainer(this)
         container.notifier.createChannels()
         container.appScope.launch { container.catalog.ensureSeeded() }
+        container.appScope.launch { container.documents.removeOrphans() }
         container.appScope.launch {
             // Reschedule background checks whenever their intervals change.
             container.settings.settings
@@ -27,6 +29,7 @@ class WatchWatcherApp : Application(), SingletonImageLoader.Factory {
                 .collect { container.scheduler.schedule(it) }
         }
         container.push.start(container.appScope)
+        WatchWidget.keepUpdated(this, container)
     }
 
     override fun newImageLoader(context: PlatformContext): ImageLoader =

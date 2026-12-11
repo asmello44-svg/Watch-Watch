@@ -75,13 +75,18 @@ class NewReleaseWorker(context: Context, params: WorkerParameters) : CoroutineWo
     }
 }
 
-/** Weekly look at the collection for service intervals that are coming due. */
+/** Weekly look at the collection for services coming due and warranties about to end. */
 class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
         val c = applicationContext.container
         if (!c.settings.current().notifyServiceReminders) return Result.success()
-        val due = c.collection.snapshot.first().stats.serviceDue
-        c.notifier.serviceReminder(due)
+        val stats = c.collection.snapshot.first().stats
+        c.notifier.serviceReminder(stats.serviceDue)
+        // Each warranty is announced once, about a month before it ends.
+        val ending = stats.warrantyEnding.associateBy { "${it.id}:${it.warrantyUntil}" }
+        val fresh = c.settings.newWarrantyNotices(ending.keys)
+        val shown = c.notifier.warrantyReminder(ending.filterKeys { it in fresh }.values.toList())
+        c.settings.recordWarrantyNotices(current = ending.keys, announced = if (shown) fresh else emptySet())
         return Result.success()
     }
 }

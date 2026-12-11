@@ -97,6 +97,8 @@ import com.watchwatcher.app.data.price.Shops
 import com.watchwatcher.app.data.reviews.ReviewRepository
 import com.watchwatcher.app.data.specs.Manufacturers
 import com.watchwatcher.app.data.video.VideoRepository
+import androidx.compose.material.icons.automirrored.outlined.CompareArrows
+import com.watchwatcher.app.ui.compare.CompareWatch
 import com.watchwatcher.app.ui.collection.label
 import com.watchwatcher.app.ui.common.ContentCard
 import com.watchwatcher.app.ui.common.DealBadge
@@ -127,6 +129,7 @@ fun WatchDetailScreen(
     onEdit: (itemId: Long) -> Unit,
     onOpenItem: (itemId: Long) -> Unit,
     onOpenTracker: (trackerId: Long) -> Unit,
+    onCompare: (key: String) -> Unit = {},
 ) {
     val container = appContainer()
     val vm: WatchDetailViewModel = viewModel { WatchDetailViewModel(container, catalogId, itemId) }
@@ -175,6 +178,10 @@ fun WatchDetailScreen(
                         }
                         context.shareText(text)
                     }) { Icon(Icons.Outlined.Share, "Share") }
+                    val compareKey = state.item?.let { CompareWatch.itemKey(it.id) } ?: state.catalog?.let { CompareWatch.catalogKey(it.id) }
+                    if (compareKey != null) {
+                        IconButton(onClick = { onCompare(compareKey) }) { Icon(Icons.AutoMirrored.Outlined.CompareArrows, "Compare with another watch") }
+                    }
                     state.item?.let { item ->
                         IconButton(onClick = { onEdit(item.id) }) { Icon(Icons.Outlined.Edit, "Edit") }
                         var menu by remember { mutableStateOf(false) }
@@ -215,7 +222,10 @@ fun WatchDetailScreen(
                     ) {
                         Hero(state)
                         Actions(state, vm, onOpenItem)
-                        state.item?.let { OwnershipCard(state) }
+                        state.item?.let { item ->
+                            OwnershipCard(state)
+                            OwnedExtras(state, vm) { onEdit(item.id) }
+                        }
                     }
                     Column(Modifier.weight(1f).fillMaxSize()) {
                         Tabs(tab) { tab = it }
@@ -232,7 +242,12 @@ fun WatchDetailScreen(
                     }
                     Tabs(tab) { tab = it }
                     Column(Modifier.padding(16.dp)) {
-                        if (tab == 0) state.item?.let { OwnershipCard(state); Spacer(Modifier.size(16.dp)) }
+                        if (tab == 0) state.item?.let { item ->
+                            OwnershipCard(state)
+                            Spacer(Modifier.size(16.dp))
+                            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) { OwnedExtras(state, vm) { onEdit(item.id) } }
+                            Spacer(Modifier.size(16.dp))
+                        }
                         TabContent(tab, state, vm, onOpenTracker)
                     }
                 }
@@ -345,13 +360,14 @@ private fun OwnershipCard(state: DetailUiState) {
         }
         Spacer(Modifier.size(8.dp))
         SpecRow("Status", item.status.label())
-        SpecRow("Purchased", item.purchaseDate?.let { Fmt.date(it) })
+        SpecRow("Purchased", item.purchaseDate?.let { Fmt.day(it) })
         SpecRow("From", item.purchasedFrom)
         SpecRow("Condition", item.condition)
         SpecRow("Box & papers", listOfNotNull("Box".takeIf { item.hasBox }, "Papers".takeIf { item.hasPapers }).joinToString(" + ").ifEmpty { "Neither" })
         SpecRow("Serial", item.serialNumber)
-        SpecRow("Last service", item.lastServiceDate?.let { Fmt.date(it) })
+        SpecRow("Last service", item.lastServiceDate?.let { Fmt.day(it) })
         SpecRow("Service interval", item.serviceIntervalYears?.let { "$it years" })
+        SpecRow("Warranty until", item.warrantyUntil?.let { Fmt.day(it) })
         SpecRow("Days worn", state.wears.size.takeIf { it > 0 }?.toString())
         SpecRow("Last worn", state.wears.firstOrNull()?.let { java.time.LocalDate.ofEpochDay(it.day).toString() })
         item.notes?.takeIf { it.isNotBlank() }?.let {
@@ -359,6 +375,14 @@ private fun OwnershipCard(state: DetailUiState) {
             Text(it, style = MaterialTheme.typography.bodyMedium)
         }
     }
+}
+
+/** Accuracy checks for a watch the user wears, and its receipts and warranty card. */
+@Composable
+private fun OwnedExtras(state: DetailUiState, vm: WatchDetailViewModel, onEdit: () -> Unit) {
+    val item = state.item ?: return
+    if (item.status == OwnershipStatus.OWNED) AccuracyCard(state, vm)
+    if (item.status != OwnershipStatus.WISHLIST) DocumentsCard(state, vm, onEdit)
 }
 
 @Composable

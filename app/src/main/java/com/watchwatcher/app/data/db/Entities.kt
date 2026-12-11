@@ -86,6 +86,8 @@ data class CollectionItemEntity(
     val hasPapers: Boolean = false,
     val lastServiceDate: Long? = null,
     val serviceIntervalYears: Int? = 5,
+    /** When the manufacturer's warranty runs out (epoch millis). */
+    val warrantyUntil: Long? = null,
     val notes: String? = null,
     val imageUri: String? = null,
     val estimatedValue: Double? = null,

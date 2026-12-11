@@ -144,6 +144,40 @@ interface CollectionDao {
 
     @Query("SELECT * FROM wear_log WHERE itemId = :itemId ORDER BY day DESC")
     fun observeWearsFor(itemId: Long): Flow<List<WearEntity>>
+
+    // ---- Accuracy ----
+
+    @Query("SELECT * FROM accuracy_readings WHERE itemId = :itemId ORDER BY takenAt DESC, id DESC")
+    fun observeReadings(itemId: Long): Flow<List<AccuracyReadingEntity>>
+
+    @Insert
+    suspend fun insertReading(reading: AccuracyReadingEntity): Long
+
+    @Query("DELETE FROM accuracy_readings WHERE id = :id")
+    suspend fun deleteReading(id: Long)
+
+    @Query("SELECT * FROM accuracy_readings")
+    suspend fun getAllReadings(): List<AccuracyReadingEntity>
+
+    @Insert
+    suspend fun insertReadings(readings: List<AccuracyReadingEntity>)
+
+    // ---- Receipts and warranty cards ----
+
+    @Query("SELECT * FROM watch_documents WHERE itemId = :itemId ORDER BY addedAt")
+    fun observeDocuments(itemId: Long): Flow<List<WatchDocumentEntity>>
+
+    @Query("SELECT * FROM watch_documents ORDER BY itemId, addedAt")
+    suspend fun getAllDocuments(): List<WatchDocumentEntity>
+
+    @Insert
+    suspend fun insertDocument(doc: WatchDocumentEntity): Long
+
+    @Insert
+    suspend fun insertDocuments(docs: List<WatchDocumentEntity>)
+
+    @Query("DELETE FROM watch_documents WHERE id = :id")
+    suspend fun deleteDocument(id: Long)
 }
 
 @Dao

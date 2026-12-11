@@ -67,7 +67,9 @@ class LiveDataSourcesCheck {
         line()
         line("== New releases (brands' own stores)")
         val releaseDetail = StringBuilder()
-        for (store in NewReleaseFinder.brandStores()) {
+        for ((i, store) in NewReleaseFinder.brandStores().withIndex()) {
+            // One at a time, as the app does: Shopify limits how often one address reads store lists.
+            if (i > 0) kotlinx.coroutines.delay(1_500)
             check(store.brand) {
                 val response = http.fetch("${store.baseUrl}/products.json?limit=${NewReleaseFinder.PAGE_SIZE}")
                 val products = NewReleaseFinder.parseProducts(response.body)

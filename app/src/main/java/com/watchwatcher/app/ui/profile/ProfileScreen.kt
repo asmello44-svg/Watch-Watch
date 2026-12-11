@@ -52,7 +52,17 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import android.content.Intent
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
 import com.watchwatcher.app.BuildConfig
+import com.watchwatcher.app.data.report.ReportData
+import com.watchwatcher.app.data.report.ReportText
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import com.watchwatcher.app.data.collection.CollectionStats
 import com.watchwatcher.app.data.price.Money
 import com.watchwatcher.app.data.settings.AppSettings
@@ -68,11 +78,10 @@ import com.watchwatcher.app.ui.common.readableWidth
 import com.watchwatcher.app.ui.settings.GoogleAccountContent
 import com.watchwatcher.app.ui.settings.GoogleAccountController
 import com.watchwatcher.app.ui.settings.GoogleSignInHost
-import kotlinx.coroutines.flow.MutableSharedFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -85,15 +94,44 @@ data class ProfileUiState(
 )
 
 class ProfileViewModel(private val c: AppContainer) : ViewModel() {
-    private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 3)
-    val messages: SharedFlow<String> = _messages
-    val google = GoogleAccountController(c, viewModelScope) { _messages.emit(it) }
+    // Channels keep a result made while the screen was away (another tab) until it comes back.
+    private val _messages = Channel<String>(Channel.BUFFERED)
+    val messages: Flow<String> = _messages.receiveAsFlow()
+    val google = GoogleAccountController(c, viewModelScope) { _messages.send(it) }
 
     val state: StateFlow<ProfileUiState> = combine(c.settings.settings, c.collection.snapshot, c.prices.trackers) { settings, snapshot, trackers ->
         ProfileUiState(true, settings, snapshot.stats, trackers.count { it.enabled })
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProfileUiState())
 
     fun preferredDealer(dealer: String) = viewModelScope.launch { c.settings.setPreferredDealer(dealer) }
+
+    private val _reportBusy = MutableStateFlow(false)
+    val reportBusy: StateFlow<Boolean> = _reportBusy
+    private val _shareReport = Channel<Uri>(Channel.CONFLATED)
+    val shareReport: Flow<Uri> = _shareReport.receiveAsFlow()
+
+    fun shareReport() = viewModelScope.launch { makeReport { _shareReport.send(c.report.writeForSharing(it)) } }
+
+    fun saveReport(uri: Uri) = viewModelScope.launch {
+        makeReport {
+            c.report.writeTo(uri, it)
+            _messages.send("Saved your collection record")
+        }
+    }
+
+    private suspend fun makeReport(deliver: suspend (ReportData) -> Unit) {
+        if (_reportBusy.value) return
+        _reportBusy.value = true
+        try {
+            deliver(c.report.data(c.settings.current().currency))
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _messages.send("Couldn't make the report" + (e.message?.let { ": $it" } ?: ""))
+        } finally {
+            _reportBusy.value = false
+        }
+    }
 }
 
 @Composable
@@ -113,6 +151,23 @@ fun ProfileScreen(
     var pickDealer by rememberSaveable { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
+    val context = LocalContext.current
+    val reportBusy by vm.reportBusy.collectAsStateWithLifecycle()
+    val saveReport = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/pdf")) { uri ->
+        if (uri != null) vm.saveReport(uri)
+    }
+    LaunchedEffect(Unit) {
+        vm.shareReport.collect { uri ->
+            val send = Intent(Intent.ACTION_SEND).apply {
+                type = "application/pdf"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_SUBJECT, ReportText.TITLE)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            runCatching { context.startActivity(Intent.createChooser(send, "Share your collection record")) }
+                .onFailure { snackbar.showSnackbar("No app on this device can share a PDF") }
+        }
+    }
     GoogleSignInHost(vm.google) { snackbar.showSnackbar("Couldn't open Google sign-in on this device") }
 
     Scaffold(
@@ -167,6 +222,12 @@ fun ProfileScreen(
                         Link("Prices", "Price tracking and alerts", onOpenPrices)
                     }
                 }
+                InsuranceReportCard(
+                    owned = state.stats.ownedCount,
+                    busy = reportBusy,
+                    onShare = vm::shareReport,
+                    onSave = { saveReport.launch(ReportText.fileName(System.currentTimeMillis())) },
+                )
 
                 Text("Where you buy", style = MaterialTheme.typography.titleLargeEmphasized)
                 PreferredDealerCard(s.dealer, onChange = { pickDealer = true })

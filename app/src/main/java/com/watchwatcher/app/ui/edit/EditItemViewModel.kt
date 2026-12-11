@@ -31,6 +31,7 @@ data class EditForm(
     val hasPapers: Boolean = false,
     val lastServiceDate: Long? = null,
     val serviceIntervalYears: String = "5",
+    val warrantyUntil: Long? = null,
     val notes: String = "",
     val imageUri: String? = null,
 )
@@ -121,6 +122,7 @@ class EditItemViewModel(
             hasPapers = f.hasPapers,
             lastServiceDate = f.lastServiceDate,
             serviceIntervalYears = f.serviceIntervalYears.toIntOrNull(),
+            warrantyUntil = f.warrantyUntil,
             notes = f.notes.trim().ifBlank { null },
             imageUri = f.imageUri,
         )
@@ -145,6 +147,7 @@ class EditItemViewModel(
         hasPapers = hasPapers,
         lastServiceDate = lastServiceDate,
         serviceIntervalYears = serviceIntervalYears?.toString().orEmpty(),
+        warrantyUntil = warrantyUntil,
         notes = notes.orEmpty(),
         imageUri = imageUri,
     )

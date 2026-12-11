@@ -125,6 +125,8 @@ class SettingsRepository(private val context: Context) {
         val releaseMarks = stringSetPreferencesKey("release_marks")
         /** Catalog ids of watches added by the release check, newest first, one per line. */
         val recentReleases = stringPreferencesKey("recent_releases")
+        /** "itemId:warrantyUntil" for warranties already announced as ending soon. */
+        val warrantyNotified = stringSetPreferencesKey("warranty_notified")
         val catalogVersion = intPreferencesKey("catalog_version")
         val fcmToken = stringPreferencesKey("fcm_token")
         val onboardingDone = booleanPreferencesKey("onboarding_done")
@@ -201,6 +203,21 @@ class SettingsRepository(private val context: Context) {
     }
 
     suspend fun setAutoAddReleases(v: Boolean) = edit { it[Keys.autoAddReleases] = v }
+
+    /**
+     * Of [keys] ("itemId:warrantyUntil"), the ones not announced yet.
+     * A changed warranty date makes a new key, so the new date gets its own reminder.
+     */
+    suspend fun newWarrantyNotices(keys: Set<String>): Set<String> = keys - context.dataStore.data.first()[Keys.warrantyNotified].orEmpty()
+
+    /**
+     * Records [announced] as shown. Only keys in [current] (warranties still ending soon) are kept,
+     * so the set doesn't grow forever. Call it only once the reminder was really shown, so a reminder
+     * that couldn't be posted (notifications off) is tried again next time.
+     */
+    suspend fun recordWarrantyNotices(current: Set<String>, announced: Set<String>) = edit {
+        it[Keys.warrantyNotified] = it[Keys.warrantyNotified].orEmpty().intersect(current) + announced
+    }
 
     suspend fun setThemeMode(mode: ThemeMode) = edit { it[Keys.themeMode] = mode.name }
     suspend fun setPalette(palette: AppPalette) = edit { it[Keys.palette] = palette.name }

@@ -7,7 +7,9 @@ import android.view.inputmethod.InputMethodManager
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasScrollToNodeAction
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.performScrollToNode
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -28,6 +30,7 @@ import com.github.takahirom.roborazzi.captureRoboImage
 import com.watchwatcher.app.MainActivity
 import com.watchwatcher.app.WatchWatcherApp
 import com.watchwatcher.app.data.collection.CollectionRepository
+import com.watchwatcher.app.data.db.AccuracyReadingEntity
 import com.watchwatcher.app.data.db.CollectionItemEntity
 import com.watchwatcher.app.data.db.NewsArticleEntity
 import com.watchwatcher.app.data.db.NewsCategory
@@ -35,6 +38,7 @@ import com.watchwatcher.app.data.db.OwnershipStatus
 import com.watchwatcher.app.data.db.PriceOfferEntity
 import com.watchwatcher.app.data.db.PricePointEntity
 import com.watchwatcher.app.data.db.WearEntity
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -210,6 +214,48 @@ class AppScreenshotTest {
     }
 
     @Test
+    fun `accuracy, comparing two watches and the insurance report`() {
+        RuntimeEnvironment.setQualifiers("w411dp-h891dp-port-xhdpi")
+        runBlocking {
+            val c = app.container
+            val bb58 = c.collection.items.first().first { it.model.startsWith("Black Bay") && it.status == OwnershipStatus.OWNED }
+            val hour = 3_600_000L
+            val start = System.currentTimeMillis() - 6 * 24 * hour
+            listOf(0 to 1.0, 2 to 5.8, 4 to 10.6, 6 to 15.4).forEachIndexed { i, (d, offset) ->
+                c.collection.addReading(AccuracyReadingEntity(itemId = bb58.id, takenAt = start + d * 24 * hour, offsetMs = (offset * 1000).toLong(), startsRun = i == 0))
+            }
+        }
+        ActivityScenario.launch(MainActivity::class.java).use { _ ->
+            compose.waitForText("Speedmaster")
+            compose.scrollToText("Black Bay Fifty-Eight")
+            compose.clickText("Black Bay Fifty-Eight")
+            compose.waitForText("Days worn")
+            compose.scrollToText("Check accuracy")
+            compose.waitForText("+2.4 s/day")
+            compose.shot("phone-20-accuracy")
+
+            compose.onAllNodes(hasContentDescription("Compare with another watch")).onFirst().performClick()
+            compose.waitForText("Your watches")
+            compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Submariner")
+            compose.mainClock.advanceTimeBy(1_000)
+            compose.clickText("Rolex Submariner Date", exact = true)
+            compose.waitForText("Water resistance")
+            compose.shot("phone-21-compare")
+            compose.scrollToText("Best price now")
+            compose.shot("phone-22-compare-prices")
+            compose.onAllNodes(hasContentDescription("Back")).onFirst().performClick()
+            compose.waitForIdle()
+            compose.onAllNodes(hasContentDescription("Back")).onFirst().performClick()
+            compose.waitForIdle()
+
+            compose.clickText("Profile", exact = true)
+            compose.waitForText("Prices followed")
+            compose.scrollToText("Share PDF")
+            compose.shot("phone-23-insurance-report")
+        }
+    }
+
+    @Test
     fun `tapping the search field opens the on-screen keyboard`() {
         RuntimeEnvironment.setQualifiers("w411dp-h891dp-port-xhdpi")
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
@@ -342,6 +388,16 @@ class AppScreenshotTest {
     private fun ComposeTestRule.clickLastText(text: String) {
         waitUntil(timeoutMillis = 15_000) { onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
         onAllNodes(hasText(text)).onLast().performClick()
+        waitForIdle()
+    }
+
+    /** Scrolls whichever list holds [text] until it's on screen. */
+    private fun ComposeTestRule.scrollToText(text: String) {
+        val onPage = onAllNodesWithText(text, substring = true)
+        val lists = onAllNodes(hasScrollToNodeAction())
+        val scrolled = (onPage.fetchSemanticsNodes().isNotEmpty() && runCatching { onPage.onFirst().performScrollTo() }.isSuccess) ||
+            (0 until lists.fetchSemanticsNodes().size).any { i -> runCatching { lists[i].performScrollToNode(hasText(text, substring = true)) }.isSuccess }
+        assertTrue("Couldn't scroll to $text", scrolled)
         waitForIdle()
     }
 

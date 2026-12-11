@@ -41,11 +41,14 @@ class Converters {
         PriceOfferEntity::class,
         PricePointEntity::class,
         NewsArticleEntity::class,
+        AccuracyReadingEntity::class,
+        WatchDocumentEntity::class,
     ],
-    version = 2,
+    version = 3,
     exportSchema = true,
     autoMigrations = [
         AutoMigration(from = 1, to = 2), // catalog_watches.imageCheckedAt
+        AutoMigration(from = 2, to = 3), // accuracy readings, receipts & warranty cards, collection_items.warrantyUntil
     ],
 )
 @TypeConverters(Converters::class)

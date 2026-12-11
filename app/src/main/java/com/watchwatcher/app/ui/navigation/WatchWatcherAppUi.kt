@@ -44,6 +44,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import androidx.window.core.layout.WindowSizeClass
 import com.watchwatcher.app.notifications.DeepLink
+import com.watchwatcher.app.ui.compare.CompareScreen
 import com.watchwatcher.app.ui.collection.CollectionScreen
 import com.watchwatcher.app.ui.common.appContainer
 import com.watchwatcher.app.ui.common.openUrl
@@ -226,6 +227,7 @@ private fun AppNavHost(
                 onSearch = { nav.navigate(DiscoverRoute(pickForWanted = true, focus = true)) },
                 onImport = { nav.navigate(ImportRoute()) },
                 onAddManual = { nav.navigate(EditItemRoute(wishlist = true)) },
+                onCompare = { nav.navigate(CompareRoute()) },
                 onOpenSettings = openSettings,
             )
         }
@@ -277,6 +279,19 @@ private fun AppNavHost(
                 onEdit = { nav.navigate(EditItemRoute(itemId = it)) },
                 onOpenItem = { id -> nav.navigate(WatchRoute(itemId = id)) { popUpTo<WatchRoute> { inclusive = true } } },
                 onOpenTracker = { nav.navigate(TrackerRoute(it)) },
+                onCompare = { key -> nav.navigate(CompareRoute(first = key)) },
+            )
+        }
+        composable<CompareRoute> { e ->
+            val r = e.toRoute<CompareRoute>()
+            CompareScreen(
+                first = r.first,
+                second = r.second,
+                onBack = back,
+                onOpenWatch = { key ->
+                    val id = key.substringAfter(':')
+                    nav.navigate(if (key.startsWith("item:")) WatchRoute(itemId = id.toLong()) else WatchRoute(catalogId = id))
+                },
             )
         }
         composable<EditItemRoute> { e ->
