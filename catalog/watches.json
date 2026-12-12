@@ -1,5 +1,5 @@
 {
- "version": 14,
+ "version": 15,
  "updatedAt": "2026-12-12",
  "watches": [
   {
@@ -814,7 +814,11 @@
    "description": "Snow-textured dial with gliding Spring Drive seconds hand.",
    "id": "grand-seiko-snowflake-sbga211",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/21/47/SBGA211G/SBGA211G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbga211g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbga211g",
+   "lugWidthMm": 20,
+   "msrp": 6900.0,
+   "msrpCurrency": "USD",
+   "bracelet": "High-intensity titanium bracelet"
   },
   {
    "brand": "Grand Seiko",
@@ -1824,7 +1828,12 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/21/48/SBGA375G/SBGA375G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbga375g",
-   "description": "A midnight blue dial radiates powerful brilliance in a Spring Drive model that modernizes the 44GS design."
+   "description": "A midnight blue dial radiates powerful brilliance in a Spring Drive model that modernizes the 44GS design.",
+   "bracelet": "Stainless steel bracelet",
+   "complications": [
+    "Power reserve indicator"
+   ],
+   "dialColor": "Blue"
   },
   {
    "brand": "Grand Seiko",
@@ -1844,7 +1853,11 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/21/49/SBGA384G/SBGA384G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbga384g",
-   "description": "Limited edition of 50 pcs."
+   "description": "Limited edition of 50 pcs.",
+   "bracelet": "Crocodile leather strap",
+   "complications": [
+    "Power reserve indicator"
+   ]
   },
   {
    "brand": "Grand Seiko",
@@ -1864,7 +1877,11 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/21/49/SBGA385G/SBGA385G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbga385g",
-   "description": "Limited edition of 20 pcs."
+   "description": "Limited edition of 20 pcs.",
+   "bracelet": "Crocodile leather strap",
+   "complications": [
+    "Power reserve indicator"
+   ]
   },
   {
    "brand": "Grand Seiko",
@@ -1884,7 +1901,13 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/21/50/SBGA407G/SBGA407G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbga407g",
-   "description": "The Spring Drive “Skyflake,” evoking winter snow reflecting the blue sky above."
+   "description": "The Spring Drive “Skyflake,” evoking winter snow reflecting the blue sky above.",
+   "bracelet": "Crocodile leather strap",
+   "complications": [
+    "Power reserve indicator",
+    "Day"
+   ],
+   "dialColor": "Blue"
   },
   {
    "brand": "Grand Seiko",
@@ -1904,7 +1927,12 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/21/50/SBGA413G/SBGA413G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbga413g",
-   "description": "The 62GS design is reborn with a dial inspired by Hana-Ikada, spring cherry blossoms floating on a river."
+   "description": "The 62GS design is reborn with a dial inspired by Hana-Ikada, spring cherry blossoms floating on a river.",
+   "bracelet": "High-intensity titanium bracelet",
+   "complications": [
+    "Power reserve indicator"
+   ],
+   "dialColor": "Pink"
   },
   {
    "brand": "Grand Seiko",
@@ -1924,7 +1952,12 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/21/50/SBGA415G/SBGA415G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbga415g",
-   "description": "The 62GS design is reborn with a dial capturing the harsh yet beautiful scenery of Taisetsu."
+   "description": "The 62GS design is reborn with a dial capturing the harsh yet beautiful scenery of Taisetsu.",
+   "bracelet": "High-intensity titanium bracelet",
+   "complications": [
+    "Power reserve indicator"
+   ],
+   "dialColor": "Gray"
   },
   {
    "brand": "Grand Seiko",
@@ -1943,7 +1976,12 @@
    "msrp": 5800.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/21/50/SBGA427G/SBGA427G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbga427g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbga427g",
+   "complications": [
+    "Power reserve indicator"
+   ],
+   "dialColor": "Silver",
+   "description": "The new timepieces celebrate sōkō, the end of Autumn, when the first frost embraces the forest. The green accent colors featured on the seconds hand and power reserve indicator epitomize the life of the Arashiyama bamboo forest in Kyoto in its peak season at the end of Autumn."
   },
   {
    "brand": "Grand Seiko",
@@ -1962,7 +2000,12 @@
    "msrp": 5800.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/21/51/SBGA429G/SBGA429G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbga429g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbga429g",
+   "complications": [
+    "Power reserve indicator"
+   ],
+   "dialColor": "Gray",
+   "description": "The new timepieces celebrate sōkō, the end of Autumn, when the first frost embraces the forest. The green accent colors featured on the seconds hand and power reserve indicator epitomize the life of the Arashiyama bamboo forest in Kyoto in its peak season at the end of Autumn."
   },
   {
    "brand": "Grand Seiko",
@@ -1981,7 +2024,12 @@
    "msrp": 5000.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/21/51/SBGA437G/SBGA437G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbga437g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbga437g",
+   "bracelet": "Stainless steel bracelet",
+   "complications": [
+    "Power reserve indicator"
+   ],
+   "description": "Shinshu, the region where all Grand Seiko Spring Drive watches are created, was once a major center of silk production. This classic design has a dial whose silken sunray pattern pays tribute to this heritage."
   },
   {
    "brand": "Grand Seiko",
@@ -2000,7 +2048,13 @@
    "msrp": 5000.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/21/51/SBGA439G/SBGA439G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbga439g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbga439g",
+   "bracelet": "Stainless steel bracelet",
+   "complications": [
+    "Power reserve indicator"
+   ],
+   "dialColor": "Blue",
+   "description": "A moonlit sky at night has a tantalizing and ever-changing hue which is captured perfectly in this midnight blue dial. Sometimes, the warmth of the blue is to the fore and, at others, the dial seems almost pitch black."
   },
   {
    "brand": "Grand Seiko",
@@ -2019,7 +2073,12 @@
    "msrp": 5300.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/21/52/SBGA465G/SBGA465G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbga465g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbga465g",
+   "bracelet": "Stainless steel bracelet",
+   "complications": [
+    "Power reserve indicator"
+   ],
+   "description": "Winter arrives suddenly in Shinshu, the region that is home to the facility where all Grand Seiko Spring Drive watches are created. Frost forms at night on the trees and, for a brief but beautiful moment, glistens in the still powerful morning sun before melting away."
   },
   {
    "brand": "Grand Seiko",
@@ -2038,7 +2097,12 @@
    "msrp": 5600.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/21/52/SBGA469G/SBGA469G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbga469g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbga469g",
+   "bracelet": "Stainless steel bracelet",
+   "complications": [
+    "Power reserve indicator"
+   ],
+   "description": "The color of the dial is Katsuiro, which is considered to be one of the deepest shades of indigo in Japan. This color was popular among Samurai warriors as it was believed to bring good fortune in battle and was therefore used to decorate many warriors’ armor."
   },
   {
    "brand": "Grand Seiko",
@@ -2057,7 +2121,13 @@
    "msrp": 11100.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2023/01/17/11/42/SBGA481G/SBGA481G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbga481g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbga481g",
+   "bracelet": "High-intensity titanium bracelet",
+   "complications": [
+    "Power reserve indicator"
+   ],
+   "dialColor": "White",
+   "description": "A Spring Drive model that evinces the strength of Grand Seiko’s enduring emblem, the lion. Its bold case design conveys the fierceness of a lion as it takes its place on the wrist, and yet its comfort on the wrist is remarkable."
   },
   {
    "brand": "Grand Seiko",
@@ -2077,7 +2147,10 @@
    "msrpCurrency": "USD",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbga493g",
    "description": "Limited edition of 500 pcs.",
-   "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/America/GrandSeiko/collections/Heritage/sbga493g/SBGA493G.png"
+   "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/America/GrandSeiko/collections/Heritage/sbga493g/SBGA493G.png",
+   "complications": [
+    "Power reserve indicator"
+   ]
   },
   {
    "brand": "Grand Seiko",
@@ -2097,7 +2170,10 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2024/07/26/21/14/SBGA507G/SBGA507G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbga507g",
-   "description": "Limited edition of 300 pcs."
+   "description": "Limited edition of 300 pcs.",
+   "complications": [
+    "Power reserve indicator"
+   ]
   },
   {
    "brand": "Grand Seiko",
@@ -2117,7 +2193,10 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2024/07/26/21/14/SBGA509G/SBGA509G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbga509g",
-   "description": "Limited edition of 300 pcs."
+   "description": "Limited edition of 300 pcs.",
+   "complications": [
+    "Power reserve indicator"
+   ]
   },
   {
    "brand": "Grand Seiko",
@@ -2140,7 +2219,10 @@
    "msrp": 13200.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/12/14/11/46/SBGC253G/SBGC253G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgc253g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgc253g",
+   "bracelet": "High-intensity titanium bracelet",
+   "dialColor": "White",
+   "description": "A Spring Drive Chronograph to honor the enduring emblem of Grand Seiko, the lion The imposing case design, which conveys the power of the lion, fits firmly in place on the wrist."
   },
   {
    "brand": "Grand Seiko",
@@ -2158,7 +2240,11 @@
    "powerReserveHours": 192,
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/21/56/SBGD201J/SBGD201J.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgd201j",
-   "description": "A model equipped with the Spring Drive Caliber 9R01, which features a power reserve of 8 days."
+   "description": "A model equipped with the Spring Drive Caliber 9R01, which features a power reserve of 8 days.",
+   "bracelet": "Crocodile leather strap",
+   "complications": [
+    "Power reserve indicator"
+   ]
   },
   {
    "brand": "Grand Seiko",
@@ -2176,7 +2262,12 @@
    "powerReserveHours": 192,
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/21/56/SBGD202J/SBGD202J.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgd202j",
-   "description": "A model equipped with the Spring Drive Caliber 9R01, which features a power reserve of 8 days."
+   "description": "A model equipped with the Spring Drive Caliber 9R01, which features a power reserve of 8 days.",
+   "bracelet": "Crocodile leather strap",
+   "complications": [
+    "Power reserve indicator"
+   ],
+   "dialColor": "Black"
   },
   {
    "brand": "Grand Seiko",
@@ -2196,7 +2287,12 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2026/02/03/21/11/SBGD228J/SBGD228J.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgd228j",
-   "description": "The “Red Lion” jewelry watch, expressing the passion and majesty of the lion."
+   "description": "The “Red Lion” jewelry watch, expressing the passion and majesty of the lion.",
+   "bracelet": "Crocodile leather strap",
+   "complications": [
+    "Power reserve indicator"
+   ],
+   "dialColor": "Red"
   },
   {
    "brand": "Grand Seiko",
@@ -2206,7 +2302,7 @@
    "caseDiameterMm": 40.5,
    "caseThicknessMm": 14.7,
    "lugWidthMm": 20,
-   "caseMaterial": "Stainless steel",
+   "caseMaterial": "Stainless steel with ceramic bezel",
    "crystal": "Sapphire",
    "waterResistanceM": 200,
    "movement": "Calibre 9R66",
@@ -2218,7 +2314,8 @@
    "msrp": 6900.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/21/58/SBGE253G/SBGE253G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbge253g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbge253g",
+   "description": "Equipped with a GMT hand, this watch features Grand Seiko’s unique Spring Drive caliber, which combines the motive force of a mainspring with the high precision of a quartz watch."
   },
   {
    "brand": "Grand Seiko",
@@ -2228,7 +2325,7 @@
    "caseDiameterMm": 40.5,
    "caseThicknessMm": 14.7,
    "lugWidthMm": 20,
-   "caseMaterial": "Stainless steel",
+   "caseMaterial": "Stainless steel with ceramic bezel",
    "crystal": "Sapphire",
    "waterResistanceM": 200,
    "movement": "Calibre 9R66",
@@ -2240,7 +2337,8 @@
    "msrp": 6900.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/21/58/SBGE255G/SBGE255G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbge255g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbge255g",
+   "description": "Equipped with a GMT hand, this watch features Grand Seiko’s unique Spring Drive caliber, which combines the motive force of a mainspring with the high precision of a quartz watch."
   },
   {
    "brand": "Grand Seiko",
@@ -2250,7 +2348,7 @@
    "caseDiameterMm": 40.5,
    "caseThicknessMm": 14.7,
    "lugWidthMm": 20,
-   "caseMaterial": "Stainless steel",
+   "caseMaterial": "Stainless steel with ceramic bezel",
    "crystal": "Sapphire",
    "waterResistanceM": 200,
    "movement": "Calibre 9R66",
@@ -2263,7 +2361,8 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/21/58/SBGE257G/SBGE257G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbge257g",
-   "description": "The rich fecundity of nature in Japan is central to the inspiration of many Grand Seiko designs. SBGE257, for example, has a dial whose color echoes the rich green of one of the 2,000 types of moss that can be found in Japan. There is something eternal about the moss that thrives at the base of trees or on garden stones, which is why it is so often used in Bonsai create the sense that time passes inexorably onwards. This sense is enhanced by the glide motion of the Spring Drive seconds hand as it moves continuously and silently across the dial."
+   "description": "The rich fecundity of nature in Japan is central to the inspiration of many Grand Seiko designs. SBGE257, for example, has a dial whose color echoes the rich green of one of the 2,000 types of moss that can be found in Japan. There is something eternal about the moss that thrives at the base of trees or on garden stones, which is why it is so often used in Bonsai create the sense that time passes inexorably onwards. This sense is enhanced by the glide motion of the Spring Drive seconds hand as it moves continuously and silently across the dial.",
+   "dialColor": "Green"
   },
   {
    "brand": "Grand Seiko",
@@ -2286,7 +2385,9 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/21/59/SBGE277G/SBGE277G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbge277g",
-   "description": "A Spring Drive GMT with a black dial reminiscent of the dynamic cliffs of the Hotaka Mountains."
+   "description": "A Spring Drive GMT with a black dial reminiscent of the dynamic cliffs of the Hotaka Mountains.",
+   "bracelet": "Stainless steel bracelet",
+   "dialColor": "Black"
   },
   {
    "brand": "Grand Seiko",
@@ -2308,7 +2409,9 @@
    "msrp": 8900.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/21/59/SBGE285G/SBGE285G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbge285g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbge285g",
+   "bracelet": "High-intensity titanium bracelet",
+   "description": "This “go-anywhere” Spring Drive GMT watch looks as good at the office as it does at home but has a dial that is inspired by the landscape where it was created."
   },
   {
    "brand": "Grand Seiko",
@@ -2331,7 +2434,9 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2023/02/13/11/53/SBGE295G/SBGE295G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbge295g",
-   "description": "Spring Drive GMT with a green dial reminiscent of the dynamic cliffs of the Hotaka Mountains in summer."
+   "description": "Spring Drive GMT with a green dial reminiscent of the dynamic cliffs of the Hotaka Mountains in summer.",
+   "bracelet": "Stainless steel bracelet",
+   "dialColor": "Green"
   },
   {
    "brand": "Grand Seiko",
@@ -2354,7 +2459,8 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2024/02/02/21/15/SBGE307G/SBGE307G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbge307g",
-   "description": "A Spring Drive GMT that conveys the majesty of the lion through its durable design."
+   "description": "A Spring Drive GMT that conveys the majesty of the lion through its durable design.",
+   "dialColor": "White"
   },
   {
    "brand": "Grand Seiko",
@@ -2372,7 +2478,10 @@
    "msrp": 6200.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/22/01/SBGH263G/SBGH263G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgh263g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgh263g",
+   "frequencyVph": 36000,
+   "bracelet": "Crocodile leather strap",
+   "description": "In 1968, Grand Seiko introduced Japan’s first automatic 10-beat watch (61GS) to the world. In 2009, 10-beat Caliber 9S85 surpassed the original, with high precision parts created using sophisticated modern technology assembled with skills with skills honed over the many decades of Grand Seiko’s watchmaking."
   },
   {
    "brand": "Grand Seiko",
@@ -2392,7 +2501,8 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/22/03/SBGH281G/SBGH281G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgh281g",
-   "description": "Limited edition of 1,500 pcs."
+   "description": "Limited edition of 1,500 pcs.",
+   "frequencyVph": 36000
   },
   {
    "brand": "Grand Seiko",
@@ -2402,7 +2512,7 @@
    "caseDiameterMm": 40.0,
    "caseThicknessMm": 13.3,
    "lugWidthMm": 19,
-   "caseMaterial": "Stainless steel",
+   "caseMaterial": "Ever brilliant steel",
    "crystal": "Sapphire",
    "waterResistanceM": 100,
    "movement": "Calibre 9S85",
@@ -2411,7 +2521,9 @@
    "msrp": 7400.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2023/02/13/11/53/SBGH299G/SBGH299G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgh299g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgh299g",
+   "frequencyVph": 36000,
+   "description": "The 44GS of 1967 established, once and for all, the “Grand Seiko Style,” a design language centered on the idea of a wristwatch with “sparkle and quality.” The new Ref."
   },
   {
    "brand": "Grand Seiko",
@@ -2421,7 +2533,7 @@
    "caseDiameterMm": 40.0,
    "caseThicknessMm": 13.3,
    "lugWidthMm": 19,
-   "caseMaterial": "Stainless steel",
+   "caseMaterial": "Ever brilliant steel",
    "crystal": "Sapphire",
    "waterResistanceM": 100,
    "movement": "Calibre 9S85",
@@ -2430,7 +2542,11 @@
    "msrp": 7400.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2023/02/13/11/53/SBGH301G/SBGH301G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgh301g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgh301g",
+   "frequencyVph": 36000,
+   "bracelet": "Ever brilliant steel bracelet",
+   "dialColor": "Black",
+   "description": "The 44GS design presented in Ever-Brilliant Steel with a Hi-Beat 36000 Movement The 44GS of 1967 established, once and for all, the “Grand Seiko Style,” a design language centered on the idea of a wristwatch with “sparkle and quality.” The unique design, whose primary feature is a polished, undistorted surface, reverberates with a black dial that makes a cool impression, giving rise to an infinite"
   },
   {
    "brand": "Grand Seiko",
@@ -2450,7 +2566,9 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2023/11/22/21/07/SBGH341G/SBGH341G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgh341g",
-   "description": "A mechanical watch that expresses the ephemeral beauty of sakura ensconced in snow."
+   "description": "A mechanical watch that expresses the ephemeral beauty of sakura ensconced in snow.",
+   "frequencyVph": 36000,
+   "bracelet": "High-intensity titanium bracelet"
   },
   {
    "brand": "Grand Seiko",
@@ -2470,7 +2588,10 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2023/11/22/21/07/SBGH343G/SBGH343G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgh343g",
-   "description": "A 62GS model that expresses the vibrancy of new leaves growing on a cherry tree."
+   "description": "A 62GS model that expresses the vibrancy of new leaves growing on a cherry tree.",
+   "frequencyVph": 36000,
+   "bracelet": "High-intensity titanium bracelet",
+   "dialColor": "Green"
   },
   {
    "brand": "Grand Seiko",
@@ -2480,7 +2601,7 @@
    "caseDiameterMm": 40.0,
    "caseThicknessMm": 13.3,
    "lugWidthMm": 19,
-   "caseMaterial": "Stainless steel",
+   "caseMaterial": "Ever brilliant steel",
    "crystal": "Sapphire",
    "waterResistanceM": 100,
    "movement": "Calibre 9S85",
@@ -2490,7 +2611,9 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2023/10/16/11/55/SBGH345G/SBGH345G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgh345g",
-   "description": "A mechanical watch that captivates with its scarlet color and carries forward the design of the 44GS."
+   "description": "A mechanical watch that captivates with its scarlet color and carries forward the design of the 44GS.",
+   "frequencyVph": 36000,
+   "bracelet": "Ever brilliant steel bracelet"
   },
   {
    "brand": "Grand Seiko",
@@ -2500,7 +2623,7 @@
    "caseDiameterMm": 37.0,
    "caseThicknessMm": 13.3,
    "lugWidthMm": 19,
-   "caseMaterial": "Stainless steel",
+   "caseMaterial": "Ever brilliant steel",
    "crystal": "Sapphire",
    "waterResistanceM": 100,
    "movement": "Calibre 9S85",
@@ -2510,7 +2633,10 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2024/07/22/21/11/SBGH347G/SBGH347G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgh347g",
-   "description": "A high-beat mechanical watch with a dial depicting the fantastic scenery of an icefall."
+   "description": "A high-beat mechanical watch with a dial depicting the fantastic scenery of an icefall.",
+   "frequencyVph": 36000,
+   "bracelet": "Ever brilliant steel bracelet",
+   "dialColor": "Blue"
   },
   {
    "brand": "Grand Seiko",
@@ -2530,7 +2656,8 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2024/10/23/21/11/SBGH349G/SBGH349G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgh349g",
-   "description": "A high-beat mechanical watch depicting the fantastic scenery of an icefall on its dial."
+   "description": "A high-beat mechanical watch depicting the fantastic scenery of an icefall on its dial.",
+   "frequencyVph": 36000
   },
   {
    "brand": "Grand Seiko",
@@ -2540,7 +2667,7 @@
    "caseDiameterMm": 40.0,
    "caseThicknessMm": 12.9,
    "lugWidthMm": 21,
-   "caseMaterial": "Stainless steel",
+   "caseMaterial": "Ever brilliant steel",
    "crystal": "Sapphire",
    "waterResistanceM": 100,
    "movement": "Calibre 9S85",
@@ -2550,7 +2677,9 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2024/11/12/21/20/SBGH351G/SBGH351G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgh351g",
-   "description": "A classic Grand Seiko design with a dial that captures Rikka, a treasured moment in the Japanese seasonal calendar."
+   "description": "A classic Grand Seiko design with a dial that captures Rikka, a treasured moment in the Japanese seasonal calendar.",
+   "frequencyVph": 36000,
+   "dialColor": "Green"
   },
   {
    "brand": "Grand Seiko",
@@ -2560,7 +2689,7 @@
    "caseDiameterMm": 40.0,
    "caseThicknessMm": 12.9,
    "lugWidthMm": 21,
-   "caseMaterial": "Stainless steel",
+   "caseMaterial": "Ever brilliant steel",
    "crystal": "Sapphire",
    "waterResistanceM": 100,
    "movement": "Calibre 9S85",
@@ -2570,7 +2699,9 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2024/11/12/21/20/SBGH353G/SBGH353G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgh353g",
-   "description": "A classic Grand Seiko design with a dial that captures Shūbun, a treasured moment in the Japanese seasonal calendar."
+   "description": "A classic Grand Seiko design with a dial that captures Shūbun, a treasured moment in the Japanese seasonal calendar.",
+   "frequencyVph": 36000,
+   "dialColor": "Blue"
   },
   {
    "brand": "Grand Seiko",
@@ -2590,7 +2721,10 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2025/01/21/21/16/SBGH368J/SBGH368J.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgh368j",
-   "description": "A rose gold mechanical watch that expresses the beauty of “Sakura-Kakushi,” cherry blossoms concealed in snow."
+   "description": "A rose gold mechanical watch that expresses the beauty of “Sakura-Kakushi,” cherry blossoms concealed in snow.",
+   "frequencyVph": 36000,
+   "bracelet": "Crocodile leather strap",
+   "dialColor": "Pink"
   },
   {
    "brand": "Grand Seiko",
@@ -2610,7 +2744,9 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2026/02/03/21/12/SBGH376J/SBGH376J.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgh376j",
-   "description": "A yellow gold mechanical watch expressing \"Sakura-wakaba,\" newly budding leaves on a cherry tree."
+   "description": "A yellow gold mechanical watch expressing \"Sakura-wakaba,\" newly budding leaves on a cherry tree.",
+   "frequencyVph": 36000,
+   "bracelet": "Crocodile leather strap"
   },
   {
    "brand": "Grand Seiko",
@@ -2632,7 +2768,11 @@
    "msrp": 7600.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/22/06/SBGJ237G/SBGJ237G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgj237g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgj237g",
+   "frequencyVph": 36000,
+   "bracelet": "Stainless steel bracelet",
+   "dialColor": "Blue",
+   "description": "This timepiece achieves unparalleled functionality as the rotating 24-hour bezel—simultaneously displays three different time zones. The design has a profound presence, while still maintaining the traditional shine of a classic Grand Seiko model."
   },
   {
    "brand": "Grand Seiko",
@@ -2654,7 +2794,9 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/22/07/SBGJ249G/SBGJ249G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgj249g",
-   "description": "High summer approaches and, at last, the rainy season ends. The warm wind creates delicate ripples in the many thousands of lakes and ponds that shimmer in the early summer sun throughout Japan. The wave pattern dial brings Shōsho to life as the long, tapered seconds hand, driven by the high beat caliber, moves powerfully across the dial."
+   "description": "High summer approaches and, at last, the rainy season ends. The warm wind creates delicate ripples in the many thousands of lakes and ponds that shimmer in the early summer sun throughout Japan. The wave pattern dial brings Shōsho to life as the long, tapered seconds hand, driven by the high beat caliber, moves powerfully across the dial.",
+   "frequencyVph": 36000,
+   "bracelet": "Stainless steel bracelet"
   },
   {
    "brand": "Grand Seiko",
@@ -2676,7 +2818,10 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/22/07/SBGJ251G/SBGJ251G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgj251g",
-   "description": "The spring equinox finally arrives and everyone senses that spring is truly in the air. The wild cherry trees in the mountains, long covered with frost, start to bloom and their sakura blossom decorates the slopes. The green dial and rose gold tone accents perfectly capture the arrival of spring."
+   "description": "The spring equinox finally arrives and everyone senses that spring is truly in the air. The wild cherry trees in the mountains, long covered with frost, start to bloom and their sakura blossom decorates the slopes. The green dial and rose gold tone accents perfectly capture the arrival of spring.",
+   "frequencyVph": 36000,
+   "bracelet": "Stainless steel bracelet",
+   "dialColor": "Green"
   },
   {
    "brand": "Grand Seiko",
@@ -2686,7 +2831,7 @@
    "caseDiameterMm": 40.0,
    "caseThicknessMm": 14.0,
    "lugWidthMm": 19,
-   "caseMaterial": "Stainless steel",
+   "caseMaterial": "Ever brilliant steel",
    "crystal": "Sapphire",
    "waterResistanceM": 100,
    "movement": "Calibre 9S86",
@@ -2698,7 +2843,10 @@
    "msrp": 7900.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2023/02/13/11/53/SBGJ263G/SBGJ263G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgj263g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgj263g",
+   "frequencyVph": 36000,
+   "bracelet": "Ever brilliant steel bracelet",
+   "description": "The 44GS design presented in Ever-Brilliant Steel with a Hi-Beat 36000 GMT When the 44GS first went on sale in 1967, it established the design language known as the “Grand Seiko Style”, which was devised to achieve a brilliantly shining watch."
   },
   {
    "brand": "Grand Seiko",
@@ -2708,7 +2856,7 @@
    "caseDiameterMm": 40.0,
    "caseThicknessMm": 14.0,
    "lugWidthMm": 19,
-   "caseMaterial": "Stainless steel",
+   "caseMaterial": "Ever brilliant steel",
    "crystal": "Sapphire",
    "waterResistanceM": 100,
    "movement": "Calibre 9S86",
@@ -2720,7 +2868,10 @@
    "msrp": 7900.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2023/02/13/11/53/SBGJ265G/SBGJ265G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgj265g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgj265g",
+   "frequencyVph": 36000,
+   "bracelet": "Ever brilliant steel bracelet",
+   "description": "The 44GS design presented in Ever-Brilliant Steel with a Hi-Beat 36000 GMT When the 44GS first went on sale in 1967, it established the design language known as the “Grand Seiko Style”, which was devised to achieve a brilliantly shining watch."
   },
   {
    "brand": "Grand Seiko",
@@ -2730,7 +2881,7 @@
    "caseDiameterMm": 40.0,
    "caseThicknessMm": 14.0,
    "lugWidthMm": 19,
-   "caseMaterial": "Stainless steel",
+   "caseMaterial": "Ever brilliant steel",
    "crystal": "Sapphire",
    "waterResistanceM": 100,
    "movement": "Calibre 9S86",
@@ -2742,7 +2893,10 @@
    "msrp": 7900.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2023/02/13/11/53/SBGJ267G/SBGJ267G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgj267g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgj267g",
+   "frequencyVph": 36000,
+   "bracelet": "Ever brilliant steel bracelet",
+   "description": "The 44GS design presented in Ever-Brilliant Steel with a Hi-Beat 36000 GMT When the 44GS first went on sale in 1967, it established the design language known as the “Grand Seiko Style”, which was devised to achieve a brilliantly shining watch."
   },
   {
    "brand": "Grand Seiko",
@@ -2763,7 +2917,10 @@
    "msrp": 7700.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/12/14/11/46/SBGJ271G/SBGJ271G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgj271g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgj271g",
+   "frequencyVph": 36000,
+   "bracelet": "Stainless steel bracelet",
+   "description": "A mechanical GMT showcasing a spectacular dial that interweaves nature and culture. Japan is a place where the natural charms of the seasons are woven into the fabric of everyday life."
   },
   {
    "brand": "Grand Seiko",
@@ -2785,7 +2942,9 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2023/05/09/11/43/SBGJ273G/SBGJ273G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgj273g",
-   "description": "A mechanical GMT showcasing a spectacular dial that depicts the color of autumn leaves reflected in traditional lacquered flooring."
+   "description": "A mechanical GMT showcasing a spectacular dial that depicts the color of autumn leaves reflected in traditional lacquered flooring.",
+   "frequencyVph": 36000,
+   "bracelet": "Stainless steel bracelet"
   },
   {
    "brand": "Grand Seiko",
@@ -2808,7 +2967,10 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2024/01/19/21/12/SBGJ277G/SBGJ277G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgj277g",
-   "description": "A GMT that expresses the fantastic scenery of a snowy valley."
+   "description": "A GMT that expresses the fantastic scenery of a snowy valley.",
+   "frequencyVph": 36000,
+   "bracelet": "Stainless steel bracelet",
+   "dialColor": "White"
   },
   {
    "brand": "Grand Seiko",
@@ -2830,7 +2992,10 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/22/10/SBGM221G/SBGM221G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgm221g",
-   "description": "Classic good looks meet travel-ready functionality."
+   "description": "Classic good looks meet travel-ready functionality.",
+   "frequencyVph": 28800,
+   "bracelet": "Crocodile leather strap",
+   "dialColor": "Ivory"
   },
   {
    "brand": "Grand Seiko",
@@ -2852,7 +3017,11 @@
    "msrp": 6100.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/22/10/SBGM245G/SBGM245G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgm245g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgm245g",
+   "frequencyVph": 28800,
+   "bracelet": "Stainless steel bracelet",
+   "dialColor": "Blue",
+   "description": "The GMT hand allows the time to be read in a second time zone and the hour hand can be adjusted without compromising the watch’s accuracy. This dual-time capability is the perfect function for the world traveler and is here available in a high-performance sports watch."
   },
   {
    "brand": "Grand Seiko",
@@ -2874,7 +3043,11 @@
    "msrp": 6100.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/22/10/SBGM247G/SBGM247G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgm247g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgm247g",
+   "frequencyVph": 28800,
+   "bracelet": "Stainless steel bracelet",
+   "dialColor": "Green",
+   "description": "The GMT hand allows the time to be read in a second time zone and the hour hand can be adjusted without compromising the watch’s accuracy. This dual-time capability is the perfect function for the world traveler and is here available in a high-performance sports watch."
   },
   {
    "brand": "Grand Seiko",
@@ -2896,7 +3069,10 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2025/09/19/21/10/SBGM255G/SBGM255G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgm255g",
-   "description": "A classic mechanical GMT, the \"Snowdrop\" expresses."
+   "description": "A classic mechanical GMT, the \"Snowdrop\" expresses.",
+   "frequencyVph": 28800,
+   "bracelet": "Crocodile leather strap",
+   "dialColor": "White"
   },
   {
    "brand": "Grand Seiko",
@@ -2918,7 +3094,10 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2025/09/26/21/07/SBGM257G/SBGM257G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgm257g",
-   "description": "A classic mechanical GMT, the \"Moondrop\" expresses."
+   "description": "A classic mechanical GMT, the \"Moondrop\" expresses.",
+   "frequencyVph": 28800,
+   "bracelet": "Crocodile leather strap",
+   "dialColor": "Blue"
   },
   {
    "brand": "Grand Seiko",
@@ -2938,7 +3117,10 @@
    "msrp": 3700.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/06/22/11/48/SBGN027G/SBGN027G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgn027g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgn027g",
+   "bracelet": "Stainless steel bracelet",
+   "dialColor": "Black",
+   "description": "High precision, the convenience of GMT and a sports design. A great combination. Caliber 9F was developed to allow the creation of the ultimate quartz watch and is now widely recognized as one of the finest quartz calibers in the world."
   },
   {
    "brand": "Grand Seiko",
@@ -2959,7 +3141,10 @@
    "msrp": 3700.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/06/29/11/48/SBGN029G/SBGN029G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgn029g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgn029g",
+   "bracelet": "Stainless steel bracelet",
+   "dialColor": "Blue",
+   "description": "High precision, the convenience of GMT and a sports design. A great combination. Caliber 9F was developed to allow the creation of the ultimate quartz watch and is now widely recognized as one of the finest quartz calibers in the world."
   },
   {
    "brand": "Grand Seiko",
@@ -2969,7 +3154,7 @@
    "caseDiameterMm": 40.0,
    "caseThicknessMm": 10.8,
    "lugWidthMm": 20,
-   "caseMaterial": "18K yellow gold",
+   "caseMaterial": "Stainless steel / 18k yellow gold case back",
    "crystal": "Sapphire",
    "waterResistanceM": 100,
    "movement": "Calibre 9F85",
@@ -2978,7 +3163,10 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/22/13/SBGP007G/SBGP007G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgp007g",
-   "description": "Limited edition of 2,500 pcs."
+   "description": "Limited edition of 2,500 pcs.",
+   "complications": [
+    "Date"
+   ]
   },
   {
    "brand": "Grand Seiko",
@@ -2996,7 +3184,11 @@
    "msrp": 3100.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/22/13/SBGP009G/SBGP009G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgp009g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgp009g",
+   "complications": [
+    "Date"
+   ],
+   "description": "The 9F Quartz Model of the Heritage Collection, which has been developed in pursuit of perfection, has been upgraded with the new 9F85 caliber."
   },
   {
    "brand": "Grand Seiko",
@@ -3014,7 +3206,11 @@
    "msrp": 3100.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/22/14/SBGP013G/SBGP013G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgp013g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgp013g",
+   "complications": [
+    "Date"
+   ],
+   "description": "The 9F Quartz Model of the Heritage Collection, which has been developed in pursuit of perfection, has been upgraded with the new 9F85 caliber."
   },
   {
    "brand": "Grand Seiko",
@@ -3024,7 +3220,7 @@
    "caseDiameterMm": 40.0,
    "caseThicknessMm": 12.4,
    "lugWidthMm": 20,
-   "caseMaterial": "Stainless steel",
+   "caseMaterial": "Stainless steel with ceramic bezel",
    "crystal": "Sapphire",
    "waterResistanceM": 200,
    "movement": "Calibre 9F85",
@@ -3033,7 +3229,11 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/22/14/SBGP015G/SBGP015G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgp015g",
-   "description": "Limited edition of 2,000 pcs."
+   "description": "Limited edition of 2,000 pcs.",
+   "complications": [
+    "Date"
+   ],
+   "dialColor": "Blue"
   },
   {
    "brand": "Grand Seiko",
@@ -3051,7 +3251,11 @@
    "msrp": 4900.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/22/16/SBGR261G/SBGR261G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgr261g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgr261g",
+   "frequencyVph": 28800,
+   "bracelet": "Crocodile leather strap",
+   "dialColor": "Ivory",
+   "description": "This watch expresses the classic style of models with mechanical Caliber 9S67 movements, preserving the design in every way while excluding the power reserve indicator and packing a Caliber 9S65 movement, instead."
   },
   {
    "brand": "Grand Seiko",
@@ -3070,7 +3274,10 @@
    "msrp": 4300.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/22/16/SBGR299G/SBGR299G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgr299g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgr299g",
+   "frequencyVph": 28800,
+   "bracelet": "Stainless steel bracelet",
+   "description": "A 3-day power reserve and refined design and functions in a larger case This model retains the Grand Seiko design, with an increased case size giving the watch a greater sense of presence."
   },
   {
    "brand": "Grand Seiko",
@@ -3089,7 +3296,9 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/22/18/SBGR321G/SBGR321G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgr321g",
-   "description": "Limited edition of 2,500 pcs."
+   "description": "Limited edition of 2,500 pcs.",
+   "frequencyVph": 28800,
+   "dialColor": "Blue"
   },
   {
    "brand": "Grand Seiko",
@@ -3107,7 +3316,9 @@
    "msrp": 3100.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/22/20/SBGV239J/SBGV239J.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgv239j"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgv239j",
+   "bracelet": "Stainless steel bracelet",
+   "description": "The exterior design is a modern interpretation of the brilliant and shining timepiece defined as part of the idea of the Grand Seiko Style, the design concept that was established with the launch of 44GS in 1967."
   },
   {
    "brand": "Grand Seiko",
@@ -3125,7 +3336,9 @@
    "msrp": 3000.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/22/20/SBGV245J/SBGV245J.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgv245j"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgv245j",
+   "bracelet": "Nylon strap",
+   "description": "A sturdy bezel, a bold vertical streak, and a form that asserts toughness while being light in style. It is a model that incorporates a new Grand Seiko case structure following the Grammar of Design Philosophy created for a tough and rugged lifestyle."
   },
   {
    "brand": "Grand Seiko",
@@ -3143,7 +3356,10 @@
    "msrp": 4900.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/07/04/11/51/SBGW281G/SBGW281G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgw281g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgw281g",
+   "frequencyVph": 28800,
+   "bracelet": "Crocodile leather strap",
+   "description": "The dial of this dress watch is in a delicate shade of champagne that evokes Bantō, the ‘sekki’ or season in Japan when the harshest days of winter are over and the long-awaited warmth of the sun lights up the snow-covered landscape."
   },
   {
    "brand": "Grand Seiko",
@@ -3162,7 +3378,9 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/22/24/SBGW283G/SBGW283G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgw283g",
-   "description": "Capturing the essence of the seasons."
+   "description": "Capturing the essence of the seasons.",
+   "frequencyVph": 28800,
+   "bracelet": "Crocodile leather strap"
   },
   {
    "brand": "Grand Seiko",
@@ -3181,7 +3399,9 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/22/24/SBGW285G/SBGW285G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgw285g",
-   "description": "Capturing the essence of the seasons."
+   "description": "Capturing the essence of the seasons.",
+   "frequencyVph": 28800,
+   "bracelet": "Crocodile leather strap"
   },
   {
    "brand": "Grand Seiko",
@@ -3199,7 +3419,10 @@
    "msrp": 5100.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/07/04/11/52/SBGW287G/SBGW287G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgw287g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgw287g",
+   "frequencyVph": 28800,
+   "bracelet": "Crocodile leather strap",
+   "description": "The dial of this dress watch is in a deep burgundy color that is inspired by the rich autumn colors of Boshū, the ‘sekki’ or season when the trees that surround the Grand Seiko Studio Shizukuishi in northern Japan change in hue and announce that winter is just around the corner."
   },
   {
    "brand": "Grand Seiko",
@@ -3218,7 +3441,11 @@
    "msrp": 5300.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/06/29/11/48/SBGW291G/SBGW291G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgw291g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgw291g",
+   "frequencyVph": 28800,
+   "bracelet": "Crocodile leather strap",
+   "dialColor": "Silver",
+   "description": "A slim, mid-size re-interpretation of the 44GS with a sunray pattern silver-colored dial SBGW291 is a 36.5 mm modern re-interpretation of the original 44GS design."
   },
   {
    "brand": "Grand Seiko",
@@ -3238,7 +3465,9 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2023/05/15/11/47/SBGW297G/SBGW297G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgw297g",
-   "description": "A slim, mid-size re-interpretation of the 44GS with a manually wound movement and a radiating dial pattern."
+   "description": "A slim, mid-size re-interpretation of the 44GS with a manually wound movement and a radiating dial pattern.",
+   "frequencyVph": 28800,
+   "dialColor": "White"
   },
   {
    "brand": "Grand Seiko",
@@ -3258,7 +3487,9 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2023/05/16/11/54/SBGW299G/SBGW299G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgw299g",
-   "description": "A slim, mid-size re-interpretation of the 44GS with a manually wound movement and a radiating dial pattern."
+   "description": "A slim, mid-size re-interpretation of the 44GS with a manually wound movement and a radiating dial pattern.",
+   "frequencyVph": 28800,
+   "dialColor": "Blue"
   },
   {
    "brand": "Grand Seiko",
@@ -3277,7 +3508,10 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2023/05/16/11/54/SBGW301G/SBGW301G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgw301g",
-   "description": "Classic hand-wound mechanical watch with three days of power reserve."
+   "description": "Classic hand-wound mechanical watch with three days of power reserve.",
+   "frequencyVph": 28800,
+   "bracelet": "Crocodile leather strap",
+   "dialColor": "White"
   },
   {
    "brand": "Grand Seiko",
@@ -3296,7 +3530,10 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2023/05/16/11/54/SBGW305G/SBGW305G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgw305g",
-   "description": "Classic hand-wound mechanical watch with three days of power reserve."
+   "description": "Classic hand-wound mechanical watch with three days of power reserve.",
+   "frequencyVph": 28800,
+   "bracelet": "Stainless steel bracelet",
+   "dialColor": "Silver"
   },
   {
    "brand": "Grand Seiko",
@@ -3316,7 +3553,9 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2025/09/03/21/04/SBGW306J/SBGW306J.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgw306j",
-   "description": "A mid-sized 44GS design in 18k rose gold."
+   "description": "A mid-sized 44GS design in 18k rose gold.",
+   "frequencyVph": 28800,
+   "bracelet": "Crocodile leather strap"
   },
   {
    "brand": "Grand Seiko",
@@ -3336,7 +3575,9 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2024/12/17/21/11/SBGW323G/SBGW323G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgw323g",
-   "description": "A mechanical watch with a dial inspired by the purple kiri."
+   "description": "A mechanical watch with a dial inspired by the purple kiri.",
+   "frequencyVph": 28800,
+   "bracelet": "Stainless steel bracelet"
   },
   {
    "brand": "Grand Seiko",
@@ -3355,7 +3596,10 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2026/08/10/21/12/SBGW325G/SBGW325G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgw325g",
-   "description": "A limited edition with Arabic numerals pays homage to the first manual-winding 9S model from 2001."
+   "description": "A limited edition with Arabic numerals pays homage to the first manual-winding 9S model from 2001.",
+   "frequencyVph": 28800,
+   "bracelet": "Crocodile leather strap",
+   "dialColor": "Blue"
   },
   {
    "brand": "Grand Seiko",
@@ -3373,7 +3617,9 @@
    "msrp": 2700.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/22/24/SBGX261G/SBGX261G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgx261g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgx261g",
+   "bracelet": "Stainless steel bracelet",
+   "description": "Grand Seiko believes that the essential qualities of a wristwatch are accuracy, beauty, legibility, durability, and ease of use. The 9F quartz model is the result of our sincere and extensive pursuit of these factors that apparently seem to be so ordinary."
   },
   {
    "brand": "Grand Seiko",
@@ -3391,7 +3637,9 @@
    "msrp": 2700.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/22/24/SBGX263G/SBGX263G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgx263g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgx263g",
+   "bracelet": "Stainless steel bracelet",
+   "description": "Grand Seiko believes that the essential qualities of a wristwatch are accuracy, beauty, legibility, durability, and ease of use. The 9F quartz model is the result of our sincere and extensive pursuit of these factors that apparently seem to be so ordinary."
   },
   {
    "brand": "Grand Seiko",
@@ -3410,7 +3658,8 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2025/09/24/21/07/SBGX265G/SBGX265G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgx265g",
-   "description": "Quartz model with a smaller case that sits naturally on your wrist."
+   "description": "Quartz model with a smaller case that sits naturally on your wrist.",
+   "dialColor": "Blue"
   },
   {
    "brand": "Grand Seiko",
@@ -3429,7 +3678,9 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2023/11/24/21/11/SBGX355G/SBGX355G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgx355g",
-   "description": "The 37mm quartz “Snowflake,” reflecting the beauty of driven snow."
+   "description": "The 37mm quartz “Snowflake,” reflecting the beauty of driven snow.",
+   "bracelet": "High-intensity titanium bracelet",
+   "dialColor": "White"
   },
   {
    "brand": "Grand Seiko",
@@ -3448,7 +3699,12 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2025/10/16/21/09/SBGX357G/SBGX357G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgx357g",
-   "description": "The 37mm quartz “Skyflake,” evoking winter snow reflecting the blue sky."
+   "description": "The 37mm quartz “Skyflake,” evoking winter snow reflecting the blue sky.",
+   "bracelet": "High-intensity titanium bracelet",
+   "complications": [
+    "Day"
+   ],
+   "dialColor": "Blue"
   },
   {
    "brand": "Grand Seiko",
@@ -3465,7 +3721,8 @@
    "movementType": "Quartz",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2026/02/03/21/14/SBGX359G/SBGX359G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgx359g",
-   "description": "The 33mm quartz “Snowflake,” capturing the snowy landscape of the Shinshu region of Japan."
+   "description": "The 33mm quartz “Snowflake,” capturing the snowy landscape of the Shinshu region of Japan.",
+   "dialColor": "White"
   },
   {
    "brand": "Grand Seiko",
@@ -3482,7 +3739,8 @@
    "movementType": "Quartz",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2026/02/03/21/14/SBGX361G/SBGX361G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgx361g",
-   "description": "The 33mm quartz “Skyflake,” evoking winter snow reflecting the blue sky."
+   "description": "The 33mm quartz “Skyflake,” evoking winter snow reflecting the blue sky.",
+   "dialColor": "Blue"
   },
   {
    "brand": "Grand Seiko",
@@ -3501,7 +3759,9 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2026/02/03/21/14/SBGX363G/SBGX363G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgx363g",
-   "description": "The compact 9F quartz “Hana-Ikada 32,” evoking spring cherry blossoms floating on a river."
+   "description": "The compact 9F quartz “Hana-Ikada 32,” evoking spring cherry blossoms floating on a river.",
+   "bracelet": "Stainless steel bracelet",
+   "dialColor": "Pink"
   },
   {
    "brand": "Grand Seiko",
@@ -3520,7 +3780,8 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2026/02/03/21/15/SBGX365G/SBGX365G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgx365g",
-   "description": "The compact 9F quartz “Hana-Ikada Blue,” evoking cherry blossom petals floating on a river under the moonlight."
+   "description": "The compact 9F quartz “Hana-Ikada Blue,” evoking cherry blossom petals floating on a river under the moonlight.",
+   "bracelet": "Stainless steel bracelet"
   },
   {
    "brand": "Grand Seiko",
@@ -3538,7 +3799,12 @@
    "msrp": 30000.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/22/25/SBGY002G/SBGY002G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgy002g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgy002g",
+   "bracelet": "Crocodile leather strap",
+   "complications": [
+    "Power reserve indicator"
+   ],
+   "description": "Hand-wound spring drive mounted yellow gold model that emits a soft, sparkling light The pure, understated and subtle design aesthetic of Grand Seiko is evident in every detail, as is the skill and care taken by the watchmakers at the Shinshu Watch Studio where the watch is made."
   },
   {
    "brand": "Grand Seiko",
@@ -3557,7 +3823,11 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/22/25/SBGY007G/SBGY007G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgy007g",
-   "description": "A Spring Drive classic inspired by the legend of the Omiwatari."
+   "description": "A Spring Drive classic inspired by the legend of the Omiwatari.",
+   "bracelet": "Crocodile leather strap",
+   "complications": [
+    "Power reserve indicator"
+   ]
   },
   {
    "brand": "Grand Seiko",
@@ -3576,7 +3846,10 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/06/29/11/48/SBGY013G/SBGY013G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgy013g",
-   "description": "A Spring Drive classic inspired by the legend of the “Omiwatari”."
+   "description": "A Spring Drive classic inspired by the legend of the “Omiwatari”.",
+   "complications": [
+    "Power reserve indicator"
+   ]
   },
   {
    "brand": "Grand Seiko",
@@ -3595,7 +3868,11 @@
    "msrpCurrency": "USD",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgy023g",
    "description": "Limited edition of 299 pcs.",
-   "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/America/GrandSeiko/collections/Heritage/sbgy023g/SBGY023G.png"
+   "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/America/GrandSeiko/collections/Heritage/sbgy023g/SBGY023G.png",
+   "bracelet": "Crocodile leather strap",
+   "complications": [
+    "Power reserve indicator"
+   ]
   },
   {
    "brand": "Grand Seiko",
@@ -3614,7 +3891,11 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2026/02/03/21/15/SBGY043G/SBGY043G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgy043g",
-   "description": "A Spring Drive classic with an exquisite “Iwao Blue” dial."
+   "description": "A Spring Drive classic with an exquisite “Iwao Blue” dial.",
+   "bracelet": "Stainless steel bracelet",
+   "complications": [
+    "Power reserve indicator"
+   ]
   },
   {
    "brand": "Grand Seiko",
@@ -3631,7 +3912,12 @@
    "powerReserveHours": 84,
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/22/26/SBGZ003J/SBGZ003J.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgz003j",
-   "description": "An exceptional model equipped with a manual winding Spring Drive movement that showcases the skills of Takumi."
+   "description": "An exceptional model equipped with a manual winding Spring Drive movement that showcases the skills of Takumi.",
+   "bracelet": "Crocodile leather strap",
+   "complications": [
+    "Power reserve indicator"
+   ],
+   "dialColor": "Gray"
   },
   {
    "brand": "Grand Seiko",
@@ -3650,7 +3936,11 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2026/02/05/21/12/SBGZ011J/SBGZ011J.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/sbgz011j",
-   "description": "A Spring Drive masterpiece, inspired by a mystic."
+   "description": "A Spring Drive masterpiece, inspired by a mystic.",
+   "bracelet": "Crocodile leather strap",
+   "complications": [
+    "Power reserve indicator"
+   ]
   },
   {
    "brand": "Grand Seiko",
@@ -3669,7 +3959,11 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/19/23/12/SLGA001G/SLGA001G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/slga001g",
-   "description": "Limited edition of 700 pcs."
+   "description": "Limited edition of 700 pcs.",
+   "bracelet": "High-intensity titanium bracelet",
+   "complications": [
+    "Power reserve indicator"
+   ]
   },
   {
    "brand": "Grand Seiko",
@@ -3692,7 +3986,8 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2025/01/09/21/12/SLGB003G/SLGB003G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/slgb003g",
-   "description": "The most accurate Spring Drive movement ever, paired with a dial inspired by the beauty of ice forests."
+   "description": "The most accurate Spring Drive movement ever, paired with a dial inspired by the beauty of ice forests.",
+   "bracelet": "High-intensity titanium bracelet"
   },
   {
    "brand": "Grand Seiko",
@@ -3715,7 +4010,9 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2026/02/03/21/15/SLGB006G/SLGB006G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/slgb006g",
-   "description": "A limited-edition Spring Drive U.F.A. model in 18k yellow gold, with a dial inspired by an “Ice Forest at Dawn”."
+   "description": "A limited-edition Spring Drive U.F.A. model in 18k yellow gold, with a dial inspired by an “Ice Forest at Dawn”.",
+   "bracelet": "Crocodile leather strap",
+   "dialColor": "Black"
   },
   {
    "brand": "Grand Seiko",
@@ -3738,7 +4035,9 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2026/04/27/21/11/SLGB007G/SLGB007G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/slgb007g",
-   "description": "A Spring Drive U.F.A. watch that depicts the moonlit surface of Lake Suwa at night."
+   "description": "A Spring Drive U.F.A. watch that depicts the moonlit surface of Lake Suwa at night.",
+   "bracelet": "High-intensity titanium bracelet",
+   "dialColor": "Black"
   },
   {
    "brand": "Grand Seiko",
@@ -3748,7 +4047,7 @@
    "caseDiameterMm": 40.0,
    "caseThicknessMm": 11.7,
    "lugWidthMm": 22,
-   "caseMaterial": "Stainless steel",
+   "caseMaterial": "Ever brilliant steel",
    "crystal": "Sapphire",
    "waterResistanceM": 100,
    "movement": "Calibre 9RB2",
@@ -3761,7 +4060,8 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2026/04/27/21/11/SLGB009G/SLGB009G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/slgb009g",
-   "description": "A Spring Drive U.F.A. watch infused with the vitality of majestic white birch forests."
+   "description": "A Spring Drive U.F.A. watch infused with the vitality of majestic white birch forests.",
+   "bracelet": "Ever brilliant steel bracelet"
   },
   {
    "brand": "Grand Seiko",
@@ -3771,7 +4071,7 @@
    "caseDiameterMm": 40.0,
    "caseThicknessMm": 11.7,
    "lugWidthMm": 22,
-   "caseMaterial": "Stainless steel",
+   "caseMaterial": "Ever brilliant steel",
    "crystal": "Sapphire",
    "waterResistanceM": 100,
    "movement": "Calibre 9RB2",
@@ -3784,7 +4084,8 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2026/04/27/21/11/SLGB011G/SLGB011G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/slgb011g",
-   "description": "A Spring Drive U.F.A. creation with a dial depicting the beautiful Atera Valley in all its blue-green glory."
+   "description": "A Spring Drive U.F.A. creation with a dial depicting the beautiful Atera Valley in all its blue-green glory.",
+   "bracelet": "Ever brilliant steel bracelet"
   },
   {
    "brand": "Grand Seiko",
@@ -3794,7 +4095,7 @@
    "caseDiameterMm": 40.0,
    "caseThicknessMm": 11.7,
    "lugWidthMm": 22,
-   "caseMaterial": "Stainless steel",
+   "caseMaterial": "Ever brilliant steel",
    "crystal": "Sapphire",
    "waterResistanceM": 100,
    "movement": "Calibre 9RB2",
@@ -3807,7 +4108,9 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2026/04/27/21/11/SLGB013G/SLGB013G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/slgb013g",
-   "description": "A Spring Drive U.F.A. watch inspired by the shimmering water of Lake Suwa."
+   "description": "A Spring Drive U.F.A. watch inspired by the shimmering water of Lake Suwa.",
+   "bracelet": "Ever brilliant steel bracelet",
+   "dialColor": "Blue"
   },
   {
    "brand": "Grand Seiko",
@@ -3817,7 +4120,7 @@
    "caseDiameterMm": 37.0,
    "caseThicknessMm": 11.4,
    "lugWidthMm": 20,
-   "caseMaterial": "Stainless steel",
+   "caseMaterial": "Ever brilliant steel",
    "crystal": "Sapphire",
    "waterResistanceM": 100,
    "movement": "Calibre 9RB2",
@@ -3830,7 +4133,9 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2026/04/27/21/11/SLGB015G/SLGB015G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/slgb015g",
-   "description": "A Spring Drive U.F.A. watch inspired by the shimmering waters of Lake Suwa."
+   "description": "A Spring Drive U.F.A. watch inspired by the shimmering waters of Lake Suwa.",
+   "bracelet": "Ever brilliant steel bracelet",
+   "dialColor": "Blue"
   },
   {
    "brand": "Grand Seiko",
@@ -3849,7 +4154,13 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2026/02/03/21/15/SLGB023G/SLGB023G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/slgb023g",
-   "description": "The “Ushio 300,” a Spring Drive diver’s watch with phenomenal accuracy and a stunning blue dial."
+   "description": "The “Ushio 300,” a Spring Drive diver’s watch with phenomenal accuracy and a stunning blue dial.",
+   "waterResistanceM": 300,
+   "bracelet": "High-intensity titanium bracelet",
+   "complications": [
+    "Power reserve indicator"
+   ],
+   "dialColor": "Blue"
   },
   {
    "brand": "Grand Seiko",
@@ -3868,7 +4179,13 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2026/02/03/21/16/SLGB025G/SLGB025G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/slgb025g",
-   "description": "The “Ushio 300,” a Spring Drive diver’s watch with phenomenal accuracy and a stunning green dial."
+   "description": "The “Ushio 300,” a Spring Drive diver’s watch with phenomenal accuracy and a stunning green dial.",
+   "waterResistanceM": 300,
+   "bracelet": "High-intensity titanium bracelet",
+   "complications": [
+    "Power reserve indicator"
+   ],
+   "dialColor": "Green"
   },
   {
    "brand": "Grand Seiko",
@@ -3878,7 +4195,7 @@
    "caseDiameterMm": 43.2,
    "caseThicknessMm": 15.3,
    "lugWidthMm": 23,
-   "caseMaterial": "High-Intensity Titanium",
+   "caseMaterial": "High-intensity titanium with ceramic bezel",
    "crystal": "Sapphire",
    "waterResistanceM": 100,
    "movement": "Calibre 9SC5",
@@ -3888,7 +4205,11 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2023/01/27/13/48/SLGC001G/SLGC001G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/slgc001g",
-   "description": "High-beat precision and three days of power reserve come together in the Tentagraph, with a dial inspired by Mt. Iwate."
+   "description": "High-beat precision and three days of power reserve come together in the Tentagraph, with a dial inspired by Mt. Iwate.",
+   "frequencyVph": 36000,
+   "complications": [
+    "Chronograph"
+   ]
   },
   {
    "brand": "Grand Seiko",
@@ -3898,7 +4219,7 @@
    "caseDiameterMm": 43.2,
    "caseThicknessMm": 15.3,
    "lugWidthMm": 23,
-   "caseMaterial": "High-Intensity Titanium",
+   "caseMaterial": "High-intensity titanium with ceramic bezel",
    "crystal": "Sapphire",
    "waterResistanceM": 100,
    "movement": "Calibre 9SC5",
@@ -3908,7 +4229,13 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2024/12/13/21/16/SLGC007G/SLGC007G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/slgc007g",
-   "description": "A mechanical chronograph imbued with the majestic presence of Mount Iwate in winter."
+   "description": "A mechanical chronograph imbued with the majestic presence of Mount Iwate in winter.",
+   "frequencyVph": 36000,
+   "bracelet": "High-intensity titanium with ceramic bezel bracelet",
+   "complications": [
+    "Chronograph"
+   ],
+   "dialColor": "Snow blue"
   },
   {
    "brand": "Grand Seiko",
@@ -3918,7 +4245,7 @@
    "caseDiameterMm": 43.0,
    "caseThicknessMm": 15.6,
    "lugWidthMm": 23,
-   "caseMaterial": "High-Intensity Titanium",
+   "caseMaterial": "Brilliant hard titanium",
    "crystal": "Sapphire",
    "waterResistanceM": 200,
    "movement": "Calibre 9SC5",
@@ -3928,7 +4255,12 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2025/02/25/21/14/SLGC009G/SLGC009G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/slgc009g",
-   "description": "The Grand Seiko Tentagraph movement is introduced in the Tokyo Lion design."
+   "description": "The Grand Seiko Tentagraph movement is introduced in the Tokyo Lion design.",
+   "frequencyVph": 36000,
+   "bracelet": "Rubber strap",
+   "complications": [
+    "Chronograph"
+   ]
   },
   {
    "brand": "Grand Seiko",
@@ -3938,7 +4270,7 @@
    "caseDiameterMm": 40.0,
    "caseThicknessMm": 11.7,
    "lugWidthMm": 19,
-   "caseMaterial": "Stainless steel",
+   "caseMaterial": "Ever brilliant steel",
    "crystal": "Sapphire",
    "waterResistanceM": 100,
    "movement": "Calibre 9SA5",
@@ -3948,7 +4280,9 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/06/29/11/49/SLGH013G/SLGH013G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/slgh013g",
-   "description": "In 1967, a new watch was added to the Grand Seiko Collection that was destined to become one of its defining creations. It was the 44GS, the first watch to embody the Grand Seiko Style, a design grammar comprising the nine principles that gave Grand Seiko its distinctive look and that still today, 55 years later, inspire each new creation."
+   "description": "In 1967, a new watch was added to the Grand Seiko Collection that was destined to become one of its defining creations. It was the 44GS, the first watch to embody the Grand Seiko Style, a design grammar comprising the nine principles that gave Grand Seiko its distinctive look and that still today, 55 years later, inspire each new creation.",
+   "frequencyVph": 36000,
+   "bracelet": "Ever brilliant steel bracelet"
   },
   {
    "brand": "Grand Seiko",
@@ -3967,7 +4301,9 @@
    "msrp": 10500.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/06/29/11/49/SLGH019G/SLGH019G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/slgh019g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/slgh019g",
+   "frequencyVph": 36000,
+   "description": "Exclusive to the Grand Seiko Boutiques online, a Hi-Beat 36000 timepiece inspired by Mt. Iwate in winter The Grand Seiko Studio Shizukuishi is overlooked by Mt."
   },
   {
    "brand": "Grand Seiko",
@@ -3987,7 +4323,10 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2026/04/30/21/10/SLGH029G/SLGH029G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/slgh029g",
-   "description": "A high-beat mechanical watch with a dial that captures the scene of white birch forests in the depths of night."
+   "description": "A high-beat mechanical watch with a dial that captures the scene of white birch forests in the depths of night.",
+   "frequencyVph": 36000,
+   "bracelet": "High-intensity titanium bracelet",
+   "dialColor": "Black"
   },
   {
    "brand": "Grand Seiko",
@@ -3997,7 +4336,7 @@
    "caseDiameterMm": 40.0,
    "caseThicknessMm": 11.7,
    "lugWidthMm": 22,
-   "caseMaterial": "Stainless steel",
+   "caseMaterial": "Ever brilliant steel",
    "crystal": "Sapphire",
    "waterResistanceM": 100,
    "movement": "Calibre 9SA5",
@@ -4007,7 +4346,10 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2026/04/30/21/10/SLGH031G/SLGH031G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/slgh031g",
-   "description": "A high-beat mechanical watch with a dial that expresses the vitality of white birch forests."
+   "description": "A high-beat mechanical watch with a dial that expresses the vitality of white birch forests.",
+   "frequencyVph": 36000,
+   "bracelet": "Ever brilliant steel bracelet",
+   "dialColor": "White"
   },
   {
    "brand": "Grand Seiko",
@@ -4017,7 +4359,7 @@
    "caseDiameterMm": 40.0,
    "caseThicknessMm": 11.7,
    "lugWidthMm": 22,
-   "caseMaterial": "Stainless steel",
+   "caseMaterial": "Ever brilliant steel",
    "crystal": "Sapphire",
    "waterResistanceM": 100,
    "movement": "Calibre 9SA5",
@@ -4027,7 +4369,10 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2026/04/30/21/10/SLGH033G/SLGH033G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/slgh033g",
-   "description": "A high-beat mechanical watch with a dial that expresses the vibrancy of white birch forests."
+   "description": "A high-beat mechanical watch with a dial that expresses the vibrancy of white birch forests.",
+   "frequencyVph": 36000,
+   "bracelet": "Ever brilliant steel bracelet",
+   "dialColor": "White"
   },
   {
    "brand": "Grand Seiko",
@@ -4037,7 +4382,7 @@
    "caseDiameterMm": 40.0,
    "caseThicknessMm": 11.7,
    "lugWidthMm": 22,
-   "caseMaterial": "Stainless steel",
+   "caseMaterial": "Ever brilliant steel",
    "crystal": "Sapphire",
    "waterResistanceM": 100,
    "movement": "Calibre 9SA5",
@@ -4047,7 +4392,9 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2026/04/27/21/11/SLGH035G/SLGH035G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/slgh035g",
-   "description": "A high-beat mechanical watch capturing the refreshing scenery of Japan’s Genbi Valley."
+   "description": "A high-beat mechanical watch capturing the refreshing scenery of Japan’s Genbi Valley.",
+   "frequencyVph": 36000,
+   "bracelet": "Ever brilliant steel bracelet"
   },
   {
    "brand": "Grand Seiko",
@@ -4057,7 +4404,7 @@
    "caseDiameterMm": 38.6,
    "caseThicknessMm": 9.95,
    "lugWidthMm": 20,
-   "caseMaterial": "High-Intensity Titanium",
+   "caseMaterial": "Brilliant hard titanium",
    "crystal": "Sapphire",
    "movement": "Calibre 9SA4",
    "movementType": "Hand-wound",
@@ -4066,7 +4413,12 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2023/12/26/21/17/SLGW003G/SLGW003G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/slgw003g",
-   "description": "A manually wound Evolution 9 dress watch with high-beat precision and 80 hours of power reserve."
+   "description": "A manually wound Evolution 9 dress watch with high-beat precision and 80 hours of power reserve.",
+   "frequencyVph": 36000,
+   "bracelet": "Crocodile leather strap",
+   "complications": [
+    "Power reserve indicator"
+   ]
   },
   {
    "brand": "Grand Seiko",
@@ -4088,7 +4440,10 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2025/07/10/21/09/SLGW007G/SLGW007G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/slgw007g",
-   "description": "A textured blue dial evokes a moonlit birch tree in this manual-winding, 36,000 vibrations per hour (5 Hz) mechanical timepiece."
+   "description": "A textured blue dial evokes a moonlit birch tree in this manual-winding, 36,000 vibrations per hour (5 Hz) mechanical timepiece.",
+   "frequencyVph": 36000,
+   "bracelet": "Cow leather strap",
+   "dialColor": "Blue"
   },
   {
    "brand": "Grand Seiko",
@@ -4107,7 +4462,8 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/20/05/23/STGF359G/STGF359G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/stgf359g",
-   "description": "A highly accurate quartz watch featuring a Snowflake dial and a compact case."
+   "description": "A highly accurate quartz watch featuring a Snowflake dial and a compact case.",
+   "bracelet": "Stainless steel bracelet"
   },
   {
    "brand": "Grand Seiko",
@@ -4126,7 +4482,8 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2023/09/27/08/25/STGF385G/STGF385G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/stgf385g",
-   "description": "A refined quartz watch that elegantly displays the brilliance of snow on a dial framed."
+   "description": "A refined quartz watch that elegantly displays the brilliance of snow on a dial framed.",
+   "bracelet": "Stainless steel bracelet"
   },
   {
    "brand": "Grand Seiko",
@@ -4145,7 +4502,8 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2025/08/08/21/12/STGF387G/STGF387G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/stgf387g",
-   "description": "Quartz 62GS model."
+   "description": "Quartz 62GS model.",
+   "bracelet": "Stainless steel bracelet"
   },
   {
    "brand": "Grand Seiko",
@@ -4164,7 +4522,9 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2025/08/08/21/12/STGF389G/STGF389G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/stgf389g",
-   "description": "62GS quartz model with a dial."
+   "description": "62GS quartz model with a dial.",
+   "bracelet": "Stainless steel bracelet",
+   "dialColor": "Blue"
   },
   {
    "brand": "Grand Seiko",
@@ -4183,7 +4543,10 @@
    "msrp": 31200.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/20/05/24/STGK003J/STGK003J.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/stgk003j"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/stgk003j",
+   "bracelet": "Crocodile leather strap",
+   "dialColor": "Mother-of-pearl",
+   "description": "The new Grand Seiko automatic caliber 9S27 strikes that difficult and delicate balance between high performance and slimness that only a true “manufacture” can achieve."
   },
   {
    "brand": "Grand Seiko",
@@ -4202,7 +4565,10 @@
    "msrp": 30000.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/20/05/24/STGK004J/STGK004J.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/stgk004j"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/stgk004j",
+   "bracelet": "Crocodile leather strap",
+   "dialColor": "Mother-of-pearl",
+   "description": "The new Grand Seiko automatic caliber 9S27 strikes that difficult and delicate balance between high performance and slimness that only a true “manufacture” can achieve."
   },
   {
    "brand": "Grand Seiko",
@@ -4221,7 +4587,10 @@
    "msrp": 30000.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/20/05/24/STGK006J/STGK006J.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/stgk006j"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/stgk006j",
+   "bracelet": "Crocodile leather strap",
+   "dialColor": "Mother-of-pearl",
+   "description": "The new Grand Seiko automatic caliber 9S27 strikes that difficult and delicate balance between high performance and slimness that only a true “manufacture” can achieve."
   },
   {
    "brand": "Grand Seiko",
@@ -4241,7 +4610,8 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2022/02/20/05/24/STGK007G/STGK007G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/stgk007g",
-   "description": "For those truly special occasions."
+   "description": "For those truly special occasions.",
+   "dialColor": "Silver"
   },
   {
    "brand": "Grand Seiko",
@@ -4280,7 +4650,9 @@
    "msrp": 10400.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2023/02/13/11/54/STGK019G/STGK019G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/stgk019g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/stgk019g",
+   "bracelet": "Stainless steel bracelet",
+   "description": "Elegantly sized and set with diamonds, a new Grand Seiko women’s mechanical watch in stainless steel. With the new STGK019, elegant proportions and diamond adornment meet the practicality of stainless steel."
   },
   {
    "brand": "Grand Seiko",
@@ -4299,7 +4671,9 @@
    "msrp": 10000.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2023/02/13/11/55/STGK021G/STGK021G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/stgk021g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/stgk021g",
+   "bracelet": "Stainless steel bracelet",
+   "description": "Elegantly sized and set with diamonds, a new Grand Seiko women’s mechanical watch in stainless steel. With the new STGK021, elegant proportions and diamond adornment meet the practicality of stainless steel."
   },
   {
    "brand": "Grand Seiko",
@@ -4318,7 +4692,9 @@
    "msrp": 6200.0,
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2023/02/13/11/55/STGK023G/STGK023G.png",
-   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/stgk023g"
+   "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/stgk023g",
+   "bracelet": "Stainless steel bracelet",
+   "description": "Elegantly sized and set with diamonds, a new Grand Seiko ladies’ mechanical watch in stainless steel. With the new STGK023, elegant proportions and diamond adornment meet the practicality of stainless steel."
   },
   {
    "brand": "Grand Seiko",
@@ -4338,7 +4714,9 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2024/11/19/21/16/STGK031G/STGK031G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/stgk031g",
-   "description": "A mechanical creation based on the 62GS case design that captures the beauty of early spring cherry blossoms."
+   "description": "A mechanical creation based on the 62GS case design that captures the beauty of early spring cherry blossoms.",
+   "bracelet": "Stainless steel bracelet",
+   "dialColor": "Pink"
   },
   {
    "brand": "Grand Seiko",
@@ -4358,7 +4736,8 @@
    "msrpCurrency": "USD",
    "imageUrl": "https://www.grand-seiko.com/us-en/-/media/Images/Product--Image/All/GrandSeiko/2024/11/19/21/16/STGK033G/STGK033G.png",
    "manufacturerUrl": "https://www.grand-seiko.com/us-en/collections/stgk033g",
-   "description": "A mechanical creation based on the 62GS case design that captures the beauty of early spring cherry blossoms."
+   "description": "A mechanical creation based on the 62GS case design that captures the beauty of early spring cherry blossoms.",
+   "bracelet": "Stainless steel bracelet"
   },
   {
    "brand": "Trafford Watch Co.",
