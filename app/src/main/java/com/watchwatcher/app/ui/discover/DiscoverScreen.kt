@@ -106,7 +106,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
-import com.watchwatcher.app.Features
 import com.watchwatcher.app.data.catalog.SearchOptions
 import com.watchwatcher.app.data.catalog.SearchSuggestion
 import com.watchwatcher.app.data.catalog.SizeRange
@@ -544,7 +543,7 @@ private fun WebSection(state: DiscoverUiState, onAddCustom: () -> Unit, onImport
                 web.data.forEach { offer ->
                     Surface(onClick = { onOpenUrl(offer.url) }, shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.surfaceContainerLow, modifier = Modifier.fillMaxWidth()) {
                         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Features.shownPhoto(offer.imageUrl)?.let {
+                            offer.imageUrl?.let {
                                 AsyncImage(it, null, Modifier.size(56.dp).clip(MaterialTheme.shapes.small), contentScale = ContentScale.Crop)
                             }
                             Column(Modifier.weight(1f)) {

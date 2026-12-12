@@ -202,9 +202,14 @@ class NewReleaseFinder(
                     Regex("(?i)\\bautomatic\\b|self[- ]winding").containsMatchIn(text) -> "Automatic"
                     else -> null
                 },
-                // The store's product text belongs to the brand; the watch page writes its own summary from the specs.
-                description = null,
+                description = firstSentences(text),
             )
+        }
+
+        private fun firstSentences(text: String): String? {
+            if (text.length < 40) return null
+            val s = text.split(Regex("(?<=[.!?])\\s+")).take(2).joinToString(" ")
+            return s.take(260).trim().ifBlank { null }
         }
 
         private fun plainText(html: String): String = html

@@ -62,7 +62,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
-import com.watchwatcher.app.Features
 import coil3.request.crossfade
 import coil3.request.ImageRequest
 import coil3.compose.LocalPlatformContext
@@ -101,24 +100,22 @@ fun WatchArt(
     contentScale: ContentScale = ContentScale.Crop,
     pictureSizePx: Int = PictureUrls.THUMBNAIL_PX,
 ) {
-    // Photos from other websites are left out of the Play version: the brand mark stands in.
-    val shown = Features.shownPhoto(imageUrl)
-    val productPhoto = isProductPhoto(shown)
+    val productPhoto = isProductPhoto(imageUrl)
     // A picture that can't be loaded shows the brand mark instead.
-    var failed by remember(shown) { mutableStateOf(false) }
-    val showPicture = !shown.isNullOrBlank() && !failed
+    var failed by remember(imageUrl) { mutableStateOf(false) }
+    val showPicture = !imageUrl.isNullOrBlank() && !failed
     // Product shots sit on white from the start, so they fade in without a colored flash.
     val plate = if (showPicture && productPhoto) Modifier.background(Color.White) else Modifier.background(brandGradient(brand))
     Box(modifier.clip(shape).then(plate), contentAlignment = Alignment.Center) {
         if (!showPicture || !productPhoto) BrandMark(brand, Modifier.fillMaxSize(0.72f))
         if (showPicture) {
-            val sized = if (productPhoto) PictureUrls.sized(shown, pictureSizePx) else shown
+            val sized = if (productPhoto) PictureUrls.sized(imageUrl, pictureSizePx) else imageUrl
             val photoModifier = if (productPhoto) Modifier.fillMaxSize().padding(productPhotoInset(shape)) else Modifier.fillMaxSize()
             val fit = if (productPhoto) ContentScale.Fit else contentScale
             // A large photo (a watch page's) is a different download from the list's copy. Until it
             // arrives, the list's copy, usually already on the phone, stands in, so the page doesn't
             // slide in with an empty plate.
-            val standIn = if (productPhoto && pictureSizePx > PictureUrls.THUMBNAIL_PX) PictureUrls.sized(shown, PictureUrls.THUMBNAIL_PX)?.takeIf { it != sized } else null
+            val standIn = if (productPhoto && pictureSizePx > PictureUrls.THUMBNAIL_PX) PictureUrls.sized(imageUrl, PictureUrls.THUMBNAIL_PX)?.takeIf { it != sized } else null
             var arrived by remember(sized) { mutableStateOf(false) }
             var sharp by remember(sized) { mutableStateOf(false) }
             // It goes once the large photo has finished fading in over it.

@@ -30,10 +30,6 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "FCM_ENABLED", hasFirebaseConfig.toString())
-        // This is the personal version: it keeps everything. The Google Play version, which leaves
-        // out Google sign-in, other sites' photos and Google News feeds (see Features.kt), is
-        // developed in its own repository.
-        buildConfigField("boolean", "PLAY_STORE", "false")
         // Default location of the community watch catalog that the app syncs from.
         buildConfigField(
             "String",

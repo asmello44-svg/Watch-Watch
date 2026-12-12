@@ -16,7 +16,6 @@ import androidx.core.content.FileProvider
 import androidx.core.graphics.withClip
 import androidx.core.graphics.withTranslation
 import coil3.SingletonImageLoader
-import com.watchwatcher.app.Features
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.request.allowHardware
@@ -176,7 +175,7 @@ class InsuranceReport(
         }
 
     private suspend fun loadPicture(w: ReportWatch): Bitmap? {
-        val source = Features.shownPhoto(w.item.imageUri) ?: Features.shownPhoto(w.catalog?.imageUrl) ?: return null
+        val source = w.item.imageUri ?: w.catalog?.imageUrl ?: return null
         val request = ImageRequest.Builder(context).data(source).size(PHOTO_PX).allowHardware(false).build()
         val result = runCatching { SingletonImageLoader.get(context).execute(request) }.getOrNull()
         return (result as? SuccessResult)?.image?.toBitmap()?.copy(Bitmap.Config.ARGB_8888, false)

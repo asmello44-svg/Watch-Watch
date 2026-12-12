@@ -103,8 +103,6 @@ echo "sdk.dir=/path/to/Android/Sdk" > local.properties
 ./gradlew :app:recordRoborazziDebug    # re-record screenshots
 ```
 
-**Google Play:** the Google Play version is developed in its own private repository, `watch-watcher`. It leaves out Google sign-in, other websites' photos, copied brand text and Google News feeds (see `Features.kt`; here `PLAY_STORE` is `false` in every build). Two files in this public repository are used by the Play version and must stay public: [docs/privacy-policy.md](docs/privacy-policy.md), the privacy policy linked from its Play listing, and `catalog/watches.json`, which the Play app downloads its watch database updates from.
-
 To check the real online sources (watch database, news feeds, reviews, brand sites, shop search and shop prices), run the live check. It needs internet access and writes its findings to `app/build/live-data-check.txt`:
 
 ```bash
