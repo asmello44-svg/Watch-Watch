@@ -145,6 +145,7 @@ object Manufacturers {
         Manufacturer("Laventure", "laventure.swiss"),
         Manufacturer("Circula", "circulawatches.com", listOf("Circula Watches")),
         Manufacturer("Lüm-Tec", "lum-tec.com", listOf("Lum-Tec", "Lum Tec", "Lumtec")),
+        Manufacturer("Kurono Tokyo", "kuronotokyo.com", listOf("Kurono", "Kurono Tokyo Watch Company", "Kurono Bunkyo Tokyo")),
         Manufacturer("Formex", "formexwatch.com", listOf("Formex Watch")),
         Manufacturer("Sternglas", "sternglas.de"),
     )
