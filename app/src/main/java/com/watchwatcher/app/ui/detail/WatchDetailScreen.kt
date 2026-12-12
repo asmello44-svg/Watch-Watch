@@ -400,7 +400,11 @@ private fun Actions(state: DetailUiState, vm: WatchDetailViewModel, onOpenItem: 
     if (state.item == null && state.ownedCopies.isNotEmpty()) {
         val copy = state.ownedCopies.first()
         MessageCard(
-            "In your ${copy.status.label().lowercase()}" + if (state.ownedCopies.size > 1) " (${state.ownedCopies.size}×)" else "",
+            when (copy.status) {
+                OwnershipStatus.OWNED -> "In your collection"
+                OwnershipStatus.WISHLIST -> "On your Wanted list"
+                OwnershipStatus.SOLD -> "You sold this watch"
+            } + if (state.ownedCopies.size > 1) " (${state.ownedCopies.size}×)" else "",
             icon = Icons.Outlined.CheckCircle,
             actionLabel = "Open",
             onAction = { onOpenItem(copy.id) },

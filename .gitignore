@@ -12,5 +12,7 @@ build/
 *.aab
 *.keystore
 *.jks
+# The Play upload key's passwords (see PUBLISHING.md)
+keystore.properties
 # Firebase config is per-developer; add your own (see README)
 app/google-services.json
