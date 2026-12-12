@@ -1,8 +1,5 @@
 package com.watchwatcher.app.ui
 
-import android.Manifest
-import android.graphics.Bitmap
-import android.graphics.Canvas
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -32,8 +29,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.testing.WorkManagerTestInitHelper
 import com.github.takahirom.roborazzi.captureRoboImage
 import com.watchwatcher.app.MainActivity
-import com.watchwatcher.app.R
-import androidx.core.content.ContextCompat
 import com.watchwatcher.app.WatchWatcherApp
 import com.watchwatcher.app.data.collection.CollectionRepository
 import com.watchwatcher.app.data.db.AccuracyReadingEntity
@@ -51,7 +46,6 @@ import com.watchwatcher.app.ui.navigation.NAV_ITEM_TAG
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertTrue
-import org.junit.Assume.assumeTrue
 import org.junit.Before
 import androidx.test.espresso.Espresso
 import org.junit.Rule
@@ -61,8 +55,6 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
-import java.io.File
-import java.io.FileOutputStream
 import java.util.concurrent.TimeUnit
 
 /**
@@ -193,73 +185,6 @@ class AppScreenshotTest {
             compose.waitForText("Deals now")
             compose.shot("phone-25-dark-wanted")
         }
-    }
-
-    /**
-     * The Google Play listing's phone screenshots, as plain app screens at 822 x 1600. Off by default:
-     * run with WATCHWATCHER_STORE_ASSETS=1 and -Proborazzi.test.record=true, then frame them with
-     * tools/play_store_graphics.py (see PUBLISHING.md). Notifications are on, as for a real user, so
-     * the "notifications are off" banner doesn't take up the pictures.
-     */
-    @Test
-    fun `play store screens`() {
-        assumeTrue("Set WATCHWATCHER_STORE_ASSETS=1 to draw the Play Store pictures", System.getenv("WATCHWATCHER_STORE_ASSETS") == "1")
-        shadowOf(app).grantPermissions(Manifest.permission.POST_NOTIFICATIONS)
-        runBlocking {
-            val settings = app.container.settings
-            settings.setCatalogSynced(System.currentTimeMillis() - 2 * 3_600_000L, settings.settings.first().catalogVersion)
-        }
-        RuntimeEnvironment.setQualifiers("w411dp-h800dp-port-xhdpi")
-        fun store(name: String) = compose.onRoot().captureRoboImage("build/outputs/store/$name.png")
-        ActivityScenario.launch(MainActivity::class.java).use { scenario ->
-            compose.waitForText("Speedmaster")
-            store("raw-1-collection")
-            compose.clickText("Wanted", exact = true)
-            compose.waitForText("Deals now")
-            store("raw-2-wanted")
-            compose.clickText("Search", exact = true)
-            compose.waitForText("Browse by brand")
-            store("raw-3-search")
-            compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("SBGA211")
-            compose.waitForText("Snowflake")
-            compose.clickText("Snowflake")
-            compose.waitForText("At a glance")
-            store("raw-4-watch")
-            scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
-            compose.waitForIdle()
-            compose.clickText("Prices", exact = true)
-            compose.waitForText("Submariner Date")
-            store("raw-5-prices")
-            compose.clickText("News", exact = true)
-            compose.waitForText("Grand Seiko's new Evolution 9")
-            store("raw-6-news")
-        }
-    }
-
-    /**
-     * The Play listing's 512 x 512 icon, drawn from the app's own launcher icon (full square: Play
-     * rounds the corners itself), and the watch alone on a clear background for the feature graphic.
-     */
-    @Test
-    fun `play store icon`() {
-        assumeTrue("Set WATCHWATCHER_STORE_ASSETS=1 to draw the Play Store pictures", System.getenv("WATCHWATCHER_STORE_ASSETS") == "1")
-        val foreground = ContextCompat.getDrawable(app, R.drawable.ic_launcher_foreground)!!
-        // The watch sits in the middle 60 of the icon's 108 units; Play shows more of the square
-        // than a launcher does, so the watch is drawn a fifth larger.
-        fun draw(size: Int, scale: Float, background: Int?): Bitmap {
-            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
-            val canvas = Canvas(bitmap)
-            background?.let { canvas.drawColor(it) }
-            val drawn = (size * scale).toInt()
-            val offset = (size - drawn) / 2
-            foreground.setBounds(offset, offset, offset + drawn, offset + drawn)
-            foreground.draw(canvas)
-            return bitmap
-        }
-        val out = File("build/outputs/store").apply { mkdirs() }
-        fun save(bitmap: Bitmap, name: String) = FileOutputStream(File(out, name)).use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
-        save(draw(512, 1.2f, ContextCompat.getColor(app, R.color.launcher_background)), "icon-512.png")
-        save(draw(1024, 108f / 60f, null), "watch-1024.png")
     }
 
     @Test

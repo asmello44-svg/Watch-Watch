@@ -1,5 +1,3 @@
-import java.util.Properties
-
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -17,13 +15,6 @@ if (hasFirebaseConfig) {
     apply(plugin = "com.google.gms.google-services")
 }
 
-// The Google Play upload key. Its location and passwords live in keystore.properties at the
-// project's root, which (like the key itself) is never committed; see PUBLISHING.md. Without it,
-// release builds are left unsigned.
-val uploadKey = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { f ->
-    Properties().apply { f.inputStream().use { load(it) } }
-}
-
 android {
     namespace = "com.watchwatcher.app"
     compileSdk {
@@ -39,8 +30,9 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         buildConfigField("boolean", "FCM_ENABLED", hasFirebaseConfig.toString())
-        // The Google Play version leaves out Google sign-in, other sites' photos and Google News
-        // feeds (see Features.kt). Debug and preview builds, the personal copies, keep them.
+        // This is the personal version: it keeps everything. The Google Play version, which leaves
+        // out Google sign-in, other sites' photos and Google News feeds (see Features.kt), is
+        // developed in its own repository.
         buildConfigField("boolean", "PLAY_STORE", "false")
         // Default location of the community watch catalog that the app syncs from.
         buildConfigField(
@@ -50,20 +42,8 @@ android {
         )
     }
 
-    signingConfigs {
-        if (uploadKey != null) {
-            create("upload") {
-                storeFile = rootProject.file(uploadKey.getProperty("storeFile"))
-                storePassword = uploadKey.getProperty("storePassword")
-                keyAlias = uploadKey.getProperty("keyAlias")
-                keyPassword = uploadKey.getProperty("keyPassword")
-            }
-        }
-    }
     buildTypes {
         release {
-            if (uploadKey != null) signingConfig = signingConfigs.getByName("upload")
-            buildConfigField("boolean", "PLAY_STORE", "true")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -83,8 +63,6 @@ android {
             signingConfig = signingConfigs.getByName("debug")
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-preview"
-            // A personal copy, like debug: everything the Play version leaves out stays in.
-            buildConfigField("boolean", "PLAY_STORE", "false")
             matchingFallbacks += listOf("release")
         }
     }

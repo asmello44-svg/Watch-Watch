@@ -101,10 +101,9 @@ echo "sdk.dir=/path/to/Android/Sdk" > local.properties
 ./gradlew :app:assemblePreview         # optimized like a release, signed with the debug key: installs over the debug app and keeps its data
 ./gradlew :app:testDebugUnitTest       # unit tests + UI tour on the JVM
 ./gradlew :app:recordRoborazziDebug    # re-record screenshots
-./gradlew :app:bundleRelease           # Google Play bundle, signed when keystore.properties is present
 ```
 
-**Google Play:** [PUBLISHING.md](PUBLISHING.md) is the step-by-step checklist, from the developer account and upload key to the 14-day closed test and the public release. The store text, form answers and pictures are in [docs/play-store](docs/play-store/listing.md), and the privacy policy is [docs/privacy-policy.md](docs/privacy-policy.md). The Play version (`com.watchwatcher.app`) hides Google sign-in for now; the debug and preview apps keep it.
+**Google Play:** the Google Play version is developed in its own private repository, `watch-watcher`. It leaves out Google sign-in, other websites' photos, copied brand text and Google News feeds (see `Features.kt`; here `PLAY_STORE` is `false` in every build). Two files in this public repository are used by the Play version and must stay public: [docs/privacy-policy.md](docs/privacy-policy.md), the privacy policy linked from its Play listing, and `catalog/watches.json`, which the Play app downloads its watch database updates from.
 
 To check the real online sources (watch database, news feeds, reviews, brand sites, shop search and shop prices), run the live check. It needs internet access and writes its findings to `app/build/live-data-check.txt`:
 
