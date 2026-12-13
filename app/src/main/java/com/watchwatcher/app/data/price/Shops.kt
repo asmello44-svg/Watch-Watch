@@ -195,6 +195,8 @@ object Shops {
         brandStore("Laventure", "laventure.swiss", shopify = false, currency = "CHF"),
         brandStore("Circula", "circulawatches.com", shopify = false, currency = "EUR"),
         brandStore("Lüm-Tec", "lum-tec.com", shopify = true),
+        // Kurono Tokyo sells its limited releases on its own store.
+        brandStore("Kurono Tokyo", "kuronotokyo.com", shopify = true),
         brandStore("Formex", "formexwatch.com", shopify = false, currency = "CHF"),
         brandStore("Sternglas", "sternglas.de", shopify = false, currency = "EUR"),
     )
