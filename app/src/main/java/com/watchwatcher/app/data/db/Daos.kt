@@ -1,5 +1,6 @@
 package com.watchwatcher.app.data.db
 
+import com.watchwatcher.app.data.snap.KnownReference
 import androidx.room.Dao
 import androidx.room.Delete
 import androidx.room.Insert
@@ -45,6 +46,9 @@ interface CatalogDao {
 
     @Query("SELECT * FROM catalog_watches WHERE brand = :brand ORDER BY model")
     fun observeByBrand(brand: String): Flow<List<CatalogWatchEntity>>
+
+    @Query("SELECT id, brand, model, reference FROM catalog_watches WHERE reference != ''")
+    suspend fun references(): List<KnownReference>
 
     @Query("SELECT DISTINCT brand FROM catalog_watches ORDER BY brand")
     fun observeBrands(): Flow<List<String>>

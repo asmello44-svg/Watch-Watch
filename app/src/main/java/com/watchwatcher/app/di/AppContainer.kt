@@ -1,5 +1,8 @@
 package com.watchwatcher.app.di
 
+import java.io.File
+import com.watchwatcher.app.data.snap.PhotoTextReader
+import com.watchwatcher.app.data.snap.PlayServicesTextReader
 import com.watchwatcher.app.data.preowned.PreOwnedStore
 import android.content.Context
 import android.util.Log
@@ -67,6 +70,10 @@ class AppContainer(context: Context) {
     val friends by lazy { FriendRepository(database.friendDao(), database.collectionDao(), database.catalogDao(), settings) }
     val shareCards by lazy { ShareCards(appContext) }
     var codeScanner: CodeScanner = PlayServicesCodeScanner()
+    var photoText: PhotoTextReader = PlayServicesTextReader()
+
+    /** Where the camera app leaves a photo of a watch's card; emptied once the watch is saved. */
+    val snaps = File(appContext.cacheDir, "snaps")
     val specs by lazy { ManufacturerSpecsService(http, catalog) }
     val watchImages by lazy { WatchImages(database.catalogDao(), specs) }
     val releases by lazy { NewReleaseFinder(http, catalog, settings) }

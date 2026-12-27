@@ -38,6 +38,8 @@ import kotlinx.serialization.Serializable
     val wishlist: Boolean = false,
     /** Name typed in search when the watch isn't in the database yet. */
     val prefill: String = "",
+    /** Open the camera right away, to fill the form in from the watch's card or receipt. */
+    val snap: Boolean = false,
 )
 @Serializable data class TrackerRoute(val trackerId: Long)
 /** Two watches side by side; each side is "catalog:<id>", "item:<id>", or empty to choose one. */

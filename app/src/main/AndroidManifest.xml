@@ -64,12 +64,13 @@
             </intent-filter>
         </activity>
 
-        <!-- Lets the share sheet read the insurance report PDF. -->
-        <!-- Google's code scanner for watch QR codes: it brings its own camera screen, so the app needs no camera permission. -->
+        <!-- Google's code scanner for watch QR codes (it brings its own camera screen, so the app needs no camera
+             permission) and its text recognition for photos of warranty cards, which works on the phone itself. -->
         <meta-data
             android:name="com.google.mlkit.vision.DEPENDENCIES"
-            android:value="barcode_ui" />
+            android:value="barcode_ui,ocr" />
 
+        <!-- Lets other apps read the insurance report and shared pictures, and the camera app save the photo it was asked for. -->
         <provider
             android:name="androidx.core.content.FileProvider"
             android:authorities="${applicationId}.files"

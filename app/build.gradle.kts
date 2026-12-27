@@ -145,6 +145,7 @@ dependencies {
     implementation(libs.firebase.messaging)
     implementation(libs.play.services.auth)
     implementation(libs.play.services.code.scanner)
+    implementation(libs.play.services.text.recognition)
     implementation(libs.zxing.core)
     implementation(libs.material.color.utilities)
     implementation(libs.kotlinx.coroutines.play.services)

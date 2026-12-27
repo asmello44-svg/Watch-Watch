@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Files other apps may be given to read: only the insurance report and the pictures made for sharing. -->
+<!-- Files other apps may be given: the insurance report and pictures made for sharing (to read), and the photo the camera takes for a new watch (to write). -->
 <paths>
     <cache-path name="reports" path="reports/" />
     <cache-path name="shares" path="shares/" />
+    <cache-path name="snaps" path="snaps/" />
 </paths>

@@ -1,5 +1,6 @@
 package com.watchwatcher.app.data.catalog
 
+import com.watchwatcher.app.data.snap.KnownReference
 import android.content.Context
 import com.watchwatcher.app.data.db.CatalogDao
 import com.watchwatcher.app.data.db.CatalogWatchEntity
@@ -242,6 +243,9 @@ class CatalogRepository(
     }
 
     suspend fun upsert(entity: CatalogWatchEntity) = dao.upsert(entity.withSearchText())
+
+    /** Every watch's reference, to recognise one on a card. */
+    suspend fun references(): List<KnownReference> = dao.references()
 
     /** The watch with exactly this reference, however it's punctuated. */
     suspend fun findByReference(brand: String, reference: String): CatalogWatchEntity? {

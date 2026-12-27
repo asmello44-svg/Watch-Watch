@@ -395,6 +395,7 @@ private fun TabNavHost(
                     catalogId = r.catalogId,
                     wishlist = r.wishlist,
                     prefill = r.prefill,
+                    openCamera = r.snap,
                     onDone = { saved ->
                         if (saved != null && r.itemId == 0L) {
                             nav.push(e, WatchRoute(itemId = saved)) { popUpTo<EditItemRoute> { inclusive = true } }
@@ -469,7 +470,8 @@ private fun TabRootScreen(
     when (rootTab) {
         TopLevel.Collection -> CollectionScreen(
             onOpenItem = { nav.push(e, WatchRoute(itemId = it)) },
-            onAddManual = { wishlist -> nav.push(e, EditItemRoute(wishlist = wishlist)) },
+            onAddManual = { nav.push(e, EditItemRoute()) },
+            onSnap = { nav.push(e, EditItemRoute(snap = true)) },
             onSearch = { navigator.openSearch() },
             onImport = { nav.push(e, ImportRoute()) },
             onOpenSettings = { openSettings(e) },

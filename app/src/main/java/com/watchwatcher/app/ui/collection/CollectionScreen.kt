@@ -1,5 +1,6 @@
 package com.watchwatcher.app.ui.collection
 
+import androidx.compose.material.icons.outlined.DocumentScanner
 import com.watchwatcher.app.ui.share.ShareTarget
 import com.watchwatcher.app.ui.share.LocalSharing
 import androidx.compose.material.icons.outlined.QrCode2
@@ -111,7 +112,8 @@ import com.watchwatcher.app.ui.common.LocalTabInView
 @Composable
 fun CollectionScreen(
     onOpenItem: (Long) -> Unit,
-    onAddManual: (wishlist: Boolean) -> Unit,
+    onAddManual: () -> Unit,
+    onSnap: () -> Unit,
     onSearch: () -> Unit,
     onImport: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -179,7 +181,12 @@ fun CollectionScreen(
                     text = { Text("Import from a website link") },
                 )
                 FloatingActionButtonMenuItem(
-                    onClick = { fabExpanded = false; onAddManual(false) },
+                    onClick = { fabExpanded = false; onSnap() },
+                    icon = { Icon(Icons.Outlined.DocumentScanner, null) },
+                    text = { Text("Snap its card or receipt") },
+                )
+                FloatingActionButtonMenuItem(
+                    onClick = { fabExpanded = false; onAddManual() },
                     icon = { Icon(Icons.Outlined.EditNote, null) },
                     text = { Text("Add manually") },
                 )
