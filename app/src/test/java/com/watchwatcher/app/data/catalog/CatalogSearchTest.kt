@@ -84,6 +84,16 @@ class CatalogSearchTest {
     }
 
     @Test
+    fun `a short word shows several brands, not one brand's whole range`() = runBlocking {
+        val first = search("sub", limit = 60).take(4).map { it.brand }
+        assertTrue("$first", "Rolex" in first && "Doxa" in first)
+        val suggested = catalog.suggestions("sub").map { it.label }
+        assertTrue("$suggested", "Rolex Submariner" in suggested.take(4) && "Doxa SUB" in suggested.take(4))
+        assertEquals("a finished word comes first", "Doxa", search("sub 300", limit = 5).first().brand)
+        assertEquals(listOf("a1", "b1", "a2", "a3"), CatalogRepository.takingTurns(listOf("a1", "a2", "a3", "b1")) { it.take(1) })
+    }
+
+    @Test
     fun `the best match comes first`() {
         assertEquals("126610LN", search("126610-ln", limit = 5).first().reference)
         assertEquals("Omega", search("omega speedmaster", limit = 5).first().brand)

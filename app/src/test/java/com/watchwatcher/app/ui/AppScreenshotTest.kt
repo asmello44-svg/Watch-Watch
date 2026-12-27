@@ -37,6 +37,7 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTextReplacement
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -364,11 +365,12 @@ class AppScreenshotTest {
                 compose.waitForText("Speedmaster")
                 compose.onAllNodes(hasContentDescription("Share my watches")).onFirst().performClick()
                 compose.waitForText("Your name, as friends see it")
-                compose.onAllNodes(hasSetTextAction()).onLast().performTextInput("Sam")
+                compose.onAllNodes(hasSetTextAction()).onLast().performTextReplacement("Sam")
                 compose.waitForIdle()
                 compose.shot("$prefix-26-share-list")
                 compose.onAllNodes(hasText("QR code") and hasClickAction()).onFirst().performScrollTo().performClick()
                 compose.waitForText("Your friend opens Watch-Watcher")
+                compose.waitUntil(20_000) { compose.onAllNodes(hasContentDescription("QR code for your watch list")).fetchSemanticsNodes().isNotEmpty() }
                 compose.shot("$prefix-27-list-qr")
                 closeSheet("Your friend opens Watch-Watcher")
 
@@ -381,6 +383,7 @@ class AppScreenshotTest {
                 compose.shot("$prefix-28-share-watch")
                 compose.onAllNodes(hasText("QR code") and hasClickAction()).onFirst().performScrollTo().performClick()
                 compose.waitForText("Any phone's camera can scan this")
+                compose.waitUntil(20_000) { compose.onAllNodes(hasContentDescription("QR code for", substring = true)).fetchSemanticsNodes().isNotEmpty() }
                 compose.shot("$prefix-29-watch-qr")
                 closeSheet("Any phone's camera can scan this")
                 back()
@@ -467,7 +470,7 @@ class AppScreenshotTest {
             assertTrue("The search field took focus but didn't start typing", editing)
             assertTrue("The on-screen keyboard didn't open", keyboardShown)
             field.performTextInput("sub")
-            compose.waitForText("126610LV")
+            compose.waitForText("124060")
         }
     }
 
@@ -492,7 +495,7 @@ class AppScreenshotTest {
             compose.shot("$prefix-03-search")
 
             compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("sub")
-            compose.waitForText("126610LV")
+            compose.waitForText("124060")
             compose.waitForText("Rolex Submariner")
             compose.shot("$prefix-04-search-suggestions")
 

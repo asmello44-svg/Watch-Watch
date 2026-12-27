@@ -172,9 +172,12 @@ class CatalogRepository(
             if (tokens.isEmpty() && filters == CatalogFilters()) return@withContext emptyList()
             val compactQuery = SearchNormalizer.compact(query)
             val found = dao.findKeys(CatalogQuery.build(tokens, compactQuery, filters, limit))
-            val ids = found.map { it to score(it, tokens, compactQuery) }
+            val ranked = found.map { it to score(it, tokens, compactQuery) }
                 .sortedWith(compareByDescending<Pair<CatalogKey, Int>> { it.second }.thenBy { it.first.brand }.thenBy { it.first.model })
-                .take(limit)
+            // "sub" is the start of many brands' watches: each gets its turn, so no brand's range fills the screen.
+            val inTurn = if (tokens.isEmpty() || compactQuery.length > UNFINISHED) ranked else
+                ranked.groupBy { it.second }.flatMap { (_, equals) -> takingTurns(equals) { it.first.brand } }
+            val ids = inTurn.take(limit)
                 .map { it.first.id }
             val byId = dao.getAll(ids).associateBy { it.id }
             ids.mapNotNull { byId[it] }
@@ -191,6 +194,7 @@ class CatalogRepository(
             .map { SearchSuggestion(SuggestionKind.BRAND, it, it, "") }
         val collections = pairs.filter { it.family != null && (starts(it.family) || SearchNormalizer.normalize("${it.brand} ${it.family}").startsWith(q)) }
             .map { SearchSuggestion(SuggestionKind.COLLECTION, "${it.brand} ${it.family}", it.brand, it.family!!) }
+            .let { all -> takingTurns(all) { it.brand.orEmpty() } }
         val nicknames = WatchNicknames.startingWith(q)
             .map { (nick, brand) -> SearchSuggestion(SuggestionKind.NICKNAME, "\u201c${nick.replaceFirstChar(Char::uppercase)}\u201d · $brand", brand, nick) }
         (brands + collections + nicknames).distinctBy { it.label }.take(limit)
@@ -218,7 +222,8 @@ class CatalogRepository(
         tokens.forEach { t ->
             if (brand.startsWith(t)) s += 10
             if (model.startsWith(t)) s += 8
-            if (model.split(' ').any { it == t }) s += 6
+            // A word this short is probably not finished yet: "sub" can be on its way to "submariner".
+            if (compactQuery.length > UNFINISHED && model.split(' ').any { it == t }) s += 6
         }
         return s
     }
@@ -309,6 +314,15 @@ class CatalogRepository(
             url.substringAfter("/products/", "").substringBefore('?').substringBefore('#').trimEnd('/')
                 .let { runCatching { java.net.URLDecoder.decode(it, Charsets.UTF_8.name()) }.getOrDefault(it) }
                 .lowercase().ifBlank { null }
+
+        /** Up to this many characters, a search is treated as a word still being typed. */
+        private const val UNFINISHED = 3
+
+        /** The first of each group, then the second of each, and so on; the order is otherwise kept. */
+        internal fun <T> takingTurns(items: List<T>, group: (T) -> String): List<T> {
+            val seen = HashMap<String, Int>()
+            return items.map { it to seen.merge(group(it), 1, Int::plus)!! }.sortedBy { it.second }.map { it.first }
+        }
 
         const val BUNDLED_ASSET = "catalog/watches.json"
         /** Room for the online list to grow; a cut-off list can't be read at all. */
