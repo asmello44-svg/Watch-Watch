@@ -75,6 +75,13 @@ class NewReleaseWorker(context: Context, params: WorkerParameters) : CoroutineWo
     }
 }
 
+/** Twice a day, looks for watches from the Wanted list in Analog:Shift's stock. */
+class PreOwnedWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result =
+        runCatching { applicationContext.container.preOwnedAlerts.check() }
+            .fold({ Result.success() }, { if (runAttemptCount < 3) Result.retry() else Result.success() })
+}
+
 /** Weekly look at the collection for services coming due and warranties about to end. */
 class ReminderWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
     override suspend fun doWork(): Result {
@@ -140,6 +147,15 @@ class WorkScheduler(private val context: Context) {
                 .build(),
         )
         wm.enqueueUniquePeriodicWork(
+            PRE_OWNED_WORK,
+            ExistingPeriodicWorkPolicy.UPDATE,
+            PeriodicWorkRequestBuilder<PreOwnedWorker>(12, TimeUnit.HOURS)
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).setRequiresBatteryNotLow(true).build())
+                .setInitialDelay(20, TimeUnit.MINUTES)
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.MINUTES)
+                .build(),
+        )
+        wm.enqueueUniquePeriodicWork(
             IMAGE_WORK,
             ExistingPeriodicWorkPolicy.KEEP,
             PeriodicWorkRequestBuilder<WatchImageWorker>(1, TimeUnit.DAYS)
@@ -196,5 +212,6 @@ class WorkScheduler(private val context: Context) {
         const val IMAGE_WORK = "watch-images"
         const val BACKUP_WORK = "google-backup"
         const val RELEASE_WORK = "new-releases"
+        const val PRE_OWNED_WORK = "pre-owned"
     }
 }

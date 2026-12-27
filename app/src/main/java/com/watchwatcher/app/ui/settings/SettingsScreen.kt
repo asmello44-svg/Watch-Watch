@@ -126,6 +126,7 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
     fun notifyNews(v: Boolean) = io { s.setNotifyNews(v) }
     fun notifyMyBrands(v: Boolean) = io { s.setNotifyMyBrandsOnly(v) }
     fun notifyService(v: Boolean) = io { s.setNotifyService(v) }
+    fun notifyPreOwned(v: Boolean) = io { s.setNotifyPreOwned(v) }
     fun threshold(p: Int) = io { s.setSaleThreshold(p) }
     fun setShopTrusted(name: String, trusted: Boolean) = io {
         s.setTrustedSellers(if (trusted) current.trustedSellers + name else current.trustedSellers - name)
@@ -278,6 +279,7 @@ fun SettingsScreen(notificationsAllowed: Boolean, onRequestNotifications: () -> 
                     }
                     Toggle("Price drops & targets", null, s.notifyPriceDrops, vm::notifyDrops)
                     Toggle("Sales at reputable shops", "Brand boutiques, your dealer and the other shops below", s.notifySales, vm::notifySales)
+                    Toggle("Wanted watches, pre-owned", "When one is in stock at Analog:Shift", s.notifyPreOwned, vm::notifyPreOwned)
                     Toggle("Launches & news", "New releases and stories about watches you follow", s.notifyNews, vm::notifyNews)
                     Toggle("Only brands I own or want", "Skip general launch alerts", s.notifyLaunchesOnlyForMyBrands, vm::notifyMyBrands)
                     Toggle("Service & warranty reminders", null, s.notifyServiceReminders, vm::notifyService)

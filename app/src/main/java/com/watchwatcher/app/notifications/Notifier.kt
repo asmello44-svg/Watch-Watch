@@ -19,8 +19,11 @@ import com.watchwatcher.app.data.db.CatalogWatchEntity
 import com.watchwatcher.app.data.db.CollectionItemEntity
 import com.watchwatcher.app.data.db.NewsArticleEntity
 import com.watchwatcher.app.data.db.PriceTrackerEntity
+import com.watchwatcher.app.data.preowned.PreOwnedWatch
 import com.watchwatcher.app.data.price.DealAnalyzer
 import com.watchwatcher.app.data.price.DealEvent
+import com.watchwatcher.app.data.price.Money
+import com.watchwatcher.app.data.price.Shops
 
 /** Where a notification tap should take the user. Encoded into the launch intent. */
 sealed interface DeepLink {
@@ -30,6 +33,8 @@ sealed interface DeepLink {
     data class Url(val url: String) : DeepLink
     data object News : DeepLink
     data object Prices : DeepLink
+    /** The Pre-owned part of the Prices tab, showing what's on the Wanted list. */
+    data object PreOwned : DeepLink
     data object Collection : DeepLink
     data object Wanted : DeepLink
     data object Discover : DeepLink
@@ -41,6 +46,7 @@ sealed interface DeepLink {
         is Url -> "url:$url"
         News -> "news"
         Prices -> "prices"
+        PreOwned -> "preowned"
         Collection -> "collection"
         Wanted -> "wanted"
         Discover -> "discover"
@@ -60,6 +66,7 @@ sealed interface DeepLink {
                 "url" -> value.takeIf { it.startsWith("http") }?.let(::Url)
                 "news" -> News
                 "prices" -> Prices
+                "preowned" -> PreOwned
                 "collection" -> Collection
                 "wanted" -> Wanted
                 "discover" -> Discover
@@ -89,6 +96,10 @@ class Notifier(private val context: Context) {
                 },
                 NotificationChannel(CHANNEL_SALE, "Sales & deals", NotificationManager.IMPORTANCE_HIGH).apply {
                     description = "When a reputable shop puts a watch you track or want on sale"
+                    group = GROUP_PRICES
+                },
+                NotificationChannel(CHANNEL_PRE_OWNED, "Pre-owned arrivals", NotificationManager.IMPORTANCE_HIGH).apply {
+                    description = "When a watch on your Wanted list is in stock at Analog:Shift"
                     group = GROUP_PRICES
                 },
                 NotificationChannel(CHANNEL_NEWS, "Launches & news", NotificationManager.IMPORTANCE_DEFAULT).apply {
@@ -174,6 +185,40 @@ class Notifier(private val context: Context) {
         post(NOTIF_RELEASE_DIGEST, base(CHANNEL_NEWS, title, text, DeepLink.Discover).setStyle(style).setNumber(watches.size))
     }
 
+    /** Watches on the Wanted list that a pre-owned dealer has in stock. Returns whether it was shown. */
+    fun preOwnedArrivals(watches: List<PreOwnedWatch>, currency: String): Boolean {
+        if (watches.isEmpty() || !channelEnabled(CHANNEL_PRE_OWNED)) return false
+        val shop = Shops.ANALOG_SHIFT.name
+        val first = watches.first()
+        fun line(w: PreOwnedWatch) = "${w.fullName} · ${Money.format(w.price, currency)}"
+        if (watches.size == 1) {
+            val reference = first.reference.takeIf { it.isNotBlank() }?.let { "Ref. $it" }
+            // Without a reference it was recognised by its name alone, so it may be another version.
+            val text = listOfNotNull(Money.format(first.price, currency), "pre-owned at $shop", reference ?: "check the reference before you buy").joinToString(" · ")
+            return post(
+                NOTIF_PRE_OWNED_BASE + (first.id.hashCode() and 0xFFFF),
+                base(CHANNEL_PRE_OWNED, "On your Wanted list: ${first.fullName}", text, DeepLink.Url(first.url))
+                    .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
+                    .setPriority(NotificationCompat.PRIORITY_HIGH)
+                    .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                    .addAction(0, "See it", pendingIntent(DeepLink.Url(first.url), first.url.hashCode()))
+                    .addAction(0, "Pre-owned in the app", pendingIntent(DeepLink.PreOwned, DeepLink.PreOwned.encode().hashCode())),
+            )
+        }
+        val title = "${watches.size} watches from your Wanted list, pre-owned"
+        val style = NotificationCompat.InboxStyle().setBigContentTitle(title)
+        watches.take(6).forEach { style.addLine(line(it)) }
+        style.setSummaryText(if (watches.size > 6) "+${watches.size - 6} more at $shop" else "At $shop")
+        return post(
+            NOTIF_PRE_OWNED_DIGEST,
+            base(CHANNEL_PRE_OWNED, title, line(first), DeepLink.PreOwned)
+                .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setStyle(style)
+                .setNumber(watches.size),
+        )
+    }
+
     fun serviceReminder(items: List<CollectionItemEntity>) {
         if (items.isEmpty()) return
         val title = if (items.size == 1) "Service due: ${items.first().displayName}" else "${items.size} watches are due for service"
@@ -234,6 +279,7 @@ class Notifier(private val context: Context) {
     companion object {
         const val CHANNEL_PRICE = "price_alerts"
         const val CHANNEL_SALE = "sales"
+        const val CHANNEL_PRE_OWNED = "pre_owned"
         const val CHANNEL_NEWS = "news"
         const val CHANNEL_REMINDERS = "reminders"
         const val CHANNEL_PUSH = "push"
@@ -248,5 +294,7 @@ class Notifier(private val context: Context) {
         private const val NOTIF_RELEASE_BASE = 400_000
         private const val NOTIF_RELEASE_DIGEST = 4
         private const val NOTIF_WARRANTY = 5
+        private const val NOTIF_PRE_OWNED_BASE = 500_000
+        private const val NOTIF_PRE_OWNED_DIGEST = 6
     }
 }

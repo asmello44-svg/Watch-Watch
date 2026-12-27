@@ -43,8 +43,8 @@ import androidx.lifecycle.viewModelScope
 import com.watchwatcher.app.data.catalog.CatalogWatchDto
 import com.watchwatcher.app.data.catalog.SearchNormalizer
 import com.watchwatcher.app.data.db.OwnershipStatus
+import com.watchwatcher.app.data.preowned.PreOwnedAlerts
 import com.watchwatcher.app.data.preowned.PreOwnedStock
-import com.watchwatcher.app.data.preowned.PreOwnedStore
 import com.watchwatcher.app.data.preowned.PreOwnedWatch
 import com.watchwatcher.app.data.price.Money
 import com.watchwatcher.app.data.price.Shop
@@ -120,16 +120,13 @@ class PreOwnedViewModel(private val c: AppContainer) : ViewModel() {
 
     private val facts = combine(
         loaded.map { it.stock }.distinctUntilChanged(),
-        c.collection.items.map { items -> items.filter { it.status == OwnershipStatus.WISHLIST }.map { Triple(it.brand, it.model, it.reference) } }.distinctUntilChanged(),
+        c.collection.items.map { items -> items.filter { it.status == OwnershipStatus.WISHLIST }.map { PreOwnedAlerts.Wish(it.brand, it.model, it.reference) } }.distinctUntilChanged(),
     ) { stock, wishes ->
         val all = stock?.watches.orEmpty()
-        val byBrand = wishes.groupBy { SearchNormalizer.normalize(it.first) }
         Facts(
             stock,
             brands = all.groupingBy { it.brand }.eachCount().toList().sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first }),
-            wanted = if (byBrand.isEmpty()) emptySet() else all.filter { w ->
-                byBrand[SearchNormalizer.normalize(w.brand)].orEmpty().any { (brand, model, reference) -> PreOwnedStore.isSameWatch(w, brand, model, reference) }
-            }.mapTo(HashSet()) { it.id },
+            wanted = PreOwnedAlerts.wantedIn(all, wishes).mapTo(HashSet()) { it.id },
         )
     }
 
@@ -177,10 +174,14 @@ class PreOwnedViewModel(private val c: AppContainer) : ViewModel() {
     fun setBrand(brand: String?) = choices.update { it.copy(brand = brand) }
     fun toggleVintage() = choices.update { it.copy(vintage = !it.vintage) }
     fun toggleWanted() = choices.update { it.copy(wanted = !it.wanted) }
+
+    /** Only what's on the Wanted list, whatever was picked before: where a notification leads. */
+    fun showWanted() = choices.update { PreOwnedChoices(wanted = true) }
     fun setQuery(query: String) = choices.update { it.copy(query = query) }
 
     /** Puts the model on the Wanted list, and follows this very listing's price as well. */
     fun want(w: PreOwnedWatch) = viewModelScope.launch {
+        c.settings.markPreOwnedKnown(w.id)
         val known = w.reference.takeIf { it.isNotBlank() }?.let { c.catalog.findByReference(w.brand, it) }
         val id = known?.id ?: c.catalog.addCustom(CatalogWatchDto(brand = w.brand, model = w.name, reference = w.reference, imageUrl = w.imageUrl))
         val entry = known ?: c.catalog.get(id) ?: return@launch
@@ -240,7 +241,8 @@ internal fun LazyGridScope.preOwnedSection(state: PreOwnedUiState, query: String
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             // Not a lazy row: that would keep its place when the Wanted chip arrives, leaving it out of sight.
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (state.wanted.isNotEmpty()) FilterChip(ch.wanted, { vm.toggleWanted() }, { Text("On your Wanted list · ${state.wanted.size}") })
+                // Stays while it's on, also once the last match is sold: it's the only way to turn it off.
+                if (state.wanted.isNotEmpty() || ch.wanted) FilterChip(ch.wanted, { vm.toggleWanted() }, { Text("On your Wanted list · ${state.wanted.size}") })
                 PreOwnedSort.entries.forEach { s -> FilterChip(ch.sort == s, { vm.setSort(s) }, { Text(s.label) }) }
                 FilterChip(ch.vintage, { vm.toggleVintage() }, { Text("Vintage") })
             }

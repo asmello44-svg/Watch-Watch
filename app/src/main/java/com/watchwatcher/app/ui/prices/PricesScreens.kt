@@ -63,6 +63,7 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -109,6 +110,8 @@ fun PricesScreen(
     onTrackNew: () -> Unit,
     onOpenSettings: () -> Unit,
     onLookUp: (String) -> Unit = {},
+    // Goes up each time a notification asks for the pre-owned watches on the Wanted list.
+    preOwnedRequest: Int = 0,
 ) {
     val container = appContainer()
     val context = LocalContext.current
@@ -131,6 +134,15 @@ fun PricesScreen(
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
     LaunchedEffect(Unit) { stockVm.setQuery(stockQuery); stockVm.messages.collect { snackbar.showSnackbar(it) } }
     LaunchedEffect(preOwned) { if (preOwned) stockVm.show() }
+    var answeredRequest by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(preOwnedRequest) {
+        if (preOwnedRequest <= answeredRequest) return@LaunchedEffect
+        answeredRequest = preOwnedRequest
+        section = PricesSection.PRE_OWNED
+        stockQuery = ""
+        stockVm.showWanted()
+        stockGrid.scrollToItem(0)
+    }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),

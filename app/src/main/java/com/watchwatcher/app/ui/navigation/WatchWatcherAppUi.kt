@@ -109,6 +109,7 @@ internal class TabNavigator(
     val navs: Map<TopLevel, NavHostController>,
     private val selectedState: MutableState<TopLevel>,
     private val searchFocusState: MutableIntState,
+    private val preOwnedState: MutableIntState,
     private val onSwitch: () -> Unit,
 ) {
     val selected: TopLevel get() = selectedState.value
@@ -147,6 +148,15 @@ internal class TabNavigator(
         searchFocusState.intValue++
     }
 
+    /** Goes up each time the Prices tab should show the pre-owned watches on the Wanted list. */
+    val preOwnedRequest: Int get() = preOwnedState.intValue
+
+    /** The Pre-owned part of the Prices tab, from a notification. */
+    fun openPreOwned() = on(TopLevel.Prices) { p ->
+        if (p.previousBackStackEntry != null) p.popBackStack(p.graph.startDestinationId, inclusive = false)
+        preOwnedState.intValue++
+    }
+
     /** Back to the first screen of the tab in view, from a watch page or another screen opened on it. */
     fun toTabRoot() {
         val n = nav
@@ -166,9 +176,10 @@ fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
     val navs = TopLevel.entries.associateWith { tab -> key(tab) { rememberNavController() } }
     val selectedState = rememberSaveable { mutableStateOf(TopLevel.Collection) }
     val searchFocusState = rememberSaveable { mutableIntStateOf(0) }
+    val preOwnedState = rememberSaveable { mutableIntStateOf(0) }
     // The keyboard closes when the tab changes, instead of staying up over the tab you just opened...
     val currentKeyboard by rememberUpdatedState(keyboard)
-    val navigator = remember { TabNavigator(navs, selectedState, searchFocusState) { currentKeyboard?.hide() } }
+    val navigator = remember { TabNavigator(navs, selectedState, searchFocusState, preOwnedState) { currentKeyboard?.hide() } }
     // The share sheets, the code scanner and friends' lists work over any screen.
     SharingHost(navigate = { route -> navigator.open(route) }) { sharing -> AppTabs(commands, navs, navigator, sharing) }
 }
@@ -224,6 +235,7 @@ private fun AppTabs(commands: Flow<AppCommand>, navs: Map<TopLevel, NavHostContr
                     is DeepLink.Url -> context.openUrl(link.url)
                     DeepLink.News -> navigator.select(TopLevel.News)
                     DeepLink.Prices -> navigator.select(TopLevel.Prices)
+                    DeepLink.PreOwned -> navigator.openPreOwned()
                     DeepLink.Collection -> navigator.select(TopLevel.Collection)
                     DeepLink.Wanted -> navigator.select(TopLevel.Wanted)
                     DeepLink.Discover -> navigator.select(TopLevel.Discover)
@@ -517,6 +529,7 @@ private fun TabRootScreen(
             onTrackNew = { nav.push(e, DiscoverRoute(pickForTracking = true, focus = true)) },
             onOpenSettings = { openSettings(e) },
             onLookUp = { nav.push(e, DiscoverRoute(query = it)) },
+            preOwnedRequest = navigator.preOwnedRequest,
         )
         TopLevel.News -> NewsScreen(onOpenSettings = { openSettings(e) })
         TopLevel.Profile -> ProfileScreen(

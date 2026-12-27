@@ -3,6 +3,7 @@ package com.watchwatcher.app.di
 import java.io.File
 import com.watchwatcher.app.data.snap.PhotoTextReader
 import com.watchwatcher.app.data.snap.PlayServicesTextReader
+import com.watchwatcher.app.data.preowned.PreOwnedAlerts
 import com.watchwatcher.app.data.preowned.PreOwnedStore
 import android.content.Context
 import android.util.Log
@@ -62,6 +63,7 @@ class AppContainer(context: Context) {
         PriceRepository(http, database.priceDao(), database.collectionDao(), database.catalogDao(), settings, alerts = notifier::priceEvent)
     }
     val preOwned by lazy { PreOwnedStore(http, java.io.File(appContext.cacheDir, "pre-owned.json")) }
+    val preOwnedAlerts by lazy { PreOwnedAlerts(settings, { database.collectionDao().getAll() }, { preOwned.latest() }, notifier::preOwnedArrivals) }
     val news by lazy { NewsRepository(http, database.newsDao(), settings) }
     val reviews by lazy { ReviewRepository(http) }
     val guides by lazy { GuideRepository(appContext) }

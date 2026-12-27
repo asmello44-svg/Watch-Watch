@@ -51,6 +51,8 @@ data class AppSettings(
     val notifyNews: Boolean = true,
     val notifyLaunchesOnlyForMyBrands: Boolean = false,
     val notifyServiceReminders: Boolean = true,
+    /** Tell the user when a watch they want is in stock at Analog:Shift. */
+    val notifyPreOwned: Boolean = true,
     val saleThresholdPercent: Int = 5,
     /** Reputable shops (directory names plus names the user adds). */
     val trustedSellers: Set<String> = Shops.DEFAULT_NAMES,
@@ -118,6 +120,7 @@ class SettingsRepository(private val context: Context) {
         val notifyNews = booleanPreferencesKey("notify_news")
         val notifyMyBrandsOnly = booleanPreferencesKey("notify_my_brands_only")
         val notifyService = booleanPreferencesKey("notify_service")
+        val notifyPreOwned = booleanPreferencesKey("notify_pre_owned")
         val saleThreshold = intPreferencesKey("sale_threshold")
         val trustedSellers = stringSetPreferencesKey("trusted_sellers")
         val shopSites = stringSetPreferencesKey("shop_sites")
@@ -139,6 +142,8 @@ class SettingsRepository(private val context: Context) {
         val recentReleases = stringPreferencesKey("recent_releases")
         /** "itemId:warrantyUntil" for warranties already announced as ending soon. */
         val warrantyNotified = stringSetPreferencesKey("warranty_notified")
+        /** Ids of Analog:Shift listings already announced (or added to Wanted from the shop itself). */
+        val preOwnedNotified = stringSetPreferencesKey("pre_owned_notified")
         val catalogVersion = intPreferencesKey("catalog_version")
         val fcmToken = stringPreferencesKey("fcm_token")
         val onboardingDone = booleanPreferencesKey("onboarding_done")
@@ -169,6 +174,7 @@ class SettingsRepository(private val context: Context) {
             notifyNews = p[Keys.notifyNews] ?: d.notifyNews,
             notifyLaunchesOnlyForMyBrands = p[Keys.notifyMyBrandsOnly] ?: d.notifyLaunchesOnlyForMyBrands,
             notifyServiceReminders = p[Keys.notifyService] ?: d.notifyServiceReminders,
+            notifyPreOwned = p[Keys.notifyPreOwned] ?: d.notifyPreOwned,
             saleThresholdPercent = p[Keys.saleThreshold] ?: d.saleThresholdPercent,
             trustedSellers = p[Keys.trustedSellers]?.let { Shops.withNewShops(it, p[Keys.knownShops]) } ?: d.trustedSellers,
             shopSites = p[Keys.shopSites] ?: d.shopSites,
@@ -247,6 +253,24 @@ class SettingsRepository(private val context: Context) {
         it[Keys.warrantyNotified] = it[Keys.warrantyNotified].orEmpty().intersect(current) + announced
     }
 
+    /** Of these Analog:Shift listings, the ones not announced yet. */
+    suspend fun newPreOwnedNotices(listings: Set<Long>): Set<Long> {
+        val known = context.dataStore.data.first()[Keys.preOwnedNotified].orEmpty()
+        return listings.filterTo(HashSet()) { it.toString() !in known }
+    }
+
+    /**
+     * Records [announced] as shown, and forgets listings that have left the shop. As with warranties,
+     * call it only for a notification that was really shown.
+     */
+    suspend fun recordPreOwnedNotices(inStock: Set<Long>, announced: Set<Long>) = edit { p ->
+        val known = p[Keys.preOwnedNotified].orEmpty().filterTo(HashSet()) { it.toLongOrNull() in inStock }
+        p[Keys.preOwnedNotified] = known + announced.map { it.toString() }
+    }
+
+    /** The user already knows this listing: they picked it in the shop themselves. */
+    suspend fun markPreOwnedKnown(listing: Long) = edit { it[Keys.preOwnedNotified] = it[Keys.preOwnedNotified].orEmpty() + listing.toString() }
+
     suspend fun setThemeMode(mode: ThemeMode) = edit { it[Keys.themeMode] = mode.name }
     suspend fun setPalette(palette: AppPalette) = edit { it[Keys.palette] = palette.name }
     suspend fun setColorStyle(style: ColorStyle) = edit { it[Keys.colorStyle] = style.name }
@@ -258,6 +282,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setNotifyNews(v: Boolean) = edit { it[Keys.notifyNews] = v }
     suspend fun setNotifyMyBrandsOnly(v: Boolean) = edit { it[Keys.notifyMyBrandsOnly] = v }
     suspend fun setNotifyService(v: Boolean) = edit { it[Keys.notifyService] = v }
+    suspend fun setNotifyPreOwned(v: Boolean) = edit { it[Keys.notifyPreOwned] = v }
     suspend fun setSaleThreshold(percent: Int) = edit { it[Keys.saleThreshold] = percent }
     suspend fun setTrustedSellers(sellers: Set<String>) = edit {
         it[Keys.trustedSellers] = sellers
@@ -314,6 +339,7 @@ class SettingsRepository(private val context: Context) {
             notifyNews = s.notifyNews,
             notifyLaunchesOnlyForMyBrands = s.notifyLaunchesOnlyForMyBrands,
             notifyServiceReminders = s.notifyServiceReminders,
+            notifyPreOwned = s.notifyPreOwned,
             saleThresholdPercent = s.saleThresholdPercent,
             trustedSellers = s.trustedSellers,
             knownShops = Shops.DEFAULT_NAMES,
@@ -342,6 +368,7 @@ class SettingsRepository(private val context: Context) {
         p[Keys.notifyNews] = b.notifyNews
         p[Keys.notifyMyBrandsOnly] = b.notifyLaunchesOnlyForMyBrands
         p[Keys.notifyService] = b.notifyServiceReminders
+        b.notifyPreOwned?.let { p[Keys.notifyPreOwned] = it }
         p[Keys.saleThreshold] = b.saleThresholdPercent
         // Shops added to the app after the backup was made are switched on, as after an update.
         p[Keys.trustedSellers] = b.trustedSellers

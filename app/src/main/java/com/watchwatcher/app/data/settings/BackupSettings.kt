@@ -34,4 +34,6 @@ data class BackupSettings(
     /** Who the user's shared lists come from. Null in older backups, and until the user shares a list. */
     val shareName: String? = null,
     val shareId: String? = null,
+    /** Null in backups made before pre-owned alerts; restoring one keeps this device's choice. */
+    val notifyPreOwned: Boolean? = null,
 )

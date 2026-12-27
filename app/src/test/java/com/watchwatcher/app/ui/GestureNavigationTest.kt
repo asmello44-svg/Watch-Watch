@@ -1,5 +1,6 @@
 package com.watchwatcher.app.ui
 
+import android.content.Intent
 import android.view.KeyEvent
 import androidx.compose.ui.test.junit4.ComposeTestRule
 import androidx.compose.ui.semantics.SemanticsActions
@@ -30,6 +31,7 @@ import androidx.activity.BackEventCompat
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
 import androidx.work.testing.WorkManagerTestInitHelper
 import coil3.ImageLoader
 import coil3.SingletonImageLoader
@@ -37,10 +39,15 @@ import com.watchwatcher.app.MainActivity
 import com.watchwatcher.app.WatchWatcherApp
 import com.watchwatcher.app.data.db.CollectionItemEntity
 import com.watchwatcher.app.data.db.OwnershipStatus
+import com.watchwatcher.app.data.net.Http
+import com.watchwatcher.app.data.preowned.PreOwnedStock
+import com.watchwatcher.app.data.preowned.PreOwnedWatch
+import com.watchwatcher.app.notifications.DeepLink
 import com.watchwatcher.app.ui.common.PhotoZoom
 import com.watchwatcher.app.ui.common.SwipeDecision
 import com.watchwatcher.app.ui.navigation.ScreenMotion
 import androidx.compose.ui.geometry.Offset
+import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -528,6 +535,45 @@ class GestureNavigationTest {
             compose.waitUntil(10_000) {
                 runBlocking { app.container.database.collectionDao().getAll() }.any { it.reference.contains("126710BLRO") && it.status == OwnershipStatus.OWNED }
             }
+        }
+    }
+
+    @Test
+    fun `a pre-owned alert opens the Pre-owned section on the wanted watches`() {
+        fun used(id: Long, brand: String, name: String, reference: String) = PreOwnedWatch(id, brand, name, 9_000.0, url = "https://www.analogshift.com/products/w$id", reference = reference)
+        val saved = File(app.cacheDir, "pre-owned.json")
+        saved.writeText(
+            Http.json.encodeToString(
+                PreOwnedStock.serializer(),
+                PreOwnedStock(System.currentTimeMillis(), "USD", listOf(used(1, "Patek Philippe", "Aquanaut", "5167A-001"), used(2, "Rolex", "Submariner 'Date'", "126610LN"))),
+            ),
+        )
+        fun tap() = Intent(app, MainActivity::class.java).putExtra(DeepLink.EXTRA, DeepLink.PreOwned.encode())
+        try {
+            // From a closed app.
+            ActivityScenario.launch<MainActivity>(tap()).use { scenario ->
+                compose.waitForText("2 watches in stock")
+                compose.waitForText("Submariner 'Date'")
+                assertTrue(compose.onAllNodesWithText("Aquanaut").fetchSemanticsNodes().isEmpty())
+                // The rest of the stock is one tap away, and stays in view: the alert was answered.
+                compose.clickText("On your Wanted list · 1", exact = true)
+                compose.waitForText("Aquanaut")
+                compose.clickText("Tracking", exact = true)
+                compose.waitForText("Price tracker")
+                compose.clickText("Profile", exact = true)
+                compose.waitForText("Prices followed")
+                compose.clickText("Prices", exact = true)
+                compose.waitForText("Price tracker")
+                // Another alert, with the app open on another tab.
+                compose.clickText("Profile", exact = true)
+                compose.waitForText("Prices followed")
+                scenario.onActivity { InstrumentationRegistry.getInstrumentation().callActivityOnNewIntent(it, tap()) }
+                compose.waitForText("2 watches in stock")
+                compose.waitForText("Submariner 'Date'")
+                compose.waitUntilGone("Aquanaut")
+            }
+        } finally {
+            saved.delete()
         }
     }
 

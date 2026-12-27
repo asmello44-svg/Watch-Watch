@@ -151,7 +151,8 @@ class PreOwnedStore(
                 return wanted == stated || shortFor(wanted, stated) || shortFor(stated, wanted)
             }
             val name = SearchNormalizer.tokens(stock.name).toSet()
-            val words = SearchNormalizer.tokens(model).filter { it.length > 1 }
+            // A lone letter says little, but a number is the model: a Lange 1 isn't a Lange 1815.
+            val words = SearchNormalizer.tokens(model).filter { it.length > 1 || it[0].isDigit() }
             return words.isNotEmpty() && words.all { it in name }
         }
     }
