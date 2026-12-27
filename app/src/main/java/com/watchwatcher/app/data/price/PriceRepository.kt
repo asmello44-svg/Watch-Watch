@@ -143,7 +143,8 @@ class PriceRepository(
         val sites = shopSites(s).filter { it.brand == null || it.brand == brand }
         // The user's preferred dealer's listings come first; the rest keep their order.
         return shops.browse(term, sites, fallbackCurrency = s.currency)
-            .sortedByDescending { Shops.isPreferredOffer(it.seller, it.url, brand.orEmpty(), s.dealer) }
+            .filterNot { ExcludedSources.matches(it.seller, it.url, it.title) }
+            .sortedByDescending { s.isYourDealer(it.seller, it.url, brand.orEmpty()) }
     }
 
     suspend fun refreshAll(): List<RefreshOutcome> = dao.enabledTrackers().mapNotNull { refresh(it) }
@@ -176,6 +177,11 @@ class PriceRepository(
                     .let { offers -> if (src.id == "listings" || src.id == "official") offers else offers.filter { OfferFilter.isRelevant(it.title, query, it.matchText) } }
             }
         }.flatMap { it.await() }
+            .map { offer ->
+                // Everything a pre-owned specialist sells is pre-owned, even where the listing doesn't say so.
+                if (!offer.isPreOwned && Shops.match(offer.seller, offer.url)?.type == ShopType.PRE_OWNED) offer.copy(condition = Condition.PRE_OWNED) else offer
+            }
+            .filterNot { it.isPreOwned && tracker.condition == ConditionFilter.NEW }
 
         // Only reputable businesses are kept: marketplace and unknown sellers are dropped entirely.
         // Prices in another currency can't be compared with the rest, so they are left out too.
@@ -184,7 +190,7 @@ class PriceRepository(
         val cleaned = OfferFilter.withoutOutliers(sameCurrency)
             .distinctBy { it.url }
             .mapNotNull { offer ->
-                if (ExcludedSources.matches(offer.seller, offer.url)) return@mapNotNull null
+                if (ExcludedSources.matches(offer.seller, offer.url, offer.title)) return@mapNotNull null
                 val verdict = ReputableSellers.evaluate(offer, s.trustedSellers + s.shopSites)
                 if (!verdict.reputable) return@mapNotNull null
                 PriceOfferEntity(
@@ -265,6 +271,7 @@ class PriceRepository(
                 // Brand stores may price in the visitor's currency, so they are asked rather than assumed.
                 it.name, it.domains.first(), userAdded = false, currency = it.currency.takeIf { _ -> it.type != ShopType.BOUTIQUE },
                 brand = it.authorizedBrands.singleOrNull()?.takeIf { _ -> it.type == ShopType.BOUTIQUE },
+                preOwned = it.type == ShopType.PRE_OWNED,
             )
         } +
             s.shopSites.map { domain -> ShopSite(Urls.host("https://$domain") ?: domain, domain, userAdded = true) }
@@ -289,7 +296,10 @@ class PriceRepository(
                     brandPreferred,
                 )
             }
-            return listOfNotNull(official) + Shops.forBrand(brand, trusted, preferred).filter { it != store }.take(8).map { shop ->
+            // Pre-owned specialists have a list of their own, unless one is the user's dealer.
+            val dealers = Shops.forBrand(brand, trusted, preferred)
+                .filter { it != store && (it.type != ShopType.PRE_OWNED || Shops.isPreferred(it, brand, preferred)) }
+            return listOfNotNull(official) + dealers.take(8).map { shop ->
                 QuickLink(
                     shop.name,
                     shop.searchLink(q),
@@ -298,6 +308,21 @@ class PriceRepository(
                         else -> shop.type.label + (shop.location?.let { " · $it" } ?: "")
                     },
                     preferred = Shops.isPreferred(shop, brand, preferred),
+                )
+            }
+        }
+
+        /** Where to buy it pre-owned: [preferred] ([Shops.effectivePreOwned]) first, then the other trusted dealers. */
+        fun preOwnedLinks(brand: String, model: String, reference: String, trusted: Set<String>, preferred: String = ""): List<QuickLink> {
+            val q = listOf(brand, reference.ifBlank { model }).joinToString(" ").trim()
+            return Shops.preOwnedFor(brand, trusted, preferred).map { shop ->
+                val specialist = shop.type == ShopType.PRE_OWNED
+                QuickLink(
+                    shop.name,
+                    // A dealer of new watches would otherwise show those first.
+                    shop.searchLink(if (specialist) q else "$q pre-owned"),
+                    listOfNotNull(if (specialist) shop.type.label else "Certified pre-owned", shop.location, shop.note).joinToString(" · "),
+                    preferred = shop.name == preferred,
                 )
             }
         }

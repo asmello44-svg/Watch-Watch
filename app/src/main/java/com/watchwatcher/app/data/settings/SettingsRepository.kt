@@ -1,5 +1,6 @@
 package com.watchwatcher.app.data.settings
 
+import kotlinx.coroutines.flow.distinctUntilChanged
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -50,6 +51,8 @@ data class AppSettings(
     val notifyNews: Boolean = true,
     val notifyLaunchesOnlyForMyBrands: Boolean = false,
     val notifyServiceReminders: Boolean = true,
+    /** Tell the user when a watch they want is in stock at Analog:Shift. */
+    val notifyPreOwned: Boolean = true,
     val saleThresholdPercent: Int = 5,
     /** Reputable shops (directory names plus names the user adds). */
     val trustedSellers: Set<String> = Shops.DEFAULT_NAMES,
@@ -57,6 +60,7 @@ data class AppSettings(
     val shopSites: Set<String> = emptySet(),
     /** Dealer listed first wherever a watch can be bought: a shop name, [Shops.BRAND_STORE_CHOICE], or blank for none. */
     val preferredDealer: String = Shops.DEFAULT_PREFERRED,
+    val preferredPreOwned: String = Shops.DEFAULT_PRE_OWNED,
     val disabledFeedIds: Set<String> = emptySet(),
     val customFeeds: Set<String> = emptySet(),
     val newsKeywords: Set<String> = emptySet(),
@@ -74,6 +78,8 @@ data class AppSettings(
     /** The Google account backups go to, or blank when signed out. */
     val googleEmail: String = "",
     val googleName: String = "",
+    /** The name friends see on a list shared from here. Blank until the user shares one. */
+    val shareName: String = "",
     val lastBackupAt: Long = 0,
     /** Hash of what was last uploaded, so unchanged data isn't sent again. */
     val backupHash: String = "",
@@ -87,6 +93,13 @@ data class AppSettings(
     val hasYoutube: Boolean get() = youtubeApiKey.isNotBlank()
     /** The preferred dealer in effect; blank when none, or when it's switched off in the user's shops. */
     val dealer: String by lazy { Shops.effectivePreferred(preferredDealer, trustedSellers) }
+
+    /** Where the user looks first for pre-owned watches; empty when they have no preference. */
+    val preOwnedDealer: String by lazy { Shops.effectivePreOwned(preferredPreOwned, trustedSellers) }
+
+    /** Whether a price comes from one of the user's two preferred dealers. */
+    fun isYourDealer(seller: String?, url: String?, brand: String): Boolean =
+        Shops.isPreferredOffer(seller, url, brand, dealer) || Shops.isPreferredOffer(seller, url, brand, preOwnedDealer)
 }
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -107,10 +120,12 @@ class SettingsRepository(private val context: Context) {
         val notifyNews = booleanPreferencesKey("notify_news")
         val notifyMyBrandsOnly = booleanPreferencesKey("notify_my_brands_only")
         val notifyService = booleanPreferencesKey("notify_service")
+        val notifyPreOwned = booleanPreferencesKey("notify_pre_owned")
         val saleThreshold = intPreferencesKey("sale_threshold")
         val trustedSellers = stringSetPreferencesKey("trusted_sellers")
         val shopSites = stringSetPreferencesKey("shop_sites")
         val preferredDealer = stringPreferencesKey("preferred_dealer")
+        val preferredPreOwned = stringPreferencesKey("preferred_pre_owned_dealer")
         val knownShops = stringSetPreferencesKey("known_shops")
         val disabledFeeds = stringSetPreferencesKey("disabled_feeds")
         val customFeeds = stringSetPreferencesKey("custom_feeds")
@@ -127,12 +142,16 @@ class SettingsRepository(private val context: Context) {
         val recentReleases = stringPreferencesKey("recent_releases")
         /** "itemId:warrantyUntil" for warranties already announced as ending soon. */
         val warrantyNotified = stringSetPreferencesKey("warranty_notified")
+        /** Ids of Analog:Shift listings already announced (or added to Wanted from the shop itself). */
+        val preOwnedNotified = stringSetPreferencesKey("pre_owned_notified")
         val catalogVersion = intPreferencesKey("catalog_version")
         val fcmToken = stringPreferencesKey("fcm_token")
         val onboardingDone = booleanPreferencesKey("onboarding_done")
         val shopsHintDismissed = booleanPreferencesKey("shops_hint_dismissed")
         val googleEmail = stringPreferencesKey("google_email")
         val googleName = stringPreferencesKey("google_name")
+        val shareName = stringPreferencesKey("share_name")
+        val shareId = stringPreferencesKey("share_id")
         val lastBackupAt = longPreferencesKey("last_backup_at")
         val backupHash = stringPreferencesKey("backup_hash")
         val backupRemoteModified = stringPreferencesKey("backup_remote_modified")
@@ -140,6 +159,7 @@ class SettingsRepository(private val context: Context) {
         val backupConflict = booleanPreferencesKey("backup_conflict")
     }
 
+    /** Emits when a setting changes, not every time something else is written to the same file. */
     val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
         val d = AppSettings()
         AppSettings(
@@ -154,10 +174,12 @@ class SettingsRepository(private val context: Context) {
             notifyNews = p[Keys.notifyNews] ?: d.notifyNews,
             notifyLaunchesOnlyForMyBrands = p[Keys.notifyMyBrandsOnly] ?: d.notifyLaunchesOnlyForMyBrands,
             notifyServiceReminders = p[Keys.notifyService] ?: d.notifyServiceReminders,
+            notifyPreOwned = p[Keys.notifyPreOwned] ?: d.notifyPreOwned,
             saleThresholdPercent = p[Keys.saleThreshold] ?: d.saleThresholdPercent,
             trustedSellers = p[Keys.trustedSellers]?.let { Shops.withNewShops(it, p[Keys.knownShops]) } ?: d.trustedSellers,
             shopSites = p[Keys.shopSites] ?: d.shopSites,
             preferredDealer = p[Keys.preferredDealer] ?: d.preferredDealer,
+            preferredPreOwned = p[Keys.preferredPreOwned] ?: d.preferredPreOwned,
             disabledFeedIds = p[Keys.disabledFeeds] ?: d.disabledFeedIds,
             customFeeds = p[Keys.customFeeds] ?: d.customFeeds,
             newsKeywords = p[Keys.newsKeywords] ?: d.newsKeywords,
@@ -173,33 +195,45 @@ class SettingsRepository(private val context: Context) {
             shopsHintDismissed = p[Keys.shopsHintDismissed] ?: d.shopsHintDismissed,
             googleEmail = p[Keys.googleEmail] ?: d.googleEmail,
             googleName = p[Keys.googleName] ?: d.googleName,
+            shareName = p[Keys.shareName] ?: d.shareName,
             lastBackupAt = p[Keys.lastBackupAt] ?: d.lastBackupAt,
             backupHash = p[Keys.backupHash] ?: d.backupHash,
             backupRemoteModified = p[Keys.backupRemoteModified] ?: d.backupRemoteModified,
             backupError = p[Keys.backupError] ?: d.backupError,
             backupConflict = p[Keys.backupConflict] ?: d.backupConflict,
         )
-    }
+    }.distinctUntilChanged()
 
     suspend fun current(): AppSettings = settings.first()
 
     /** Watches added by the new-release check, newest first. */
     val recentReleases: Flow<List<String>> = context.dataStore.data.map { p ->
         p[Keys.recentReleases].orEmpty().lines().filter { it.isNotBlank() }
-    }
+    }.distinctUntilChanged()
 
     suspend fun releaseMarks(): Map<String, Long> = context.dataStore.data.first()[Keys.releaseMarks].orEmpty()
         .mapNotNull { e -> e.split('\t').takeIf { it.size == 2 }?.let { (b, t) -> t.toLongOrNull()?.let { b to it } } }
         .toMap()
 
-    suspend fun setReleaseMarks(marks: Map<String, Long>, checkedAt: Long) = edit {
-        it[Keys.releaseMarks] = marks.map { (b, t) -> "$b\t$t" }.toSet()
-        it[Keys.lastReleaseCheck] = checkedAt
+    /** Remembers how far one store's list has been read. */
+    suspend fun setReleaseMark(brand: String, mark: Long) = edit { p ->
+        p[Keys.releaseMarks] = p[Keys.releaseMarks].orEmpty().filterNot { it.startsWith("$brand\t") }.toSet() + "$brand\t$mark"
     }
+
+    suspend fun setReleasesChecked(at: Long) = edit { it[Keys.lastReleaseCheck] = at }
 
     suspend fun addRecentReleases(ids: List<String>) = edit {
         val current = it[Keys.recentReleases].orEmpty().lines().filter { l -> l.isNotBlank() }
         it[Keys.recentReleases] = (ids.reversed() + current).distinct().take(MAX_RECENT_RELEASES).joinToString("\n")
+    }
+
+    suspend fun setShareName(name: String) = edit { it[Keys.shareName] = name.trim() }
+
+    /** A made-up id for this user's shared lists, so a friend's app replaces the old list with the new one. */
+    suspend fun shareId(): String {
+        context.dataStore.data.first()[Keys.shareId]?.let { return it }
+        edit { if (it[Keys.shareId] == null) it[Keys.shareId] = java.util.UUID.randomUUID().toString().replace("-", "").take(12) }
+        return context.dataStore.data.first()[Keys.shareId].orEmpty()
     }
 
     suspend fun setAutoAddReleases(v: Boolean) = edit { it[Keys.autoAddReleases] = v }
@@ -219,6 +253,24 @@ class SettingsRepository(private val context: Context) {
         it[Keys.warrantyNotified] = it[Keys.warrantyNotified].orEmpty().intersect(current) + announced
     }
 
+    /** Of these Analog:Shift listings, the ones not announced yet. */
+    suspend fun newPreOwnedNotices(listings: Set<Long>): Set<Long> {
+        val known = context.dataStore.data.first()[Keys.preOwnedNotified].orEmpty()
+        return listings.filterTo(HashSet()) { it.toString() !in known }
+    }
+
+    /**
+     * Records [announced] as shown, and forgets listings that have left the shop. As with warranties,
+     * call it only for a notification that was really shown.
+     */
+    suspend fun recordPreOwnedNotices(inStock: Set<Long>, announced: Set<Long>) = edit { p ->
+        val known = p[Keys.preOwnedNotified].orEmpty().filterTo(HashSet()) { it.toLongOrNull() in inStock }
+        p[Keys.preOwnedNotified] = known + announced.map { it.toString() }
+    }
+
+    /** The user already knows this listing: they picked it in the shop themselves. */
+    suspend fun markPreOwnedKnown(listing: Long) = edit { it[Keys.preOwnedNotified] = it[Keys.preOwnedNotified].orEmpty() + listing.toString() }
+
     suspend fun setThemeMode(mode: ThemeMode) = edit { it[Keys.themeMode] = mode.name }
     suspend fun setPalette(palette: AppPalette) = edit { it[Keys.palette] = palette.name }
     suspend fun setColorStyle(style: ColorStyle) = edit { it[Keys.colorStyle] = style.name }
@@ -230,6 +282,7 @@ class SettingsRepository(private val context: Context) {
     suspend fun setNotifyNews(v: Boolean) = edit { it[Keys.notifyNews] = v }
     suspend fun setNotifyMyBrandsOnly(v: Boolean) = edit { it[Keys.notifyMyBrandsOnly] = v }
     suspend fun setNotifyService(v: Boolean) = edit { it[Keys.notifyService] = v }
+    suspend fun setNotifyPreOwned(v: Boolean) = edit { it[Keys.notifyPreOwned] = v }
     suspend fun setSaleThreshold(percent: Int) = edit { it[Keys.saleThreshold] = percent }
     suspend fun setTrustedSellers(sellers: Set<String>) = edit {
         it[Keys.trustedSellers] = sellers
@@ -237,6 +290,7 @@ class SettingsRepository(private val context: Context) {
     }
     suspend fun setShopSites(domains: Set<String>) = edit { it[Keys.shopSites] = domains }
     suspend fun setPreferredDealer(dealer: String) = edit { it[Keys.preferredDealer] = dealer }
+    suspend fun setPreferredPreOwned(dealer: String) = edit { it[Keys.preferredPreOwned] = dealer }
 
     /** Back to the built-in shop directory: every directory shop on, and shops the user added removed. */
     suspend fun resetShops() = edit {
@@ -246,7 +300,6 @@ class SettingsRepository(private val context: Context) {
     }
     suspend fun dismissShopsHint() = edit { it[Keys.shopsHintDismissed] = true }
     suspend fun setNewsKeywords(keywords: Set<String>) = edit { it[Keys.newsKeywords] = keywords }
-    suspend fun setCustomFeeds(urls: Set<String>) = edit { it[Keys.customFeeds] = urls }
     suspend fun setSerpApiKey(key: String) = edit { it[Keys.serpApiKey] = key.trim() }
     suspend fun setYoutubeApiKey(key: String) = edit { it[Keys.youtubeApiKey] = key.trim() }
     suspend fun setCatalogUrl(url: String) = edit { it[Keys.catalogUrl] = url.trim() }
@@ -286,16 +339,20 @@ class SettingsRepository(private val context: Context) {
             notifyNews = s.notifyNews,
             notifyLaunchesOnlyForMyBrands = s.notifyLaunchesOnlyForMyBrands,
             notifyServiceReminders = s.notifyServiceReminders,
+            notifyPreOwned = s.notifyPreOwned,
             saleThresholdPercent = s.saleThresholdPercent,
             trustedSellers = s.trustedSellers,
             knownShops = Shops.DEFAULT_NAMES,
             shopSites = s.shopSites,
             preferredDealer = s.preferredDealer,
+            preferredPreOwned = s.preferredPreOwned,
             disabledFeedIds = s.disabledFeedIds,
             customFeeds = s.customFeeds,
             newsKeywords = s.newsKeywords,
             catalogUrl = s.catalogUrl,
             autoAddReleases = s.autoAddReleases,
+            shareName = s.shareName.ifBlank { null },
+            shareId = context.dataStore.data.first()[Keys.shareId],
         )
     }
 
@@ -311,17 +368,21 @@ class SettingsRepository(private val context: Context) {
         p[Keys.notifyNews] = b.notifyNews
         p[Keys.notifyMyBrandsOnly] = b.notifyLaunchesOnlyForMyBrands
         p[Keys.notifyService] = b.notifyServiceReminders
+        b.notifyPreOwned?.let { p[Keys.notifyPreOwned] = it }
         p[Keys.saleThreshold] = b.saleThresholdPercent
         // Shops added to the app after the backup was made are switched on, as after an update.
         p[Keys.trustedSellers] = b.trustedSellers
         p[Keys.knownShops] = b.knownShops
         p[Keys.shopSites] = b.shopSites
         b.preferredDealer?.let { p[Keys.preferredDealer] = it }
+        b.preferredPreOwned?.let { p[Keys.preferredPreOwned] = it }
         p[Keys.disabledFeeds] = b.disabledFeedIds
         p[Keys.customFeeds] = b.customFeeds
         p[Keys.newsKeywords] = b.newsKeywords
         if (b.catalogUrl.isNotBlank()) p[Keys.catalogUrl] = b.catalogUrl
         b.autoAddReleases?.let { p[Keys.autoAddReleases] = it }
+        b.shareName?.let { p[Keys.shareName] = it }
+        b.shareId?.let { p[Keys.shareId] = it }
     }
 
     suspend fun setGoogleAccount(email: String, name: String) = edit {

@@ -52,45 +52,36 @@ class NewReleaseFinder(
 
     /** Checks every store and returns the watches it added, oldest first. */
     suspend fun check(now: Long = System.currentTimeMillis()): List<CatalogWatchEntity> {
-        val pages = mutableListOf<Pair<ReleaseStore, List<StoreProduct>?>>()
-        var throttled = false
+        val marks = settings.releaseMarks()
+        val added = mutableListOf<CatalogWatchEntity>()
         for ((i, store) in stores().withIndex()) {
-            // Once Shopify says "too many requests", the rest would get the same answer: they wait for tomorrow.
-            if (throttled) {
-                pages += store to null
-                continue
-            }
             if (i > 0 && spacingMs > 0) delay(spacingMs)
-            val page = try {
+            val (currency, products) = try {
                 latest(store)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: HttpException) {
-                if (e.code == 429) throttled = true
-                null
+                // Once Shopify says "too many requests", the rest would get the same answer: they wait for tomorrow.
+                if (e.code == 429) break
+                continue
             } catch (e: Exception) {
-                null
+                continue // An unreachable store keeps its place and is caught up on next time.
             }
-            pages += if (page == null) store to null else store.copy(currency = page.first) to page.second
+            added += addNew(store.copy(currency = currency), products, marks[store.brand])
         }
-        val marks = settings.releaseMarks()
-        val newMarks = marks.toMutableMap()
-        val added = mutableListOf<CatalogWatchEntity>()
-        for ((store, products) in pages) {
-            // An unreachable store keeps its place and is caught up on next time.
-            if (products == null) continue
-            val newest = products.maxOfOrNull { it.publishedAt } ?: continue
-            val mark = marks[store.brand]
-            if (mark != null) {
-                // Oldest first; a members-only "exclusive access" copy after the public listing of the same watch.
-                products.filter { isNewRelease(it, mark, store.currency) }
-                    .sortedWith(compareBy<StoreProduct>({ EARLY_ACCESS.containsMatchIn(it.title) }, { it.publishedAt }))
-                    .forEach { p -> catalog.addRelease(toDto(store, publicListing(p, products, store.brand)))?.let(added::add) }
-            }
-            newMarks[store.brand] = maxOf(mark ?: 0L, newest)
-        }
-        settings.setReleaseMarks(newMarks, now)
+        settings.setReleasesChecked(now)
+        return added
+    }
+
+    /** Adds what [store] published after [mark], and remembers where its list now stands: a check that's cut short loses nothing. */
+    private suspend fun addNew(store: ReleaseStore, products: List<StoreProduct>, mark: Long?): List<CatalogWatchEntity> {
+        val newest = products.maxOfOrNull { it.publishedAt } ?: return emptyList()
+        // Oldest first; a members-only "exclusive access" copy after the public listing of the same watch.
+        val added = if (mark == null) emptyList() else products.filter { isNewRelease(it, mark, store.currency) }
+            .sortedWith(compareBy<StoreProduct>({ EARLY_ACCESS.containsMatchIn(it.title) }, { it.publishedAt }))
+            .mapNotNull { p -> catalog.addRelease(toDto(store, publicListing(p, products, store.brand))) }
         if (added.isNotEmpty()) settings.addRecentReleases(added.map { it.id })
+        if (newest > (mark ?: 0L)) settings.setReleaseMark(store.brand, newest)
         return added
     }
 

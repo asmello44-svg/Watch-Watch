@@ -220,7 +220,6 @@ class ManufacturerSpecsService(
         private val SKIP_SITEMAP = listOf("image", "video", "blog", "news", "article", "store-locator", "stores", "retailer", "press")
 
         /** Quick check that a pasted string is a web page. */
-        fun isWebUrl(text: String): Boolean = Regex("^https?://\\S+$").matches(text.trim())
 
         fun firstUrlIn(text: String): String? = Regex("https?://\\S+").find(text)?.value?.trimEnd('.', ',', ')', '"')
     }

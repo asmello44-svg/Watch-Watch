@@ -1,5 +1,9 @@
 package com.watchwatcher.app.ui.common
 
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,15 +37,20 @@ import com.watchwatcher.app.data.settings.AppSettings
 fun WhereToBuy(brand: String, model: String, reference: String, modifier: Modifier = Modifier, limit: Int = 6) {
     val settings by appContainer().settings.settings.collectAsStateWithLifecycle(AppSettings())
     val context = LocalContext.current
-    val links = PriceRepository.shopLinks(brand, model, reference, settings.trustedSellers, settings.dealer).take(limit)
-    if (links.isEmpty()) return
+    var preOwned by rememberSaveable { mutableStateOf(false) }
+    val links = remember(brand, model, reference, preOwned, settings.trustedSellers, settings.dealer, settings.preOwnedDealer) {
+        if (preOwned) PriceRepository.preOwnedLinks(brand, model, reference, settings.trustedSellers, settings.preOwnedDealer)
+        else PriceRepository.shopLinks(brand, model, reference, settings.trustedSellers, settings.dealer)
+    }.take(limit)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Where to buy", style = MaterialTheme.typography.titleMediumEmphasized)
         Text(
-            "Reputable shops only: brand boutiques, authorized dealers and established pre-owned dealers.",
+            if (preOwned) "Pre-owned from specialists and authorized dealers. Never marketplaces, where anyone can list a watch."
+            else "Reputable shops only: brand boutiques and authorized dealers.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        ConnectedChoice(listOf(false, true), preOwned, { if (it) "Pre-owned" else "New" }, { preOwned = it }, Modifier.fillMaxWidth())
         links.forEach { link ->
             Surface(
                 onClick = { context.openUrl(link.url) },
@@ -53,7 +62,7 @@ fun WhereToBuy(brand: String, model: String, reference: String, modifier: Modifi
                     Icon(if (link.preferred) Icons.Outlined.Verified else Icons.Outlined.Storefront, null)
                     Column(Modifier.weight(1f)) {
                         Text(
-                            if (link.preferred) "${link.name} · Your dealer" else link.name,
+                            if (link.preferred) "${link.name} · Your ${if (preOwned) "pre-owned dealer" else "dealer"}" else link.name,
                             style = MaterialTheme.typography.titleSmall,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,

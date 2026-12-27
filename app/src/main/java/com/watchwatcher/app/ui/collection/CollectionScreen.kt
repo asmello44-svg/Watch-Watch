@@ -1,5 +1,10 @@
 package com.watchwatcher.app.ui.collection
 
+import androidx.compose.material.icons.outlined.DocumentScanner
+import com.watchwatcher.app.ui.share.ShareTarget
+import com.watchwatcher.app.ui.share.LocalSharing
+import androidx.compose.material.icons.outlined.QrCode2
+import androidx.compose.material.icons.outlined.Share
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -107,7 +112,8 @@ import com.watchwatcher.app.ui.common.LocalTabInView
 @Composable
 fun CollectionScreen(
     onOpenItem: (Long) -> Unit,
-    onAddManual: (wishlist: Boolean) -> Unit,
+    onAddManual: () -> Unit,
+    onSnap: () -> Unit,
     onSearch: () -> Unit,
     onImport: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -116,6 +122,7 @@ fun CollectionScreen(
 ) {
     val container = appContainer()
     val vm: CollectionViewModel = viewModel { CollectionViewModel(container) }
+    val sharing = LocalSharing.current
     val state by vm.state.collectAsStateWithLifecycle()
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     var fabExpanded by rememberSaveable { mutableStateOf(false) }
@@ -134,6 +141,9 @@ fun CollectionScreen(
                     Text(if (s.ownedCount == 0) "$greeting · start your watch box" else "$greeting · ${s.ownedCount} ${if (s.ownedCount == 1) "watch" else "watches"}")
                 },
                 actions = {
+                    if (state.stats.ownedCount > 0) {
+                        IconButton(onClick = { sharing?.open(ShareTarget.MyList(wanted = false)) }) { Icon(Icons.Outlined.Share, "Share my watches") }
+                    }
                     SortMenu(state.sort, vm::setSort)
                     IconButton(onClick = onOpenSettings) { Icon(Icons.Outlined.Settings, "Settings") }
                 },
@@ -171,7 +181,12 @@ fun CollectionScreen(
                     text = { Text("Import from a website link") },
                 )
                 FloatingActionButtonMenuItem(
-                    onClick = { fabExpanded = false; onAddManual(false) },
+                    onClick = { fabExpanded = false; onSnap() },
+                    icon = { Icon(Icons.Outlined.DocumentScanner, null) },
+                    text = { Text("Snap its card or receipt") },
+                )
+                FloatingActionButtonMenuItem(
+                    onClick = { fabExpanded = false; onAddManual() },
                     icon = { Icon(Icons.Outlined.EditNote, null) },
                     text = { Text("Add manually") },
                 )
@@ -255,6 +270,8 @@ fun CollectionScreen(
                             val worn = item.id in state.stats.wornToday
                             add(MenuAction(if (worn) "Not worn today" else "Wear it today", if (worn) Icons.Outlined.CheckCircle else Icons.Outlined.Watch) { vm.toggleWorn(item.id) })
                         }
+                        add(MenuAction("Share", Icons.Outlined.Share) { sharing?.watch(item.id) })
+                        add(MenuAction("Show QR code", Icons.Outlined.QrCode2) { sharing?.qr(item.id) })
                         add(MenuAction("Edit details", Icons.Outlined.Edit) { onEditItem(item.id) })
                         add(MenuAction("Compare", Icons.AutoMirrored.Outlined.CompareArrows) { onCompare("item:${item.id}") })
                         when (item.status) {

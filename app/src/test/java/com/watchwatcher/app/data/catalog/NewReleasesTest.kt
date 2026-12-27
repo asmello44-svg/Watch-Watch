@@ -1,5 +1,6 @@
 package com.watchwatcher.app.data.catalog
 
+import kotlinx.coroutines.withTimeoutOrNull
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -116,6 +117,27 @@ class NewReleasesTest {
         assertEquals("stops asking after the first refusal", 1, server.requestCount - before)
         val marks = settings.releaseMarks()
         assertTrue("stores not read keep their place", listOf("Throttled A", "Throttled B", "Throttled C").none { it in marks })
+    }
+
+    @Test
+    fun `a check that's cut short keeps what it already did`() = runBlocking {
+        val brand = "Cutshort"
+        storePage = page(oldWatch)
+        finder(brand).check()
+        storePage = page(product("new-one", "Cutshort New One Watch", "2026-12-06T09:00:00-05:00"), oldWatch)
+        MockWebServer().use { silent ->
+            silent.enqueue(MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.NO_RESPONSE))
+            silent.start()
+            val two = NewReleaseFinder(
+                Http(OkHttpClient.Builder().proxy(Proxy.NO_PROXY).build()), catalog, settings,
+                stores = { listOf(ReleaseStore(brand, server.url("/").toString(), "USD"), ReleaseStore("Silent", silent.url("/").toString(), "USD")) },
+                spacingMs = 0,
+            )
+            // Android stops background work that takes too long, here while the second store keeps it waiting.
+            assertEquals(null, withTimeoutOrNull(3_000) { two.check() })
+        }
+        assertEquals(listOf("New One"), settings.recentReleases.first().mapNotNull { catalog.get(it) }.filter { it.brand == brand }.map { it.model })
+        assertTrue("isn't announced or added again", finder(brand).check().isEmpty())
     }
 
     @Test

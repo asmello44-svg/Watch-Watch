@@ -20,7 +20,7 @@ object Manufacturers {
         Manufacturer("Vacheron Constantin", "www.vacheron-constantin.com"),
         Manufacturer("A. Lange & Söhne", "www.alange-soehne.com", listOf("A. Lange & Sohne", "Lange")),
         Manufacturer("IWC", "www.iwc.com", listOf("IWC Schaffhausen")),
-        Manufacturer("Jaeger-LeCoultre", "www.jaeger-lecoultre.com", listOf("JLC")),
+        Manufacturer("Jaeger-LeCoultre", "www.jaeger-lecoultre.com", listOf("JLC", "Jaeger LeCoultre")),
         Manufacturer("Panerai", "www.panerai.com"),
         Manufacturer("Breitling", "www.breitling.com"),
         Manufacturer("Hublot", "www.hublot.com"),
@@ -38,6 +38,8 @@ object Manufacturers {
         Manufacturer("Junghans", "www.junghans.de"),
         Manufacturer("Chopard", "www.chopard.com"),
         Manufacturer("Montblanc", "www.montblanc.com"),
+        Manufacturer("Bulgari", "www.bulgari.com", listOf("Bvlgari")),
+        Manufacturer("Universal Genève", "www.universalgeneve.com", listOf("Universal Geneve")),
         Manufacturer("Ulysse Nardin", "www.ulysse-nardin.com"),
         Manufacturer("Girard-Perregaux", "www.girard-perregaux.com"),
         Manufacturer("H. Moser & Cie", "www.h-moser.com", listOf("Moser")),
@@ -55,6 +57,26 @@ object Manufacturers {
         Manufacturer("Doxa", "www.doxawatches.com"),
         Manufacturer("Christopher Ward", "www.christopherward.com"),
         Manufacturer("Baltic", "baltic-watches.com", listOf("Baltic Watches")),
+        Manufacturer("Accutron", "www.accutronwatch.com"),
+        Manufacturer("Alpina", "alpinawatches.com", listOf("Alpina Watches")),
+        Manufacturer("Arnold & Son", "www.arnoldandson.com", listOf("Arnold and Son")),
+        Manufacturer("Ball", "www.ballwatch.com", listOf("Ball Watch", "Ball Watch Company")),
+        Manufacturer("Baume & Mercier", "www.baume-et-mercier.com", listOf("Baume et Mercier", "Baume and Mercier")),
+        Manufacturer("Chanel", "www.chanel.com"),
+        Manufacturer("Gallet", "www.gallet.com"),
+        Manufacturer("Laco", "www.laco.de"),
+        Manufacturer("Louis Erard", "www.louiserard.com"),
+        Manufacturer("Marathon", "www.marathonwatch.com", listOf("Marathon Watch")),
+        Manufacturer("Maurice Lacroix", "www.mauricelacroix.com"),
+        Manufacturer("MB&F", "www.mbandf.com", listOf("MB and F", "MBF")),
+        Manufacturer("MeisterSinger", "meistersinger.com"),
+        Manufacturer("Mühle Glashütte", "www.muehle-glashuette.de", listOf("Muehle Glashuette", "Mühle")),
+        Manufacturer("Orient", "www.orientwatchusa.com", listOf("Orient Star", "Orient Watch")),
+        Manufacturer("Parmigiani Fleurier", "www.parmigiani.com", listOf("Parmigiani")),
+        Manufacturer("Raymond Weil", "www.raymond-weil.com"),
+        Manufacturer("RGM", "www.rgmwatches.com", listOf("RGM Watch Co.")),
+        Manufacturer("Squale", "www.squale.ch"),
+        Manufacturer("Victorinox", "www.victorinox.com", listOf("Victorinox Swiss Army", "Swiss Army")),
         // Independent microbrands that sell direct from their own stores.
         Manufacturer("Trafford Watch Co.", "www.traffordwatchco.com", listOf("Trafford", "Trafford Watch Company", "Trafford Watch Co")),
         Manufacturer("Wren", "wrenwatches.com", listOf("Wren Watches")),
@@ -159,15 +181,22 @@ object Manufacturers {
     fun detect(text: String): Manufacturer? {
         val t = " " + SearchNormalizer.normalize(text) + " "
         if (t.isBlank()) return null
-        return all.sortedByDescending { it.brand.length }.firstOrNull { m ->
-            (listOf(m.brand) + m.aliases).any { name -> t.contains(" " + SearchNormalizer.normalize(name) + " ") }
-        }
+        return namesLongestFirst.firstOrNull { (name, _) -> t.contains(name) }?.second
     }
 
     fun forBrand(brand: String): Manufacturer? {
         val b = SearchNormalizer.normalize(brand)
-        return all.firstOrNull { m ->
-            SearchNormalizer.normalize(m.brand) == b || m.aliases.any { SearchNormalizer.normalize(it) == b }
-        } ?: all.firstOrNull { m -> b.startsWith(SearchNormalizer.normalize(m.brand)) }
+        byName[b]?.let { return it }
+        // Stores add to the name: "Rolex Certified Pre-Owned", "rolexv7". "Balling" isn't Ball, though.
+        return brandKeys.firstOrNull { (key, _) -> b.startsWith(key) && b.substring(key.length).substringBefore(' ').length <= 3 }?.second
+    }
+
+    // Worked out once: every watch in the database is looked up here when the database is built.
+    private val byName: Map<String, Manufacturer> by lazy {
+        buildMap { for (m in all) for (name in listOf(m.brand) + m.aliases) putIfAbsent(SearchNormalizer.normalize(name), m) }
+    }
+    private val brandKeys: List<Pair<String, Manufacturer>> by lazy { all.map { SearchNormalizer.normalize(it.brand) to it }.sortedByDescending { it.first.length } }
+    private val namesLongestFirst: List<Pair<String, Manufacturer>> by lazy {
+        all.sortedByDescending { it.brand.length }.flatMap { m -> (listOf(m.brand) + m.aliases).map { " " + SearchNormalizer.normalize(it) + " " to m } }
     }
 }

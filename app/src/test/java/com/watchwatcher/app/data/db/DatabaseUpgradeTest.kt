@@ -123,6 +123,28 @@ class DatabaseUpgradeTest {
         }
     }
 
+    @Test
+    fun `a version 4 database gains friends`() = runBlocking {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val name = "upgrade-test-4.db"
+        context.deleteDatabase(name)
+        createOldDatabase(context, name, version = 4) { db ->
+            db.execSQL(
+                "INSERT INTO collection_items (id, brand, model, reference, status, hasBox, hasPapers, addedAt, certifications, extras) " +
+                    "VALUES (3, 'Oris', 'Aquis', '', 'OWNED', 1, 1, 1, '[]', '[]')",
+            )
+        }
+        val room = Room.databaseBuilder(context, WatchDatabase::class.java, name).allowMainThreadQueries().build()
+        try {
+            assertEquals("Aquis", room.collectionDao().get(3)!!.model)
+            room.friendDao().insert(FriendEntity(shareId = "a1", name = "Alex", watches = "{}", sharedAt = 1))
+            assertEquals("Alex", room.friendDao().all().single().name)
+        } finally {
+            room.close()
+            context.deleteDatabase(name)
+        }
+    }
+
     /** Builds a database file with an older schema, exactly as Room exported it, then lets [fill] add rows. */
     private fun createOldDatabase(context: Context, name: String, version: Int, fill: (SQLiteDatabase) -> Unit) {
         val schema = Json.parseToJsonElement(File("schemas/com.watchwatcher.app.data.db.WatchDatabase/$version.json").readText())

@@ -80,6 +80,7 @@ fun EditItemScreen(
     catalogId: String?,
     wishlist: Boolean,
     prefill: String,
+    openCamera: Boolean,
     onDone: (savedItemId: Long?) -> Unit,
 ) {
     val container = appContainer()
@@ -116,6 +117,7 @@ fun EditItemScreen(
                 Modifier.readableWidth(760.dp).fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
+                if (state.isNew) SnapPanel(state.snap, vm, canKeep = f.status != OwnershipStatus.WISHLIST, openCamera = openCamera)
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.CenterVertically) {
                     WatchArt(f.brand.ifBlank { "?" }, f.imageUri, Modifier.size(112.dp), shape = MaterialTheme.shapes.extraLarge)
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -180,6 +182,7 @@ fun EditItemScreen(
                     }
 
                     SectionHeader("Papers & authenticity", Modifier.padding(horizontal = 0.dp), subtitle = "For your records, a sale, or an insurance claim")
+                    if (!state.isNew) SnapPanel(state.snap, vm, canKeep = true)
                     Field("Serial number", f.serialNumber) { v -> vm.update { it.copy(serialNumber = v) } }
                     ChoiceChips("Condition", CONDITIONS, setOfNotNull(f.condition.ifBlank { null })) { c ->
                         vm.update { it.copy(condition = if (it.condition == c) "" else c) }

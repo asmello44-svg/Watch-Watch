@@ -4,6 +4,7 @@ import androidx.room.withTransaction
 import com.watchwatcher.app.data.db.AccuracyReadingEntity
 import com.watchwatcher.app.data.db.CatalogWatchEntity
 import com.watchwatcher.app.data.db.CollectionItemEntity
+import com.watchwatcher.app.data.db.FriendEntity
 import com.watchwatcher.app.data.db.NewsArticleEntity
 import com.watchwatcher.app.data.db.OwnershipStatus
 import com.watchwatcher.app.data.db.PricePointEntity
@@ -30,6 +31,8 @@ data class BackupSnapshot(
     /** Watches added by hand or filled in from a brand's website, which the watch database can't bring back. */
     val myWatches: List<CatalogWatchEntity> = emptyList(),
     val savedNews: List<NewsArticleEntity> = emptyList(),
+    /** Lists friends shared. Restoring adds them to the ones already here. */
+    val friends: List<FriendEntity> = emptyList(),
     val settings: BackupSettings = BackupSettings(),
 ) {
     val counts: BackupCounts
@@ -73,6 +76,7 @@ class BackupSnapshots(private val db: WatchDatabase, private val settings: Setti
         priceHistory = db.priceDao().allHistory().sortedBy { it.id },
         myWatches = db.catalogDao().locallyEnriched().sortedBy { it.id },
         savedNews = db.newsDao().bookmarked().sortedBy { it.id },
+        friends = db.friendDao().all().sortedBy { it.id },
         settings = settings.backupSettings(),
     )
 
@@ -108,6 +112,11 @@ class BackupSnapshots(private val db: WatchDatabase, private val settings: Setti
             if (keptDocuments.isNotEmpty()) collection.insertDocuments(keptDocuments.map { it.copy(id = 0) })
             prices.insertTrackers(snapshot.trackers.map { t -> t.copy(collectionItemId = t.collectionItemId?.takeIf { it in itemIds }) })
             prices.insertPricePoints(snapshot.priceHistory.filter { it.trackerId in trackerIds }.map { it.copy(id = 0) })
+
+            snapshot.friends.forEach { f ->
+                val here = db.friendDao().byShareId(f.shareId)
+                if (here == null) db.friendDao().insert(f.copy(id = 0)) else if (here.sharedAt < f.sharedAt) db.friendDao().update(f.copy(id = here.id))
+            }
 
             val news = db.newsDao()
             news.clearBookmarks()

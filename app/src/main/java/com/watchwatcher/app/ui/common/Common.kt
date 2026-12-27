@@ -54,7 +54,9 @@ fun Context.shareText(text: String, subject: String? = null) {
 object Fmt {
     fun relative(millis: Long?): String {
         if (millis == null || millis <= 0) return "never"
-        return DateUtils.getRelativeTimeSpanString(millis, System.currentTimeMillis(), DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE).toString()
+        val now = System.currentTimeMillis()
+        if (now - millis in 0 until DateUtils.MINUTE_IN_MILLIS) return "just now"
+        return DateUtils.getRelativeTimeSpanString(millis, now, DateUtils.MINUTE_IN_MILLIS, DateUtils.FORMAT_ABBREV_RELATIVE).toString()
     }
 
     fun date(millis: Long?): String = millis?.let { DateFormat.getDateInstance(DateFormat.MEDIUM).format(Date(it)) } ?: "—"

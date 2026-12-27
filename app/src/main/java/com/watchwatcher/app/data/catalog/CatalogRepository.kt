@@ -1,9 +1,9 @@
 package com.watchwatcher.app.data.catalog
 
+import com.watchwatcher.app.data.snap.KnownReference
 import android.content.Context
 import com.watchwatcher.app.data.db.CatalogDao
 import com.watchwatcher.app.data.db.CatalogWatchEntity
-import com.watchwatcher.app.data.db.FeaturedKey
 import com.watchwatcher.app.data.net.Http
 import com.watchwatcher.app.data.net.HttpException
 import com.watchwatcher.app.data.settings.SettingsRepository
@@ -16,6 +16,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.json.decodeFromStream
 
 data class CatalogSyncResult(val added: Int, val updated: Int, val version: Int)
 
@@ -57,17 +59,8 @@ class CatalogRepository(
     val brands: Flow<List<String>> = dao.observeBrands()
     val count: Flow<Int> = dao.observeCount()
     /** One watch per brand, newest releases first, only watches with a picture. */
-    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    fun featured(limit: Int = 12): Flow<List<CatalogWatchEntity>> = dao.observeFeaturedKeys()
-        .map { featuredIds(it, limit) }
-        .distinctUntilChanged()
-        .flatMapLatest { ids ->
-            if (ids.isEmpty()) flowOf(emptyList()) else dao.observeByIds(ids).map { found ->
-                val byId = found.associateBy { it.id }
-                ids.mapNotNull { byId[it] }
-            }
-        }
-        .distinctUntilChanged()
+    fun featured(limit: Int = 12): Flow<List<CatalogWatchEntity>> = dao.observeFeatured(limit).distinctUntilChanged()
+
     /** Watches added by the new-release check, newest first. */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val newReleases: Flow<List<CatalogWatchEntity>> = settings.recentReleases.flatMapLatest { ids ->
@@ -82,17 +75,27 @@ class CatalogRepository(
 
     /** Loads the bundled seed catalog on first launch (and when the bundled file is newer). */
     suspend fun ensureSeeded() = withContext(Dispatchers.IO) {
-        val bundled = runCatching {
-            context.assets.open(BUNDLED_ASSET).bufferedReader().use { it.readText() }
-        }.getOrNull() ?: return@withContext
-        val file = Http.json.decodeFromString(CatalogFile.serializer(), bundled)
         val current = settings.current()
+        // The version is in the first line or two. Reading only that keeps every later launch from parsing the whole list.
+        if (current.catalogVersion > 0 && dao.count() > 0) {
+            val version = runCatching { bundledVersion() }.getOrNull()
+            if (version != null && version <= current.catalogVersion) return@withContext
+        }
+        // Straight from the file: reading it into a string first would double the memory it takes.
+        @OptIn(ExperimentalSerializationApi::class)
+        val file = context.assets.open(BUNDLED_ASSET).buffered().use { Http.json.decodeFromStream(CatalogFile.serializer(), it) }
         if (dao.count() == 0 || file.version > current.catalogVersion) {
             merge(file, CatalogWatchEntity.SOURCE_BUNDLED)
             if (file.version > current.catalogVersion) {
                 settings.setCatalogSynced(current.lastCatalogSync, file.version)
             }
         }
+    }
+
+    private fun bundledVersion(): Int? = context.assets.open(BUNDLED_ASSET).bufferedReader().use { reader ->
+        val start = CharArray(200)
+        val read = reader.read(start)
+        if (read <= 0) null else VERSION.find(String(start, 0, read))?.groupValues?.get(1)?.toIntOrNull()
     }
 
     /**
@@ -102,7 +105,7 @@ class CatalogRepository(
     suspend fun syncRemote(): CatalogSyncResult {
         val s = settings.current()
         val file = try {
-            Http.json.decodeFromString(CatalogFile.serializer(), http.get(s.catalogUrl))
+            Http.json.decodeFromString(CatalogFile.serializer(), http.get(s.catalogUrl, maxBytes = MAX_CATALOG_BYTES))
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -123,22 +126,26 @@ class CatalogRepository(
         val protectedIds = dao.locallyEnrichedIds().toSet()
         var added = 0
         var updated = 0
-        val toWrite = file.watches.mapNotNull { dto ->
-            val entity = dto.toEntity(source)
-            val existing = dao.get(entity.id)
-            when {
-                existing == null -> { added++; entity }
-                entity.id in protectedIds -> null // keep manufacturer/user enriched data
-                else -> {
-                    val merged = entity.copy(
-                        imageUrl = entity.imageUrl ?: existing.imageUrl,
-                        manufacturerUrl = entity.manufacturerUrl ?: existing.manufacturerUrl,
-                        extraSpecs = existing.extraSpecs + entity.extraSpecs,
-                        specsFetchedAt = existing.specsFetchedAt,
-                        imageCheckedAt = existing.imageCheckedAt,
-                    )
-                    // Where the entry came from (bundled or remote) is bookkeeping, not a change to the watch.
-                    if (merged.sameWatchAs(existing)) null else merged.also { updated++ }
+        // A few hundred at a time: one lookup per watch would be thousands of queries.
+        val toWrite = file.watches.chunked(MERGE_CHUNK).flatMap { chunk ->
+            val entities = chunk.map { it.toEntity(source) }
+            val known = dao.getAll(entities.map { it.id }).associateBy { it.id }
+            entities.mapNotNull { entity ->
+                val existing = known[entity.id]
+                when {
+                    existing == null -> { added++; entity }
+                    entity.id in protectedIds -> null // keep manufacturer/user enriched data
+                    else -> {
+                        val merged = entity.copy(
+                            imageUrl = entity.imageUrl ?: existing.imageUrl,
+                            manufacturerUrl = entity.manufacturerUrl ?: existing.manufacturerUrl,
+                            extraSpecs = existing.extraSpecs + entity.extraSpecs,
+                            specsFetchedAt = existing.specsFetchedAt,
+                            imageCheckedAt = existing.imageCheckedAt,
+                        )
+                        // Where the entry came from (bundled or remote) is bookkeeping, not a change to the watch.
+                        if (merged.sameWatchAs(existing)) null else merged.also { updated++ }
+                    }
                 }
             }
         }
@@ -162,29 +169,18 @@ class CatalogRepository(
                 if (hits.isNotEmpty()) return@withContext hits.take(limit)
             }
             val tokens = SearchNormalizer.tokens(query)
-            val candidates = if (tokens.isEmpty()) {
-                if (filters == CatalogFilters()) return@withContext emptyList()
-                dao.all()
-            } else {
-                // "126610-LN" and "126610LN" are the same reference: look up the compact form too.
-                val longest = tokens.maxBy { it.length }
-                val compactLongest = SearchNormalizer.compact(longest)
-                val byToken = dao.searchByToken(longest)
-                if (compactLongest.length >= 4 && compactLongest != longest) (byToken + dao.searchByToken(compactLongest)).distinctBy { it.id } else byToken
-            }
+            if (tokens.isEmpty() && filters == CatalogFilters()) return@withContext emptyList()
             val compactQuery = SearchNormalizer.compact(query)
-            candidates
-                .filter { w ->
-                    tokens.all { t -> w.searchText.contains(t) || SearchNormalizer.compact(t).let { c -> c.isNotEmpty() && w.searchText.contains(c) } } ||
-                        (compactQuery.length >= 4 && SearchNormalizer.compact(w.reference).contains(compactQuery))
-                }
-                .filter(filters::matches)
-                .sortedWith(
-                    compareByDescending<CatalogWatchEntity> { score(it, tokens, compactQuery) }
-                        .thenBy { it.brand }
-                        .thenBy { it.model },
-                )
-                .take(limit)
+            val found = dao.findKeys(CatalogQuery.build(tokens, compactQuery, filters, limit))
+            val ranked = found.map { it to score(it, tokens, compactQuery) }
+                .sortedWith(compareByDescending<Pair<CatalogKey, Int>> { it.second }.thenBy { it.first.brand }.thenBy { it.first.model })
+            // "sub" is the start of many brands' watches: each gets its turn, so no brand's range fills the screen.
+            val inTurn = if (tokens.isEmpty() || compactQuery.length > UNFINISHED) ranked else
+                ranked.groupBy { it.second }.flatMap { (_, equals) -> takingTurns(equals) { it.first.brand } }
+            val ids = inTurn.take(limit)
+                .map { it.first.id }
+            val byId = dao.getAll(ids).associateBy { it.id }
+            ids.mapNotNull { byId[it] }
         }
 
     /** Brands, collections and nicknames that match what the user is typing. */
@@ -198,6 +194,7 @@ class CatalogRepository(
             .map { SearchSuggestion(SuggestionKind.BRAND, it, it, "") }
         val collections = pairs.filter { it.family != null && (starts(it.family) || SearchNormalizer.normalize("${it.brand} ${it.family}").startsWith(q)) }
             .map { SearchSuggestion(SuggestionKind.COLLECTION, "${it.brand} ${it.family}", it.brand, it.family!!) }
+            .let { all -> takingTurns(all) { it.brand.orEmpty() } }
         val nicknames = WatchNicknames.startingWith(q)
             .map { (nick, brand) -> SearchSuggestion(SuggestionKind.NICKNAME, "\u201c${nick.replaceFirstChar(Char::uppercase)}\u201d · $brand", brand, nick) }
         (brands + collections + nicknames).distinctBy { it.label }.take(limit)
@@ -215,7 +212,7 @@ class CatalogRepository(
         }
     }
 
-    private fun score(w: CatalogWatchEntity, tokens: List<String>, compactQuery: String): Int {
+    private fun score(w: CatalogKey, tokens: List<String>, compactQuery: String): Int {
         var s = 0
         val ref = SearchNormalizer.compact(w.reference)
         if (compactQuery.isNotEmpty() && ref == compactQuery) s += 100
@@ -225,12 +222,23 @@ class CatalogRepository(
         tokens.forEach { t ->
             if (brand.startsWith(t)) s += 10
             if (model.startsWith(t)) s += 8
-            if (model.split(' ').any { it == t }) s += 6
+            // A word this short is probably not finished yet: "sub" can be on its way to "submariner".
+            if (compactQuery.length > UNFINISHED && model.split(' ').any { it == t }) s += 6
         }
         return s
     }
 
     suspend fun upsert(entity: CatalogWatchEntity) = dao.upsert(entity.withSearchText())
+
+    /** Every watch's reference, to recognise one on a card. */
+    suspend fun references(): List<KnownReference> = dao.references()
+
+    /** The watch with exactly this reference, however it's punctuated. */
+    suspend fun findByReference(brand: String, reference: String): CatalogWatchEntity? {
+        val key = SearchNormalizer.compact(reference).ifEmpty { return null }
+        val maker = SearchNormalizer.normalize(brand)
+        return dao.searchByToken(key).firstOrNull { SearchNormalizer.compact(it.reference) == key && SearchNormalizer.normalize(it.brand) == maker }
+    }
 
     /**
      * Adds a watch found in its brand's store. Returns it, or null when the database already has it
@@ -299,26 +307,27 @@ class CatalogRepository(
     }
 
     companion object {
+        private val VERSION = Regex("\"version\"\\s*:\\s*(\\d+)")
+
         /** A store product's handle ("field-pro-39" in ".../en/products/field-pro-39?variant=1"), decoded and lowercased. */
         fun productHandle(url: String): String? =
             url.substringAfter("/products/", "").substringBefore('?').substringBefore('#').trimEnd('/')
                 .let { runCatching { java.net.URLDecoder.decode(it, Charsets.UTF_8.name()) }.getOrDefault(it) }
                 .lowercase().ifBlank { null }
 
-        /** One watch per brand, newest releases first. [keys] are watches with a picture. */
-        fun featuredIds(keys: List<FeaturedKey>, limit: Int): List<String> =
-            keys.sortedWith(compareByDescending<FeaturedKey> { it.year ?: 0 }.thenByDescending { it.updatedAt })
-                .distinctBy { it.brand }
-                .take(limit)
-                .map { it.id }
+        /** Up to this many characters, a search is treated as a word still being typed. */
+        private const val UNFINISHED = 3
 
-        fun featuredFrom(watches: List<CatalogWatchEntity>, limit: Int): List<CatalogWatchEntity> {
-            val byId = watches.associateBy { it.id }
-            val keys = watches.filter { !it.imageUrl.isNullOrBlank() }.map { FeaturedKey(it.id, it.brand, it.year, it.updatedAt) }
-            return featuredIds(keys, limit).map(byId::getValue)
+        /** The first of each group, then the second of each, and so on; the order is otherwise kept. */
+        internal fun <T> takingTurns(items: List<T>, group: (T) -> String): List<T> {
+            val seen = HashMap<String, Int>()
+            return items.map { it to seen.merge(group(it), 1, Int::plus)!! }.sortedBy { it.second }.map { it.first }
         }
 
         const val BUNDLED_ASSET = "catalog/watches.json"
+        /** Room for the online list to grow; a cut-off list can't be read at all. */
+        private const val MAX_CATALOG_BYTES = 32L * 1024 * 1024
+        private const val MERGE_CHUNK = 500
     }
 }
 

@@ -1,12 +1,17 @@
 package com.watchwatcher.app.data.db
 
+import com.watchwatcher.app.data.snap.KnownReference
 import androidx.room.Dao
+import com.watchwatcher.app.data.catalog.CatalogKey
 import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.RawQuery
 import androidx.room.Transaction
+import androidx.room.Update
 import androidx.room.Upsert
+import androidx.sqlite.db.SupportSQLiteQuery
 import kotlinx.coroutines.flow.Flow
 
 /** A brand and one of its collections. */
@@ -16,13 +21,12 @@ data class BrandFamily(val brand: String, val family: String?)
 data class CatalogPicture(val id: String, val imageUrl: String)
 
 /** What choosing the featured watches needs, without loading every watch's details. */
-data class FeaturedKey(val id: String, val brand: String, val year: Int?, val updatedAt: Long)
 
 @Dao
 interface CatalogDao {
     /**
      * Pictures of the catalog watches in the collection, the Wanted list or a price tracker.
-     * Small on purpose: the list screens only need these few, not all ~1,400 watches.
+     * Small on purpose: the list screens only need these few, not the whole database.
      */
     @Query(
         """SELECT id, imageUrl FROM catalog_watches WHERE imageUrl IS NOT NULL AND imageUrl != ''
@@ -30,8 +34,19 @@ interface CatalogDao {
     )
     fun observeLinkedPictures(): Flow<List<CatalogPicture>>
 
-    @Query("SELECT id, brand, year, updatedAt FROM catalog_watches WHERE imageUrl IS NOT NULL AND imageUrl != ''")
-    fun observeFeaturedKeys(): Flow<List<FeaturedKey>>
+    /**
+     * One watch per brand, the brand's newest with a picture, newest first. With MAX(), SQLite takes the other
+     * columns from the row that has it. The year counts first; when the entry was written breaks ties.
+     */
+    @Query(
+        """SELECT * FROM catalog_watches WHERE id IN (
+            SELECT id FROM (
+                SELECT id, MAX(COALESCE(year, 0) * 100000000000000 + updatedAt) AS newest FROM catalog_watches
+                WHERE imageUrl IS NOT NULL AND imageUrl != '' GROUP BY brand ORDER BY newest DESC LIMIT :limit
+            )
+        ) ORDER BY COALESCE(year, 0) DESC, updatedAt DESC, brand""",
+    )
+    fun observeFeatured(limit: Int): Flow<List<CatalogWatchEntity>>
 
     @Query("SELECT * FROM catalog_watches WHERE id = :id")
     fun observe(id: String): Flow<CatalogWatchEntity?>
@@ -42,8 +57,15 @@ interface CatalogDao {
     @Query("SELECT * FROM catalog_watches WHERE searchText LIKE '%' || :token || '%' LIMIT 400")
     suspend fun searchByToken(token: String): List<CatalogWatchEntity>
 
+    /** The watches a search finds, with just enough to rank them: see [com.watchwatcher.app.data.catalog.CatalogQuery]. */
+    @RawQuery
+    suspend fun findKeys(query: SupportSQLiteQuery): List<CatalogKey>
+
     @Query("SELECT * FROM catalog_watches WHERE brand = :brand ORDER BY model")
     fun observeByBrand(brand: String): Flow<List<CatalogWatchEntity>>
+
+    @Query("SELECT id, brand, model, reference FROM catalog_watches WHERE reference != ''")
+    suspend fun references(): List<KnownReference>
 
     @Query("SELECT DISTINCT brand FROM catalog_watches ORDER BY brand")
     fun observeBrands(): Flow<List<String>>
@@ -54,14 +76,18 @@ interface CatalogDao {
     @Query("SELECT * FROM catalog_watches")
     suspend fun all(): List<CatalogWatchEntity>
 
-    @Query("SELECT * FROM catalog_watches ORDER BY updatedAt DESC LIMIT :limit")
-    fun observeRecentlyUpdated(limit: Int): Flow<List<CatalogWatchEntity>>
-
     @Query("SELECT COUNT(*) FROM catalog_watches")
     fun observeCount(): Flow<Int>
 
     @Query("SELECT COUNT(*) FROM catalog_watches")
     suspend fun count(): Int
+
+    /** Two at most: enough to tell a watch's own page from one that several watches share. */
+    @Query("SELECT * FROM catalog_watches WHERE manufacturerUrl = :url LIMIT 2")
+    suspend fun byManufacturerUrl(url: String): List<CatalogWatchEntity>
+
+    @Query("SELECT * FROM catalog_watches WHERE id IN (:ids)")
+    suspend fun getAll(ids: List<String>): List<CatalogWatchEntity>
 
     @Query("SELECT manufacturerUrl FROM catalog_watches WHERE brand = :brand AND manufacturerUrl IS NOT NULL")
     suspend fun manufacturerUrlsFor(brand: String): List<String>
@@ -328,6 +354,30 @@ interface PriceDao {
 
     @Query("SELECT * FROM price_history ORDER BY timestamp ASC")
     fun observeAllHistory(): Flow<List<PricePointEntity>>
+}
+
+@Dao
+interface FriendDao {
+    @Query("SELECT * FROM friends ORDER BY name COLLATE NOCASE")
+    fun observeAll(): Flow<List<FriendEntity>>
+
+    @Query("SELECT * FROM friends WHERE id = :id")
+    fun observe(id: Long): Flow<FriendEntity?>
+
+    @Query("SELECT * FROM friends")
+    suspend fun all(): List<FriendEntity>
+
+    @Query("SELECT * FROM friends WHERE shareId = :shareId")
+    suspend fun byShareId(shareId: String): FriendEntity?
+
+    @Insert
+    suspend fun insert(friend: FriendEntity): Long
+
+    @Update
+    suspend fun update(friend: FriendEntity)
+
+    @Query("DELETE FROM friends WHERE id = :id")
+    suspend fun delete(id: Long)
 }
 
 @Dao

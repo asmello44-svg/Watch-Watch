@@ -113,7 +113,7 @@ class TrackerViewModel(private val c: AppContainer, private val trackerId: Long)
         c.prices.history(trackerId),
         c.settings.settings,
         refreshing,
-    ) { t, offers, history, settings, r -> TrackerUiState(true, t, offers.preferredFirst(t?.brand.orEmpty(), settings.dealer), history, settings, r) }.flowOn(Dispatchers.Default)
+    ) { t, offers, history, settings, r -> TrackerUiState(true, t, offers.preferredFirst(t?.brand.orEmpty(), settings), history, settings, r) }.flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), TrackerUiState())
 
     private fun edit(transform: (PriceTrackerEntity) -> PriceTrackerEntity) = viewModelScope.launch {

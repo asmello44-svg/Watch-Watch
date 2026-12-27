@@ -1,5 +1,10 @@
 package com.watchwatcher.app.di
 
+import java.io.File
+import com.watchwatcher.app.data.snap.PhotoTextReader
+import com.watchwatcher.app.data.snap.PlayServicesTextReader
+import com.watchwatcher.app.data.preowned.PreOwnedAlerts
+import com.watchwatcher.app.data.preowned.PreOwnedStore
 import android.content.Context
 import android.util.Log
 import com.watchwatcher.app.data.backup.BackupSnapshots
@@ -17,10 +22,16 @@ import com.watchwatcher.app.data.db.WatchDatabase
 import com.watchwatcher.app.data.net.Http
 import com.watchwatcher.app.data.news.NewsRepository
 import com.watchwatcher.app.data.price.PriceRepository
+import com.watchwatcher.app.data.guides.GuideRepository
 import com.watchwatcher.app.data.reviews.ReviewRepository
 import com.watchwatcher.app.data.settings.SettingsRepository
 import com.watchwatcher.app.data.specs.ManufacturerSpecsService
 import com.watchwatcher.app.data.specs.WatchImages
+import com.watchwatcher.app.data.share.CodeScanner
+import com.watchwatcher.app.data.share.FriendRepository
+import com.watchwatcher.app.data.share.PlayServicesCodeScanner
+import com.watchwatcher.app.data.share.ShareCards
+import com.watchwatcher.app.data.video.VideoFeeds
 import com.watchwatcher.app.data.video.VideoRepository
 import com.watchwatcher.app.notifications.Notifier
 import com.watchwatcher.app.notifications.PushManager
@@ -51,9 +62,20 @@ class AppContainer(context: Context) {
     val prices by lazy {
         PriceRepository(http, database.priceDao(), database.collectionDao(), database.catalogDao(), settings, alerts = notifier::priceEvent)
     }
+    val preOwned by lazy { PreOwnedStore(http, java.io.File(appContext.cacheDir, "pre-owned.json")) }
+    val preOwnedAlerts by lazy { PreOwnedAlerts(settings, { database.collectionDao().getAll() }, { preOwned.latest() }, notifier::preOwnedArrivals) }
     val news by lazy { NewsRepository(http, database.newsDao(), settings) }
     val reviews by lazy { ReviewRepository(http) }
+    val guides by lazy { GuideRepository(appContext) }
     val videos by lazy { VideoRepository(http) }
+    val videoFeeds by lazy { VideoFeeds(http, java.io.File(appContext.cacheDir, "videos")) }
+    val friends by lazy { FriendRepository(database.friendDao(), database.collectionDao(), database.catalogDao(), settings) }
+    val shareCards by lazy { ShareCards(appContext) }
+    var codeScanner: CodeScanner = PlayServicesCodeScanner()
+    var photoText: PhotoTextReader = PlayServicesTextReader()
+
+    /** Where the camera app leaves a photo of a watch's card; emptied once the watch is saved. */
+    val snaps = File(appContext.cacheDir, "snaps")
     val specs by lazy { ManufacturerSpecsService(http, catalog) }
     val watchImages by lazy { WatchImages(database.catalogDao(), specs) }
     val releases by lazy { NewReleaseFinder(http, catalog, settings) }

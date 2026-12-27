@@ -1,5 +1,6 @@
 package com.watchwatcher.app.ui.detail
 
+import com.watchwatcher.app.data.settings.AppSettings
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.Dispatchers
 import androidx.lifecycle.ViewModel
@@ -19,6 +20,7 @@ import com.watchwatcher.app.data.db.PriceOfferEntity
 import com.watchwatcher.app.data.db.PricePointEntity
 import com.watchwatcher.app.data.db.PriceTrackerEntity
 import com.watchwatcher.app.data.db.WearEntity
+import com.watchwatcher.app.data.guides.Guide
 import com.watchwatcher.app.data.reviews.Review
 import com.watchwatcher.app.data.specs.SpecsLookupResult
 import com.watchwatcher.app.data.video.Video
@@ -59,6 +61,8 @@ sealed interface SpecsRefresh {
 
 data class OnlineState(
     val reviews: Section<List<Review>> = Section.Idle,
+    /** Guides about this model or its brand; they come with the app, so they show without a connection. */
+    val guides: List<Guide> = emptyList(),
     val videos: Section<List<Video>> = Section.Idle,
     val specs: SpecsRefresh = SpecsRefresh.Idle,
     val pricesRefreshing: Boolean = false,
@@ -79,8 +83,8 @@ data class DetailUiState(
     val documents: List<WatchDocumentEntity> = emptyList(),
     val currency: String = "USD",
     val hasYoutubeKey: Boolean = false,
-    /** The user's preferred dealer, whose offers are listed first. */
-    val dealer: String = "",
+    /** Knows the user's preferred dealers, whose offers are listed first. */
+    val settings: AppSettings = AppSettings(),
     val online: OnlineState = OnlineState(),
 ) {
     val brand: String get() = catalog?.brand ?: item?.brand.orEmpty()
@@ -149,9 +153,9 @@ class WatchDetailViewModel(
             documents = documents,
             currency = settings.currency,
             hasYoutubeKey = settings.hasYoutube,
-            dealer = settings.dealer,
+            settings = settings,
             online = onlineState,
-        ).let { it.copy(offers = it.offers.preferredFirst(it.brand, it.dealer)) }
+        ).let { it.copy(offers = it.offers.preferredFirst(it.brand, it.settings)) }
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DetailUiState())
 
     init {
@@ -171,6 +175,8 @@ class WatchDetailViewModel(
         return viewModelScope.launch {
             val s = state.filterNotNullLoaded()
             online.update { it.copy(reviews = Section.Loading) }
+            val guides = runCatching { c.guides.forWatch(s.brand, listOfNotNull(s.family, s.model).joinToString(" ")) }.getOrDefault(emptyList())
+            online.update { it.copy(guides = guides) }
             val result = runCatching { c.reviews.reviewsFor(s.brand, s.model, s.reference) }
             online.update { it.copy(reviews = result.fold({ Section.Ready(it) }, { Section.Failed(it.message ?: "Couldn't load reviews") })) }
         }

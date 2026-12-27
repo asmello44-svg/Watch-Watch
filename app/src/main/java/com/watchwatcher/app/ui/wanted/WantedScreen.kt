@@ -1,5 +1,9 @@
 package com.watchwatcher.app.ui.wanted
 
+import com.watchwatcher.app.ui.share.ShareTarget
+import com.watchwatcher.app.ui.share.LocalSharing
+import androidx.compose.material.icons.outlined.QrCode2
+import androidx.compose.material.icons.outlined.Share
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -113,6 +117,7 @@ fun WantedScreen(
 ) {
     val container = appContainer()
     val vm: WantedViewModel = viewModel { WantedViewModel(container) }
+    val sharing = LocalSharing.current
     val state by vm.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
@@ -148,6 +153,9 @@ fun WantedScreen(
                     )
                 },
                 actions = {
+                    if (state.entries.isNotEmpty()) {
+                        IconButton(onClick = { sharing?.open(ShareTarget.MyList(owned = false)) }) { Icon(Icons.Outlined.Share, "Share my Wanted list") }
+                    }
                     WantedSortMenu(state.sort, vm::setSort)
                     if (state.entries.size >= 2) {
                         IconButton(onClick = { onCompare("") }) { Icon(Icons.AutoMirrored.Outlined.CompareArrows, "Compare watches") }
@@ -272,6 +280,8 @@ fun WantedScreen(
                             if (entry.tracker == null) MenuAction("Track its price", Icons.Outlined.NotificationsActive) { vm.track(entry) }
                             else MenuAction("Check price now", Icons.Outlined.Refresh) { vm.checkNow(entry) },
                             MenuAction("Compare", Icons.AutoMirrored.Outlined.CompareArrows) { onCompare("item:${entry.item.id}") },
+                            MenuAction("Share", Icons.Outlined.Share) { sharing?.watch(entry.item.id) },
+                            MenuAction("Show QR code", Icons.Outlined.QrCode2) { sharing?.qr(entry.item.id) },
                             MenuAction("Remove from Wanted", Icons.Outlined.Delete, destructive = true) { confirmRemove = entry },
                         ),
                         modifier = Modifier.animateItem(),

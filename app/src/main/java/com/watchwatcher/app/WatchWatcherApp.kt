@@ -39,7 +39,9 @@ class WatchWatcherApp : Application(), SingletonImageLoader.Factory {
 
     override fun newImageLoader(context: PlatformContext): ImageLoader =
         ImageLoader.Builder(context)
-            .components { add(OkHttpNetworkFetcherFactory(callFactory = { container.http.client })) }
+            // Pictures have a store of their own on the phone. In the shared one for web answers they were
+            // written twice, and pushed the watch database and shop answers out.
+            .components { add(OkHttpNetworkFetcherFactory(callFactory = { container.http.client.newBuilder().cache(null).build() })) }
             .crossfade(true)
             .build()
 }

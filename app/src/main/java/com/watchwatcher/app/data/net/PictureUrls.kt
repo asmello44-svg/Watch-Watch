@@ -8,6 +8,9 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
  */
 object PictureUrls {
 
+    /** The small picture beside an article's title. */
+    const val SMALL_PX = 300
+
     /** Photos in lists and grids. */
     const val THUMBNAIL_PX = 600
 

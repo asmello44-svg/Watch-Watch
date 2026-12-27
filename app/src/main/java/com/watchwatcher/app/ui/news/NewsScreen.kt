@@ -1,5 +1,6 @@
 package com.watchwatcher.app.ui.news
 
+import com.watchwatcher.app.data.net.PictureUrls
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.Dispatchers
 import androidx.compose.foundation.background
@@ -22,7 +23,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Newspaper
+import androidx.compose.material.icons.outlined.SmartDisplay
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.Card
@@ -47,12 +50,16 @@ import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -69,11 +76,13 @@ import com.watchwatcher.app.ui.common.headerBrush
 import com.watchwatcher.app.data.db.NewsArticleEntity
 import com.watchwatcher.app.data.db.NewsCategory
 import com.watchwatcher.app.di.AppContainer
+import com.watchwatcher.app.ui.common.ConnectedChoice
 import com.watchwatcher.app.ui.common.EmptyState
 import com.watchwatcher.app.ui.common.Fmt
 import com.watchwatcher.app.ui.common.LoadingBlock
 import com.watchwatcher.app.ui.common.appContainer
 import com.watchwatcher.app.ui.common.openUrl
+import com.watchwatcher.app.ui.common.shareText
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -103,6 +112,13 @@ data class NewsUiState(
     val feedCount: Int = 0,
     val lastFetched: Long? = null,
 )
+
+/** The three parts of the News tab. */
+enum class NewsSection(val label: String, val icon: ImageVector) {
+    NEWS("News", Icons.Outlined.Newspaper),
+    VIDEOS("Videos", Icons.Outlined.SmartDisplay),
+    GUIDES("Guides", Icons.AutoMirrored.Outlined.MenuBook),
+}
 
 class NewsViewModel(private val c: AppContainer) : ViewModel() {
     private val filter = MutableStateFlow(NewsFilter.ALL)
@@ -156,10 +172,24 @@ fun NewsScreen(onOpenSettings: () -> Unit) {
     val container = appContainer()
     val vm: NewsViewModel = viewModel { NewsViewModel(container) }
     val state by vm.state.collectAsStateWithLifecycle()
+    val videosVm: VideosViewModel = viewModel { VideosViewModel(container) }
+    val videos by videosVm.state.collectAsStateWithLifecycle()
+    val guidesVm: GuidesViewModel = viewModel { GuidesViewModel(container) }
+    val guides by guidesVm.state.collectAsStateWithLifecycle()
+    var section by rememberSaveable { mutableStateOf(NewsSection.NEWS) }
+    var guideQuery by rememberSaveable { mutableStateOf("") }
+    var videoQuery by rememberSaveable { mutableStateOf("") }
     val context = LocalContext.current
     val snackbar = remember { SnackbarHostState() }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val pullState = rememberPullToRefreshState()
+    LaunchedEffect(Unit) {
+        guidesVm.setQuery(guideQuery)
+        videosVm.setQuery(videoQuery)
+    }
+    LaunchedEffect(section) { if (section == NewsSection.VIDEOS) videosVm.show() }
+    val refreshing = if (section == NewsSection.VIDEOS) videos.refreshing else state.refreshing
+    val refresh: () -> Unit = { if (section == NewsSection.VIDEOS) videosVm.refresh() else vm.refresh() }
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
 
     fun open(a: NewsArticleEntity) {
@@ -175,9 +205,19 @@ fun NewsScreen(onOpenSettings: () -> Unit) {
                 colors = colorfulTopBarColors(),
                 modifier = Modifier.background(headerBrush()),
                 title = { Text("Watch news") },
-                subtitle = { Text("${state.feedCount} sources · updated ${Fmt.relative(state.lastFetched)}") },
+                subtitle = {
+                    Text(
+                        when (section) {
+                            NewsSection.NEWS -> "${state.feedCount} sources · updated ${Fmt.relative(state.lastFetched)}"
+                            NewsSection.VIDEOS -> "Reviews, know-how and stories on YouTube"
+                            NewsSection.GUIDES -> "Buying guides, brands and watch know-how"
+                        },
+                    )
+                },
                 actions = {
-                    IconButton(onClick = vm::refresh, enabled = !state.refreshing) { Icon(Icons.Outlined.Refresh, "Refresh news") }
+                    if (section != NewsSection.GUIDES) {
+                        IconButton(onClick = refresh, enabled = !refreshing) { Icon(Icons.Outlined.Refresh, if (section == NewsSection.VIDEOS) "Refresh videos" else "Refresh news") }
+                    }
                     IconButton(onClick = onOpenSettings) { Icon(Icons.Outlined.Settings, "Settings") }
                 },
                 scrollBehavior = scrollBehavior,
@@ -185,11 +225,11 @@ fun NewsScreen(onOpenSettings: () -> Unit) {
         },
     ) { padding ->
         PullToRefreshBox(
-            isRefreshing = state.refreshing,
-            onRefresh = vm::refresh,
+            isRefreshing = refreshing,
+            onRefresh = refresh,
             state = pullState,
             modifier = Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize(),
-            indicator = { PullToRefreshDefaults.LoadingIndicator(state = pullState, isRefreshing = state.refreshing, modifier = Modifier.align(Alignment.TopCenter)) },
+            indicator = { PullToRefreshDefaults.LoadingIndicator(state = pullState, isRefreshing = refreshing, modifier = Modifier.align(Alignment.TopCenter)) },
         ) {
             LazyVerticalGrid(
                 columns = GridCells.Adaptive(minSize = 340.dp),
@@ -198,6 +238,25 @@ fun NewsScreen(onOpenSettings: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
+                item(span = { GridItemSpan(maxLineSpan) }, key = "sections") {
+                    ConnectedChoice(NewsSection.entries, section, { it.label }, { section = it }, Modifier.fillMaxWidth(), icon = { it.icon })
+                }
+                when (section) {
+                    NewsSection.VIDEOS -> {
+                        videosSection(
+                            videos, videoQuery, { videoQuery = it; videosVm.setQuery(it) }, videosVm,
+                            onOpen = { context.openUrl(it) },
+                            onShare = { context.shareText("${it.title} (${it.creator})\n${it.watchUrl}") },
+                            onOpenSettings = onOpenSettings,
+                        )
+                        return@LazyVerticalGrid
+                    }
+                    NewsSection.GUIDES -> {
+                        guidesSection(guides, guideQuery, { guideQuery = it; guidesVm.setQuery(it) }, guidesVm::setKind) { context.openUrl(it) }
+                        return@LazyVerticalGrid
+                    }
+                    NewsSection.NEWS -> Unit
+                }
                 item(span = { GridItemSpan(maxLineSpan) }, key = "filters") {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(NewsFilter.entries) { f ->
@@ -217,7 +276,7 @@ fun NewsScreen(onOpenSettings: () -> Unit) {
                             val a = state.featured[i]
                             Box(Modifier.fillMaxSize().maskClip(MaterialTheme.shapes.extraLarge)) {
                                 Surface(onClick = { open(a) }, modifier = Modifier.fillMaxSize()) {
-                                    AsyncImage(a.imageUrl, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                    AsyncImage(PictureUrls.sized(a.imageUrl, PictureUrls.THUMBNAIL_PX), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                                     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f)))))
                                     Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.Bottom) {
                                         Text("NEW RELEASE · ${a.sourceName.uppercase()}", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.85f))
@@ -255,7 +314,7 @@ private fun ArticleCard(a: NewsArticleEntity, onOpen: () -> Unit, onBookmark: ()
     ) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (a.imageUrl != null) {
-                AsyncImage(a.imageUrl, null, Modifier.size(96.dp).clip(MaterialTheme.shapes.medium), contentScale = ContentScale.Crop)
+                AsyncImage(PictureUrls.sized(a.imageUrl, PictureUrls.SMALL_PX), null, Modifier.size(96.dp).clip(MaterialTheme.shapes.medium), contentScale = ContentScale.Crop)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
