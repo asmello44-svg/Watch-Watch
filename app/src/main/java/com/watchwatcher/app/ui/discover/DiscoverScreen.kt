@@ -1,5 +1,10 @@
 package com.watchwatcher.app.ui.discover
 
+import com.watchwatcher.app.ui.share.Sharing
+import com.watchwatcher.app.ui.share.LocalSharing
+import androidx.compose.material.icons.outlined.QrCodeScanner
+import androidx.compose.material.icons.outlined.QrCode2
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -148,6 +153,7 @@ fun DiscoverScreen(
 ) {
     val container = appContainer()
     val vm: DiscoverViewModel = viewModel { DiscoverViewModel(container, initialQuery) }
+    val sharing = LocalSharing.current
     val state by vm.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val context = LocalContext.current
@@ -183,7 +189,7 @@ fun DiscoverScreen(
         }
     }
 
-    val menuFor: (CatalogWatchEntity) -> List<MenuAction> = { w -> watchMenu(w, state, vm, onOpenWatch, onCompare) }
+    val menuFor: (CatalogWatchEntity) -> List<MenuAction> = { w -> watchMenu(w, state, vm, onOpenWatch, onCompare, sharing) }
 
     val pullState = rememberPullToRefreshState()
     Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
@@ -225,6 +231,9 @@ fun DiscoverScreen(
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                        }
+                        if (!pickForTracking && !pickForWanted) {
+                            IconButton(onClick = { sharing?.scan() }) { Icon(Icons.Outlined.QrCodeScanner, "Scan a QR code") }
                         }
                         IconButton(onClick = onOpenSettings) { Icon(Icons.Outlined.Settings, "Settings") }
                     }
@@ -489,6 +498,7 @@ private fun watchMenu(
     vm: DiscoverViewModel,
     onOpenWatch: (String) -> Unit,
     onCompare: (String) -> Unit,
+    sharing: Sharing?,
 ): List<MenuAction> = listOf(
     MenuAction("View details", Icons.Outlined.Visibility) { onOpenWatch(w.id) },
     if (w.id in state.owned) MenuAction("In your collection", Icons.Outlined.CheckCircle, enabled = false) {}
@@ -497,6 +507,8 @@ private fun watchMenu(
     else MenuAction("Add to Wanted", Icons.Outlined.FavoriteBorder) { vm.addToWanted(w) },
     MenuAction("Track its price", Icons.Outlined.NotificationsActive) { vm.track(w) },
     MenuAction("Compare", Icons.AutoMirrored.Outlined.CompareArrows) { onCompare("catalog:${w.id}") },
+    MenuAction("Share", Icons.Outlined.Share) { sharing?.watch(catalogId = w.id) },
+    MenuAction("Show QR code", Icons.Outlined.QrCode2) { sharing?.qr(catalogId = w.id) },
 )
 
 @Composable
@@ -553,7 +565,7 @@ private fun WebSection(state: DiscoverUiState, onAddCustom: () -> Unit, onImport
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
-                                if (Shops.isPreferredOffer(offer.seller, offer.url, brand, settings.dealer)) YourDealerBadge(Modifier.padding(top = 4.dp))
+                                if (settings.isYourDealer(offer.seller, offer.url, brand)) YourDealerBadge(Modifier.padding(top = 4.dp))
                             }
                             Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, Modifier.size(18.dp))
                         }

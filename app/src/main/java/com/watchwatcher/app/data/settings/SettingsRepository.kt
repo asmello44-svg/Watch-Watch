@@ -57,6 +57,7 @@ data class AppSettings(
     val shopSites: Set<String> = emptySet(),
     /** Dealer listed first wherever a watch can be bought: a shop name, [Shops.BRAND_STORE_CHOICE], or blank for none. */
     val preferredDealer: String = Shops.DEFAULT_PREFERRED,
+    val preferredPreOwned: String = Shops.DEFAULT_PRE_OWNED,
     val disabledFeedIds: Set<String> = emptySet(),
     val customFeeds: Set<String> = emptySet(),
     val newsKeywords: Set<String> = emptySet(),
@@ -74,6 +75,8 @@ data class AppSettings(
     /** The Google account backups go to, or blank when signed out. */
     val googleEmail: String = "",
     val googleName: String = "",
+    /** The name friends see on a list shared from here. Blank until the user shares one. */
+    val shareName: String = "",
     val lastBackupAt: Long = 0,
     /** Hash of what was last uploaded, so unchanged data isn't sent again. */
     val backupHash: String = "",
@@ -87,6 +90,13 @@ data class AppSettings(
     val hasYoutube: Boolean get() = youtubeApiKey.isNotBlank()
     /** The preferred dealer in effect; blank when none, or when it's switched off in the user's shops. */
     val dealer: String by lazy { Shops.effectivePreferred(preferredDealer, trustedSellers) }
+
+    /** Where the user looks first for pre-owned watches; empty when they have no preference. */
+    val preOwnedDealer: String by lazy { Shops.effectivePreOwned(preferredPreOwned, trustedSellers) }
+
+    /** Whether a price comes from one of the user's two preferred dealers. */
+    fun isYourDealer(seller: String?, url: String?, brand: String): Boolean =
+        Shops.isPreferredOffer(seller, url, brand, dealer) || Shops.isPreferredOffer(seller, url, brand, preOwnedDealer)
 }
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
@@ -111,6 +121,7 @@ class SettingsRepository(private val context: Context) {
         val trustedSellers = stringSetPreferencesKey("trusted_sellers")
         val shopSites = stringSetPreferencesKey("shop_sites")
         val preferredDealer = stringPreferencesKey("preferred_dealer")
+        val preferredPreOwned = stringPreferencesKey("preferred_pre_owned_dealer")
         val knownShops = stringSetPreferencesKey("known_shops")
         val disabledFeeds = stringSetPreferencesKey("disabled_feeds")
         val customFeeds = stringSetPreferencesKey("custom_feeds")
@@ -133,6 +144,8 @@ class SettingsRepository(private val context: Context) {
         val shopsHintDismissed = booleanPreferencesKey("shops_hint_dismissed")
         val googleEmail = stringPreferencesKey("google_email")
         val googleName = stringPreferencesKey("google_name")
+        val shareName = stringPreferencesKey("share_name")
+        val shareId = stringPreferencesKey("share_id")
         val lastBackupAt = longPreferencesKey("last_backup_at")
         val backupHash = stringPreferencesKey("backup_hash")
         val backupRemoteModified = stringPreferencesKey("backup_remote_modified")
@@ -158,6 +171,7 @@ class SettingsRepository(private val context: Context) {
             trustedSellers = p[Keys.trustedSellers]?.let { Shops.withNewShops(it, p[Keys.knownShops]) } ?: d.trustedSellers,
             shopSites = p[Keys.shopSites] ?: d.shopSites,
             preferredDealer = p[Keys.preferredDealer] ?: d.preferredDealer,
+            preferredPreOwned = p[Keys.preferredPreOwned] ?: d.preferredPreOwned,
             disabledFeedIds = p[Keys.disabledFeeds] ?: d.disabledFeedIds,
             customFeeds = p[Keys.customFeeds] ?: d.customFeeds,
             newsKeywords = p[Keys.newsKeywords] ?: d.newsKeywords,
@@ -173,6 +187,7 @@ class SettingsRepository(private val context: Context) {
             shopsHintDismissed = p[Keys.shopsHintDismissed] ?: d.shopsHintDismissed,
             googleEmail = p[Keys.googleEmail] ?: d.googleEmail,
             googleName = p[Keys.googleName] ?: d.googleName,
+            shareName = p[Keys.shareName] ?: d.shareName,
             lastBackupAt = p[Keys.lastBackupAt] ?: d.lastBackupAt,
             backupHash = p[Keys.backupHash] ?: d.backupHash,
             backupRemoteModified = p[Keys.backupRemoteModified] ?: d.backupRemoteModified,
@@ -200,6 +215,15 @@ class SettingsRepository(private val context: Context) {
     suspend fun addRecentReleases(ids: List<String>) = edit {
         val current = it[Keys.recentReleases].orEmpty().lines().filter { l -> l.isNotBlank() }
         it[Keys.recentReleases] = (ids.reversed() + current).distinct().take(MAX_RECENT_RELEASES).joinToString("\n")
+    }
+
+    suspend fun setShareName(name: String) = edit { it[Keys.shareName] = name.trim() }
+
+    /** A made-up id for this user's shared lists, so a friend's app replaces the old list with the new one. */
+    suspend fun shareId(): String {
+        context.dataStore.data.first()[Keys.shareId]?.let { return it }
+        edit { if (it[Keys.shareId] == null) it[Keys.shareId] = java.util.UUID.randomUUID().toString().replace("-", "").take(12) }
+        return context.dataStore.data.first()[Keys.shareId].orEmpty()
     }
 
     suspend fun setAutoAddReleases(v: Boolean) = edit { it[Keys.autoAddReleases] = v }
@@ -237,6 +261,7 @@ class SettingsRepository(private val context: Context) {
     }
     suspend fun setShopSites(domains: Set<String>) = edit { it[Keys.shopSites] = domains }
     suspend fun setPreferredDealer(dealer: String) = edit { it[Keys.preferredDealer] = dealer }
+    suspend fun setPreferredPreOwned(dealer: String) = edit { it[Keys.preferredPreOwned] = dealer }
 
     /** Back to the built-in shop directory: every directory shop on, and shops the user added removed. */
     suspend fun resetShops() = edit {
@@ -291,11 +316,14 @@ class SettingsRepository(private val context: Context) {
             knownShops = Shops.DEFAULT_NAMES,
             shopSites = s.shopSites,
             preferredDealer = s.preferredDealer,
+            preferredPreOwned = s.preferredPreOwned,
             disabledFeedIds = s.disabledFeedIds,
             customFeeds = s.customFeeds,
             newsKeywords = s.newsKeywords,
             catalogUrl = s.catalogUrl,
             autoAddReleases = s.autoAddReleases,
+            shareName = s.shareName.ifBlank { null },
+            shareId = context.dataStore.data.first()[Keys.shareId],
         )
     }
 
@@ -317,11 +345,14 @@ class SettingsRepository(private val context: Context) {
         p[Keys.knownShops] = b.knownShops
         p[Keys.shopSites] = b.shopSites
         b.preferredDealer?.let { p[Keys.preferredDealer] = it }
+        b.preferredPreOwned?.let { p[Keys.preferredPreOwned] = it }
         p[Keys.disabledFeeds] = b.disabledFeedIds
         p[Keys.customFeeds] = b.customFeeds
         p[Keys.newsKeywords] = b.newsKeywords
         if (b.catalogUrl.isNotBlank()) p[Keys.catalogUrl] = b.catalogUrl
         b.autoAddReleases?.let { p[Keys.autoAddReleases] = it }
+        b.shareName?.let { p[Keys.shareName] = it }
+        b.shareId?.let { p[Keys.shareId] = it }
     }
 
     suspend fun setGoogleAccount(email: String, name: String) = edit {

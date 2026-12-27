@@ -79,7 +79,7 @@ object DealAnalyzer {
         }
         val previous = tracker.lastBestPrice
         if (tracker.notifyOnAnyDrop && previous != null && best.price < previous) {
-            val percent = ((1 - best.price / previous) * 100).toInt()
+            val percent = percentOff(best.price, previous) ?: 0
             if (percent >= thresholdPercent) events += DealEvent.PriceDrop(best, previous, percent)
         }
         val low = tracker.lowestEverPrice
@@ -117,7 +117,7 @@ object DealAnalyzer {
 
     fun headline(event: DealEvent, name: String, currency: String): Pair<String, String> {
         val price = Money.format(event.offer.price, currency)
-        val where = event.offer.seller ?: event.offer.sourceName
+        val where = (event.offer.seller ?: event.offer.sourceName) + if (event.offer.isPreOwned) ", pre-owned" else ""
         return when (event) {
             is DealEvent.BelowTarget -> "Target hit: $name" to "$price at $where (target ${Money.format(event.target, currency)})"
             is DealEvent.PriceDrop -> "Price drop −${event.percent}%: $name" to "Now $price at $where, was ${Money.format(event.previous, currency)}"

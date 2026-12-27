@@ -20,7 +20,7 @@ object Manufacturers {
         Manufacturer("Vacheron Constantin", "www.vacheron-constantin.com"),
         Manufacturer("A. Lange & Söhne", "www.alange-soehne.com", listOf("A. Lange & Sohne", "Lange")),
         Manufacturer("IWC", "www.iwc.com", listOf("IWC Schaffhausen")),
-        Manufacturer("Jaeger-LeCoultre", "www.jaeger-lecoultre.com", listOf("JLC")),
+        Manufacturer("Jaeger-LeCoultre", "www.jaeger-lecoultre.com", listOf("JLC", "Jaeger LeCoultre")),
         Manufacturer("Panerai", "www.panerai.com"),
         Manufacturer("Breitling", "www.breitling.com"),
         Manufacturer("Hublot", "www.hublot.com"),
@@ -38,6 +38,8 @@ object Manufacturers {
         Manufacturer("Junghans", "www.junghans.de"),
         Manufacturer("Chopard", "www.chopard.com"),
         Manufacturer("Montblanc", "www.montblanc.com"),
+        Manufacturer("Bulgari", "www.bulgari.com", listOf("Bvlgari")),
+        Manufacturer("Universal Genève", "www.universalgeneve.com", listOf("Universal Geneve")),
         Manufacturer("Ulysse Nardin", "www.ulysse-nardin.com"),
         Manufacturer("Girard-Perregaux", "www.girard-perregaux.com"),
         Manufacturer("H. Moser & Cie", "www.h-moser.com", listOf("Moser")),
@@ -159,15 +161,22 @@ object Manufacturers {
     fun detect(text: String): Manufacturer? {
         val t = " " + SearchNormalizer.normalize(text) + " "
         if (t.isBlank()) return null
-        return all.sortedByDescending { it.brand.length }.firstOrNull { m ->
-            (listOf(m.brand) + m.aliases).any { name -> t.contains(" " + SearchNormalizer.normalize(name) + " ") }
-        }
+        return namesLongestFirst.firstOrNull { (name, _) -> t.contains(name) }?.second
     }
 
     fun forBrand(brand: String): Manufacturer? {
         val b = SearchNormalizer.normalize(brand)
-        return all.firstOrNull { m ->
-            SearchNormalizer.normalize(m.brand) == b || m.aliases.any { SearchNormalizer.normalize(it) == b }
-        } ?: all.firstOrNull { m -> b.startsWith(SearchNormalizer.normalize(m.brand)) }
+        byName[b]?.let { return it }
+        // Stores add to the name: "Rolex Certified Pre-Owned", "rolexv7". "Balling" isn't Ball, though.
+        return brandKeys.firstOrNull { (key, _) -> b.startsWith(key) && b.substring(key.length).substringBefore(' ').length <= 3 }?.second
+    }
+
+    // Worked out once: every watch in the database is looked up here when the database is built.
+    private val byName: Map<String, Manufacturer> by lazy {
+        buildMap { for (m in all) for (name in listOf(m.brand) + m.aliases) putIfAbsent(SearchNormalizer.normalize(name), m) }
+    }
+    private val brandKeys: List<Pair<String, Manufacturer>> by lazy { all.map { SearchNormalizer.normalize(it.brand) to it }.sortedByDescending { it.first.length } }
+    private val namesLongestFirst: List<Pair<String, Manufacturer>> by lazy {
+        all.sortedByDescending { it.brand.length }.flatMap { m -> (listOf(m.brand) + m.aliases).map { " " + SearchNormalizer.normalize(it) + " " to m } }
     }
 }

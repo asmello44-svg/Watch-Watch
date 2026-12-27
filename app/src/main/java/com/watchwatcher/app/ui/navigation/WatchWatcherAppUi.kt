@@ -1,5 +1,9 @@
 package com.watchwatcher.app.ui.navigation
 
+import com.watchwatcher.app.ui.share.SharingHost
+import com.watchwatcher.app.ui.share.Sharing
+import com.watchwatcher.app.ui.share.FriendsScreen
+import com.watchwatcher.app.ui.share.FriendScreen
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -85,6 +89,8 @@ sealed interface AppCommand {
     data class Go(val tab: TopLevel) : AppCommand
     data class Open(val link: DeepLink) : AppCommand
     data class Import(val url: String) : AppCommand
+    /** Text another app shared: a watch's page, a watch's QR link or a friend's list. */
+    data class Received(val text: String) : AppCommand
     data object Search : AppCommand
     data object AddWatch : AppCommand
     data object Settings : AppCommand
@@ -156,8 +162,6 @@ internal class TabNavigator(
 
 @Composable
 fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
-    val container = appContainer()
-    val context = LocalContext.current
     val keyboard = LocalSoftwareKeyboardController.current
     val navs = TopLevel.entries.associateWith { tab -> key(tab) { rememberNavController() } }
     val selectedState = rememberSaveable { mutableStateOf(TopLevel.Collection) }
@@ -165,6 +169,14 @@ fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
     // The keyboard closes when the tab changes, instead of staying up over the tab you just opened...
     val currentKeyboard by rememberUpdatedState(keyboard)
     val navigator = remember { TabNavigator(navs, selectedState, searchFocusState) { currentKeyboard?.hide() } }
+    // The share sheets, the code scanner and friends' lists work over any screen.
+    SharingHost(navigate = { route -> navigator.open(route) }) { sharing -> AppTabs(commands, navs, navigator, sharing) }
+}
+
+@Composable
+private fun AppTabs(commands: Flow<AppCommand>, navs: Map<TopLevel, NavHostController>, navigator: TabNavigator, sharing: Sharing) {
+    val container = appContainer()
+    val context = LocalContext.current
     // Nothing here reads the tab in view or its screens: a switch or a screen change then only
     // recomposes the bar and the tabs, not the whole app around them.
 
@@ -204,6 +216,7 @@ fun WatchWatcherAppUi(commands: Flow<AppCommand>) {
                 AppCommand.AddWatch -> navigator.open(EditItemRoute())
                 AppCommand.Settings -> navigator.open(SettingsRoute) { launchSingleTop = true }
                 is AppCommand.Import -> navigator.open(ImportRoute(cmd.url))
+                is AppCommand.Received -> if (!sharing.receive(cmd.text)) navigator.open(ImportRoute())
                 is AppCommand.Open -> when (val link = cmd.link) {
                     is DeepLink.Tracker -> navigator.open(TrackerRoute(link.id))
                     is DeepLink.Item -> navigator.open(WatchRoute(itemId = link.id))
@@ -399,6 +412,17 @@ private fun TabNavHost(
                     onOpenWatch = { catalogId, itemId -> nav.push(e, WatchRoute(catalogId = catalogId, itemId = itemId, tab = 2)) },
                 )
             }
+            composable<FriendsRoute> { e ->
+                FriendsScreen(onBack = { back(e) }, onOpenFriend = { nav.push(e, FriendRoute(it)) })
+            }
+            composable<FriendRoute> { e ->
+                FriendScreen(
+                    friendId = e.toRoute<FriendRoute>().friendId,
+                    onBack = { back(e) },
+                    onOpenWatch = { nav.push(e, WatchRoute(catalogId = it)) },
+                    onSearch = { nav.push(e, DiscoverRoute(query = it)) },
+                )
+            }
             composable<ImportRoute> { e ->
                 val r = e.toRoute<ImportRoute>()
                 ImportScreen(
@@ -490,12 +514,14 @@ private fun TabRootScreen(
             onOpenTracker = { nav.push(e, TrackerRoute(it)) },
             onTrackNew = { nav.push(e, DiscoverRoute(pickForTracking = true, focus = true)) },
             onOpenSettings = { openSettings(e) },
+            onLookUp = { nav.push(e, DiscoverRoute(query = it)) },
         )
         TopLevel.News -> NewsScreen(onOpenSettings = { openSettings(e) })
         TopLevel.Profile -> ProfileScreen(
             onOpenCollection = { navigator.select(TopLevel.Collection) },
             onOpenWanted = { navigator.select(TopLevel.Wanted) },
             onOpenPrices = { navigator.select(TopLevel.Prices) },
+            onOpenFriends = { nav.push(e, FriendsRoute) },
             onOpenSettings = { openSettings(e) },
         )
     }

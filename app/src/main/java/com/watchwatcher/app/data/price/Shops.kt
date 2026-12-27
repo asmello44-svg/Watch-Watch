@@ -7,7 +7,7 @@ import com.watchwatcher.app.data.specs.Manufacturers
 enum class ShopType(val label: String) {
     BOUTIQUE("Official brand boutique"),
     AUTHORIZED("Authorized dealer"),
-    PRE_OWNED("Certified pre-owned dealer"),
+    PRE_OWNED("Pre-owned specialist"),
     RETAILER("Independent retailer"),
 }
 
@@ -29,6 +29,10 @@ data class Shop(
     val aliases: List<String> = emptyList(),
     /** Currency the shop's website prices in; offers are only compared with prices in the same currency. */
     val currency: String = "USD",
+    /** For a dealer of new watches: the brands it also sells pre-owned, or [ANY_BRAND]. */
+    val preOwnedBrands: List<String> = emptyList(),
+    /** One more fact worth knowing, such as who owns the shop. */
+    val note: String? = null,
 ) {
     val homepage: String get() = "https://www.${domains.first()}/"
 
@@ -39,11 +43,20 @@ data class Shop(
     fun isAuthorizedFor(brand: String): Boolean =
         authorizedBrands.isNotEmpty() && SearchNormalizer.normalize(brand) in authorizedKeys
 
+    val hasPreOwned: Boolean get() = type == ShopType.PRE_OWNED || preOwnedBrands.isNotEmpty()
+
+    fun sellsPreOwned(brand: String): Boolean =
+        type == ShopType.PRE_OWNED || ANY_BRAND in preOwnedBrands || preOwnedBrands.any { SearchNormalizer.normalize(it) == SearchNormalizer.normalize(brand) }
+
     // Matching keys, worked out once: screens match every price and dealer they show against the shops.
     private val authorizedKeys: Set<String> by lazy { authorizedBrands.mapTo(HashSet(), SearchNormalizer::normalize) }
     internal val nameKey: String by lazy { SearchNormalizer.compact(name) }
     internal val matchKeys: List<String> by lazy {
         (listOf(name) + aliases + domains).map(SearchNormalizer::compact).filter { it.length >= 4 }
+    }
+
+    companion object {
+        const val ANY_BRAND = "*"
     }
 }
 
@@ -60,6 +73,7 @@ object Shops {
         searchUrl = "https://www.hennejewelers.com/search?q={q}",
         shopify = true,
         aliases = listOf("Henne", "Henne Jewelers Pittsburgh"),
+        preOwnedBrands = listOf("Rolex"),
     )
 
     val LOUIS_ANTHONY = Shop(
@@ -72,6 +86,7 @@ object Shops {
         searchUrl = "https://www.louisanthony.com/search?q={q}",
         shopify = true,
         aliases = listOf("Louis Anthony", "Louis Anthony Jewelry", "Louis Anthony Jewellers"),
+        preOwnedBrands = listOf("Rolex"),
     )
 
     val TEDDY_BALDASSARRE = Shop(
@@ -103,6 +118,18 @@ object Shops {
         searchUrl = "https://www.watchesofswitzerland.com/search?q={q}",
         shopify = true,
         aliases = listOf("WOS", "Watches of Switzerland US"),
+        preOwnedBrands = listOf(Shop.ANY_BRAND),
+    )
+
+    /** Vintage and pre-owned watches. Its whole stock can be browsed in the app (see PreOwnedStore). */
+    val ANALOG_SHIFT = Shop(
+        name = "Analog:Shift",
+        domains = listOf("analogshift.com"),
+        type = ShopType.PRE_OWNED,
+        searchUrl = "https://www.analogshift.com/search?q={q}",
+        shopify = true,
+        aliases = listOf("Analog Shift", "AnalogShift"),
+        note = "Part of Watches of Switzerland",
     )
 
     /** Independent brands that sell direct from their own stores, so their own price is the real one. */
@@ -220,7 +247,10 @@ object Shops {
         TEDDY_BALDASSARRE,
         WATCHES_OF_SWITZERLAND,
         Shop("Mayors", listOf("mayors.com"), ShopType.AUTHORIZED, aliases = listOf("Mayors Jewelers")),
-        Shop("Bucherer", listOf("bucherer.com", "tourneau.com"), ShopType.AUTHORIZED, aliases = listOf("Tourneau", "Bucherer Tourneau")),
+        Shop(
+            "Bucherer", listOf("bucherer.com", "tourneau.com"), ShopType.AUTHORIZED,
+            aliases = listOf("Tourneau", "Bucherer Tourneau"), preOwnedBrands = listOf(Shop.ANY_BRAND),
+        ),
         Shop("Wempe", listOf("wempe.com"), ShopType.AUTHORIZED),
         Shop("Ben Bridge", listOf("benbridge.com"), ShopType.AUTHORIZED, aliases = listOf("Ben Bridge Jeweler")),
         Shop("Long's Jewelers", listOf("longsjewelers.com"), ShopType.AUTHORIZED),
@@ -236,12 +266,15 @@ object Shops {
         Shop("Saks Fifth Avenue", listOf("saksfifthavenue.com"), ShopType.AUTHORIZED, aliases = listOf("Saks")),
         Shop("Bloomingdale's", listOf("bloomingdales.com"), ShopType.AUTHORIZED),
         Shop("Macy's", listOf("macys.com"), ShopType.AUTHORIZED),
+        // Pre-owned: businesses that sell watches they own and have checked, never ones that list for other people.
+        ANALOG_SHIFT,
         Shop("The 1916 Company", listOf("the1916company.com", "watchbox.com"), ShopType.PRE_OWNED, aliases = listOf("WatchBox", "Govberg", "Hyde Park Jewelers")),
         Shop("Bob's Watches", listOf("bobswatches.com"), ShopType.PRE_OWNED),
-        Shop("Crown & Caliber", listOf("crownandcaliber.com"), ShopType.PRE_OWNED),
         Shop("Watchfinder & Co.", listOf("watchfinder.com", "watchfinder.co.uk"), ShopType.PRE_OWNED, aliases = listOf("Watchfinder")),
         Shop("SwissWatchExpo", listOf("swisswatchexpo.com"), ShopType.PRE_OWNED),
-        Shop("DavidSW", listOf("davidsw.com"), ShopType.PRE_OWNED, aliases = listOf("David & Sons")),
+        Shop("DavidSW", listOf("davidsw.com"), ShopType.PRE_OWNED),
+        Shop("European Watch Company", listOf("europeanwatch.com"), ShopType.PRE_OWNED, location = "Newbury Street, Boston, MA"),
+        Shop("Wind Vintage", listOf("windvintage.com"), ShopType.PRE_OWNED),
         Shop("Jomashop", listOf("jomashop.com"), ShopType.RETAILER),
         Shop("Ashford", listOf("ashford.com"), ShopType.RETAILER),
     ) + BRAND_STORES
@@ -254,7 +287,10 @@ object Shops {
      * [known] is the directory as it was when the user last edited their list.
      */
     fun withNewShops(stored: Set<String>, known: Set<String>?): Set<String> =
-        stored + (DEFAULT_NAMES - known.orEmpty())
+        (stored - CLOSED) + (DEFAULT_NAMES - known.orEmpty())
+
+    /** Shops that no longer sell watches, taken off lists saved by earlier versions of the app. */
+    private val CLOSED = setOf("Crown & Caliber")
 
     /** Sites where third parties list watches. Never trusted, never queried, never linked. */
     private val MARKETPLACE_DOMAINS = listOf(
@@ -295,11 +331,25 @@ object Shops {
                     .thenBy { it.type.ordinal },
             )
 
+    /** Reputable places to buy [brand] pre-owned: the preferred one first, then specialists, then dealers' certified pre-owned. */
+    fun preOwnedFor(brand: String, trusted: Set<String>, preferred: String = ""): List<Shop> =
+        all.filter { it.sellsPreOwned(brand) && isTrusted(it, trusted) }
+            .sortedWith(compareByDescending<Shop> { it.name == preferred }.thenByDescending { it.type == ShopType.PRE_OWNED })
+
     /** The "preferred dealer" setting's value for buying from the watch brand's own store or boutique. */
     const val BRAND_STORE_CHOICE = "brand-store"
 
     /** Henne Jewelers is the preferred dealer until the user picks another. */
     val DEFAULT_PREFERRED: String get() = HENNE.name
+
+    /** The first place to look for a pre-owned watch, until the user picks another. */
+    val DEFAULT_PRE_OWNED: String get() = ANALOG_SHIFT.name
+
+    /** Dealers the user can prefer for pre-owned watches. */
+    fun preOwnedChoices(trusted: Set<String>): List<Shop> = all.filter { it.hasPreOwned && isTrusted(it, trusted) }
+
+    fun effectivePreOwned(preferred: String, trusted: Set<String>): String =
+        preferred.takeIf { p -> preOwnedChoices(trusted).any { it.name == p } }.orEmpty()
 
     /** Dealers the user can prefer: the shops on their list, apart from single-brand stores. */
     fun dealerChoices(trusted: Set<String>): List<Shop> =
@@ -323,7 +373,7 @@ object Shops {
             }
             "Authorized dealer for $list"
         } else shop.type.label
-        return listOfNotNull(what, shop.location).joinToString(" · ")
+        return listOfNotNull(what, shop.location, shop.note).joinToString(" · ")
     }
 
     /** What to call a preference in the app. */

@@ -21,7 +21,6 @@ import androidx.compose.runtime.getValue
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.watchwatcher.app.data.settings.ThemeMode
-import com.watchwatcher.app.data.specs.ManufacturerSpecsService
 import com.watchwatcher.app.notifications.DeepLink
 import com.watchwatcher.app.ui.common.openUrl
 import com.watchwatcher.app.ui.navigation.AppCommand
@@ -111,9 +110,8 @@ class MainActivity : ComponentActivity() {
     private fun handleIntent(intent: Intent?) {
         intent ?: return
         if (intent.action == Intent.ACTION_SEND && intent.type?.startsWith("text/") == true) {
-            // "Share" a product page from a browser or retailer app -> import it.
-            val text = intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty()
-            commands.trySend(AppCommand.Import(ManufacturerSpecsService.firstUrlIn(text).orEmpty()))
+            // "Share" a product page from a browser or retailer app -> import it. A friend's message -> their list.
+            commands.trySend(AppCommand.Received(intent.getStringExtra(Intent.EXTRA_TEXT).orEmpty()))
             return
         }
         when (val link = DeepLink.decode(intent.getStringExtra(DeepLink.EXTRA))) {

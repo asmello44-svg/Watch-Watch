@@ -1,5 +1,7 @@
 package com.watchwatcher.app.ui.prices
 
+import com.watchwatcher.app.ui.common.shareText
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -110,15 +112,29 @@ fun PricesScreen(
     onOpenTracker: (Long) -> Unit,
     onTrackNew: () -> Unit,
     onOpenSettings: () -> Unit,
+    onLookUp: (String) -> Unit = {},
 ) {
     val container = appContainer()
+    val context = LocalContext.current
     val vm: PricesViewModel = viewModel { PricesViewModel(container) }
     val state by vm.state.collectAsStateWithLifecycle()
+    val stockVm: PreOwnedViewModel = viewModel { PreOwnedViewModel(container) }
+    val stock by stockVm.state.collectAsStateWithLifecycle()
+    var section by rememberSaveable { mutableStateOf(PricesSection.TRACKING) }
+    var stockQuery by rememberSaveable { mutableStateOf("") }
+    val preOwned = section == PricesSection.PRE_OWNED
+    val refreshing = if (preOwned) stock.refreshing else state.refreshing
+    val refresh: () -> Unit = { if (preOwned) stockVm.refresh() else vm.refreshAll() }
+    // Each part keeps its own place in its list.
+    val trackingGrid = rememberLazyGridState()
+    val stockGrid = rememberLazyGridState()
     val snackbar = remember { SnackbarHostState() }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     val pullState = rememberPullToRefreshState()
 
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
+    LaunchedEffect(Unit) { stockVm.setQuery(stockQuery); stockVm.messages.collect { snackbar.showSnackbar(it) } }
+    LaunchedEffect(preOwned) { if (preOwned) stockVm.show() }
 
     Scaffold(
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
@@ -127,17 +143,25 @@ fun PricesScreen(
             LargeFlexibleTopAppBar(
                 colors = colorfulTopBarColors(),
                 modifier = Modifier.background(headerBrush()),
-                title = { Text("Price tracker") },
-                subtitle = { Text("${state.trackers.size} watches · checked every ${state.settings.priceCheckIntervalHours} h") },
+                title = { Text(if (preOwned) "Pre-owned" else "Price tracker") },
+                subtitle = {
+                    Text(
+                        when {
+                            !preOwned -> "${state.trackers.size} watches · checked every ${state.settings.priceCheckIntervalHours} h"
+                            stock.total == 0 -> "From trusted dealers only"
+                            else -> "${stock.total} watches in stock · updated ${Fmt.relative(stock.fetchedAt)}"
+                        },
+                    )
+                },
                 actions = {
-                    IconButton(onClick = vm::refreshAll, enabled = !state.refreshing) { Icon(Icons.Outlined.Refresh, "Check all prices now") }
+                    IconButton(onClick = refresh, enabled = !refreshing) { Icon(Icons.Outlined.Refresh, if (preOwned) "Refresh the stock" else "Check all prices now") }
                     IconButton(onClick = onOpenSettings) { Icon(Icons.Outlined.Settings, "Settings") }
                 },
                 scrollBehavior = scrollBehavior,
             )
         },
         floatingActionButton = {
-            ExtendedFloatingActionButton(
+            if (!preOwned) ExtendedFloatingActionButton(
                 onClick = onTrackNew,
                 icon = { Icon(Icons.Outlined.Add, null) },
                 text = { Text("Track a watch") },
@@ -145,21 +169,36 @@ fun PricesScreen(
         },
     ) { padding ->
         PullToRefreshBox(
-            isRefreshing = state.refreshing,
-            onRefresh = vm::refreshAll,
+            isRefreshing = refreshing,
+            onRefresh = refresh,
             state = pullState,
             modifier = Modifier.padding(top = padding.calculateTopPadding()).fillMaxSize(),
             indicator = {
-                PullToRefreshDefaults.LoadingIndicator(state = pullState, isRefreshing = state.refreshing, modifier = Modifier.align(Alignment.TopCenter))
+                PullToRefreshDefaults.LoadingIndicator(state = pullState, isRefreshing = refreshing, modifier = Modifier.align(Alignment.TopCenter))
             },
         ) {
             LazyVerticalGrid(
-                columns = GridCells.Adaptive(minSize = 320.dp),
+                state = if (preOwned) stockGrid else trackingGrid,
+                columns = GridCells.Adaptive(minSize = if (preOwned) 160.dp else 320.dp),
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 4.dp, bottom = padding.calculateBottomPadding() + 96.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
+                item(span = { GridItemSpan(maxLineSpan) }, key = "sections") {
+                    ConnectedChoice(PricesSection.entries, section, { it.label }, { section = it }, Modifier.fillMaxWidth(), icon = { it.icon })
+                }
+                if (preOwned) {
+                    preOwnedSection(
+                        stock, stockQuery, { stockQuery = it; stockVm.setQuery(it) }, stockVm,
+                        PreOwnedActions(
+                            open = { context.openUrl(it) },
+                            share = { context.shareText("${it.fullName}, ${Money.format(it.price, stock.currency)} at ${Shops.ANALOG_SHIFT.name}\n${it.url}", it.fullName) },
+                            lookUp = { onLookUp("${it.brand} ${it.reference.ifBlank { it.name }}") },
+                        ),
+                    )
+                    return@LazyVerticalGrid
+                }
                 if (!notificationsAllowed) {
                     item(span = { GridItemSpan(maxLineSpan) }, key = "notif") {
                         MessageCard(
@@ -179,7 +218,7 @@ fun PricesScreen(
                                 Text("Reputable shops only", style = MaterialTheme.typography.titleMediumEmphasized)
                             }
                             Text(
-                                "Prices come from brand boutiques, your dealer and other authorized and pre-owned dealers. eBay, Chrono24 and other marketplaces are never used. Add a SerpApi key to check more shop websites, or pin any shop's product page.",
+                                "Prices come from brand boutiques, your dealers and other authorized and pre-owned dealers. eBay, Chrono24 and other marketplaces are never used. Add a SerpApi key to check more shop websites, or pin any shop's product page.",
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                             Row {
@@ -246,7 +285,7 @@ private fun TrackerCard(s: TrackerSummary, highlight: Boolean, onClick: () -> Un
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 s.bestOffer?.discountPercent?.let { DealBadge("Sale −$it%") }
                 t.targetPrice?.let { Text("Target ${Money.compact(it, t.currency)}", style = MaterialTheme.typography.labelMedium) }
-                t.lastBestSource?.let { Text("at $it", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
+                t.lastBestSource?.let { Text(if (s.bestOffer?.isPreOwned == true) "at $it, pre-owned" else "at $it", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1) }
                 Text(if (t.enabled) "checked ${Fmt.relative(t.lastCheckedAt)}" else "paused", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -313,9 +352,17 @@ fun TrackerScreen(trackerId: Long, onBack: () -> Unit, onOpenWatch: (catalogId: 
                 AlertsCard(t, vm)
                 ListingsCard(t.trackedUrls, vm)
 
-                SectionHeader("Offers", Modifier.padding(horizontal = 0.dp), subtitle = "From reputable shops only")
-                if (state.offers.isEmpty()) Text("No offers found yet.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                state.offers.forEach { OfferRow(it, yourDealer = Shops.isPreferredOffer(it.seller, it.url, t.brand, state.settings.dealer)) }
+                val (used, new) = remember(state.offers) { state.offers.partition { it.isPreOwned } }
+                if (state.offers.isEmpty()) {
+                    SectionHeader("Offers", Modifier.padding(horizontal = 0.dp), subtitle = "From reputable shops only")
+                    Text("No offers found yet.", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                listOf("New" to new, "Pre-owned" to used).forEach { (title, offers) ->
+                    if (offers.isNotEmpty()) {
+                        SectionHeader(title, Modifier.padding(horizontal = 0.dp), subtitle = if (offers.size == 1) "1 offer from a reputable shop" else "${offers.size} offers from reputable shops")
+                        offers.forEach { OfferRow(it, yourDealer = state.settings.isYourDealer(it.seller, it.url, t.brand)) }
+                    }
+                }
 
                 WhereToBuy(t.brand, t.model, t.reference, limit = 8)
                 Spacer(Modifier.size(32.dp))

@@ -1,5 +1,6 @@
 package com.watchwatcher.app.ui.settings
 
+import com.watchwatcher.app.ui.common.DealerPreferences
 import kotlinx.coroutines.flow.flowOn
 import android.content.ContentResolver
 import android.net.Uri
@@ -84,8 +85,6 @@ import com.watchwatcher.app.di.AppContainer
 import com.watchwatcher.app.notifications.PushManager
 import com.watchwatcher.app.ui.common.ConnectedChoice
 import com.watchwatcher.app.ui.common.Fmt
-import com.watchwatcher.app.ui.common.PreferredDealerCard
-import com.watchwatcher.app.ui.common.PreferredDealerSheet
 import com.watchwatcher.app.ui.common.appContainer
 import com.watchwatcher.app.ui.common.openUrl
 import com.watchwatcher.app.ui.common.readableWidth
@@ -150,6 +149,7 @@ class SettingsViewModel(private val c: AppContainer) : ViewModel() {
     }
     fun resetShops() = io { s.resetShops() }
     fun preferredDealer(dealer: String) = io { s.setPreferredDealer(dealer) }
+    fun preferredPreOwned(dealer: String) = io { s.setPreferredPreOwned(dealer) }
     fun addKeyword(k: String) = io { if (k.isNotBlank()) s.setNewsKeywords(current.newsKeywords + k.trim()) }
     fun removeKeyword(k: String) = io { s.setNewsKeywords(current.newsKeywords - k) }
     fun saveSerp(key: String) = io { s.setSerpApiKey(key); _messages.emit("SerpApi key saved") }
@@ -294,11 +294,7 @@ fun SettingsScreen(notificationsAllowed: Boolean, onRequestNotifications: () -> 
                     "Shops",
                     "Prices and alerts come only from reputable businesses: brand boutiques, authorized dealers and established pre-owned dealers. Marketplaces such as eBay and Chrono24 are never used.",
                 ) {
-                    var pickDealer by rememberSaveable { mutableStateOf(false) }
-                    PreferredDealerCard(s.dealer, onChange = { pickDealer = true })
-                    if (pickDealer) {
-                        PreferredDealerSheet(s.dealer, s.trustedSellers, onPick = { vm.preferredDealer(it); pickDealer = false }, onDismiss = { pickDealer = false })
-                    }
+                    DealerPreferences(s, onDealer = { vm.preferredDealer(it) }, onPreOwned = { vm.preferredPreOwned(it) })
                     ShopType.entries.forEach { type ->
                         val shops = Shops.all.filter { it.type == type }
                         if (shops.isNotEmpty()) {

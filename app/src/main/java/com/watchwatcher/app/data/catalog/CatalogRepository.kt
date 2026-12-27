@@ -82,17 +82,28 @@ class CatalogRepository(
 
     /** Loads the bundled seed catalog on first launch (and when the bundled file is newer). */
     suspend fun ensureSeeded() = withContext(Dispatchers.IO) {
+        val current = settings.current()
+        // The version is in the first line or two. Reading only that keeps every later launch from parsing the whole list.
+        if (current.catalogVersion > 0 && dao.count() > 0) {
+            val version = runCatching { bundledVersion() }.getOrNull()
+            if (version != null && version <= current.catalogVersion) return@withContext
+        }
         val bundled = runCatching {
             context.assets.open(BUNDLED_ASSET).bufferedReader().use { it.readText() }
         }.getOrNull() ?: return@withContext
         val file = Http.json.decodeFromString(CatalogFile.serializer(), bundled)
-        val current = settings.current()
         if (dao.count() == 0 || file.version > current.catalogVersion) {
             merge(file, CatalogWatchEntity.SOURCE_BUNDLED)
             if (file.version > current.catalogVersion) {
                 settings.setCatalogSynced(current.lastCatalogSync, file.version)
             }
         }
+    }
+
+    private fun bundledVersion(): Int? = context.assets.open(BUNDLED_ASSET).bufferedReader().use { reader ->
+        val start = CharArray(200)
+        val read = reader.read(start)
+        if (read <= 0) null else VERSION.find(String(start, 0, read))?.groupValues?.get(1)?.toIntOrNull()
     }
 
     /**
@@ -232,6 +243,13 @@ class CatalogRepository(
 
     suspend fun upsert(entity: CatalogWatchEntity) = dao.upsert(entity.withSearchText())
 
+    /** The watch with exactly this reference, however it's punctuated. */
+    suspend fun findByReference(brand: String, reference: String): CatalogWatchEntity? {
+        val key = SearchNormalizer.compact(reference).ifEmpty { return null }
+        val maker = SearchNormalizer.normalize(brand)
+        return dao.searchByToken(key).firstOrNull { SearchNormalizer.compact(it.reference) == key && SearchNormalizer.normalize(it.brand) == maker }
+    }
+
     /**
      * Adds a watch found in its brand's store. Returns it, or null when the database already has it
      * (the same store page, or the same brand and model).
@@ -299,6 +317,8 @@ class CatalogRepository(
     }
 
     companion object {
+        private val VERSION = Regex("\"version\"\\s*:\\s*(\\d+)")
+
         /** A store product's handle ("field-pro-39" in ".../en/products/field-pro-39?variant=1"), decoded and lowercased. */
         fun productHandle(url: String): String? =
             url.substringAfter("/products/", "").substringBefore('?').substringBefore('#').trimEnd('/')

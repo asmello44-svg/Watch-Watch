@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Files other apps may be given to read: only the insurance report written for sharing. -->
+<!-- Files other apps may be given to read: only the insurance report and the pictures made for sharing. -->
 <paths>
     <cache-path name="reports" path="reports/" />
+    <cache-path name="shares" path="shares/" />
 </paths>

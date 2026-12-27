@@ -43,6 +43,8 @@ import kotlinx.serialization.Serializable
 /** Two watches side by side; each side is "catalog:<id>", "item:<id>", or empty to choose one. */
 @Serializable data class CompareRoute(val first: String = "", val second: String = "")
 @Serializable data class ImportRoute(val url: String = "")
+@Serializable data object FriendsRoute
+@Serializable data class FriendRoute(val friendId: Long)
 
 enum class TopLevel(
     val label: String,

@@ -1,5 +1,7 @@
 package com.watchwatcher.app.data.db
 
+import com.watchwatcher.app.data.price.Condition
+import com.watchwatcher.app.data.price.percentOff
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
@@ -106,6 +108,19 @@ data class CollectionItemEntity(
     val displayName: String get() = nickname?.takeIf { it.isNotBlank() } ?: "$brand $model"
 }
 
+/** A friend's watches, as they last shared them. [watches] is a [com.watchwatcher.app.data.share.FriendList] as JSON. */
+@Serializable
+@Entity(tableName = "friends", indices = [Index(value = ["shareId"], unique = true)])
+data class FriendEntity(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    /** Made up by the friend's app, so a newer list replaces their older one. */
+    val shareId: String,
+    val name: String,
+    val watches: String,
+    val sharedAt: Long,
+    val addedAt: Long = System.currentTimeMillis(),
+)
+
 /** One day a watch was worn ("wrist time"). */
 @Serializable
 @Entity(
@@ -193,7 +208,8 @@ data class PriceOfferEntity(
     val fetchedAt: Long = System.currentTimeMillis(),
 ) {
     val discountPercent: Int?
-        get() = originalPrice?.takeIf { it > price }?.let { ((1 - price / it) * 100).toInt() }
+        get() = percentOff(price, originalPrice)
+    val isPreOwned: Boolean get() = Condition.isPreOwned(condition)
 }
 
 /** Aggregated price for a tracker at a point in time, used for history charts. */

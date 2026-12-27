@@ -6,6 +6,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Update
 import androidx.room.Upsert
 import kotlinx.coroutines.flow.Flow
 
@@ -62,6 +63,13 @@ interface CatalogDao {
 
     @Query("SELECT COUNT(*) FROM catalog_watches")
     suspend fun count(): Int
+
+    /** Two at most: enough to tell a watch's own page from one that several watches share. */
+    @Query("SELECT * FROM catalog_watches WHERE manufacturerUrl = :url LIMIT 2")
+    suspend fun byManufacturerUrl(url: String): List<CatalogWatchEntity>
+
+    @Query("SELECT * FROM catalog_watches WHERE id IN (:ids)")
+    suspend fun getAll(ids: List<String>): List<CatalogWatchEntity>
 
     @Query("SELECT manufacturerUrl FROM catalog_watches WHERE brand = :brand AND manufacturerUrl IS NOT NULL")
     suspend fun manufacturerUrlsFor(brand: String): List<String>
@@ -328,6 +336,30 @@ interface PriceDao {
 
     @Query("SELECT * FROM price_history ORDER BY timestamp ASC")
     fun observeAllHistory(): Flow<List<PricePointEntity>>
+}
+
+@Dao
+interface FriendDao {
+    @Query("SELECT * FROM friends ORDER BY name COLLATE NOCASE")
+    fun observeAll(): Flow<List<FriendEntity>>
+
+    @Query("SELECT * FROM friends WHERE id = :id")
+    fun observe(id: Long): Flow<FriendEntity?>
+
+    @Query("SELECT * FROM friends")
+    suspend fun all(): List<FriendEntity>
+
+    @Query("SELECT * FROM friends WHERE shareId = :shareId")
+    suspend fun byShareId(shareId: String): FriendEntity?
+
+    @Insert
+    suspend fun insert(friend: FriendEntity): Long
+
+    @Update
+    suspend fun update(friend: FriendEntity)
+
+    @Query("DELETE FROM friends WHERE id = :id")
+    suspend fun delete(id: Long)
 }
 
 @Dao

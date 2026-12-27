@@ -221,8 +221,33 @@ class DealLogicTest {
             offer("Bob's Watches", 4200.0, "https://www.bobswatches.com/b"),
             offer("Henne Jewelers", 4300.0, "https://www.hennejewelers.com/products/c"),
         )
-        assertEquals(listOf(4300.0, 4100.0, 4200.0), offers.preferredFirst("Tudor", "Henne Jewelers").map { it.price })
-        assertEquals(offers, offers.preferredFirst("Tudor", ""))
+        assertEquals(listOf(4300.0, 4100.0, 4200.0), offers.preferredFirst("Tudor", AppSettings()).map { it.price })
+        // The pre-owned dealer the user prefers counts as well.
+        assertEquals(listOf(4200.0, 4300.0, 4100.0), offers.preferredFirst("Tudor", AppSettings(preferredPreOwned = "Bob's Watches")).map { it.price })
+        assertEquals(offers, offers.preferredFirst("Tudor", AppSettings(preferredDealer = "", preferredPreOwned = "")))
+    }
+
+    @Test
+    fun `pre-owned watches are looked for at Analog Shift first, then other businesses that check what they sell`() {
+        val trusted = Shops.DEFAULT_NAMES
+        assertEquals("Analog:Shift", AppSettings().preOwnedDealer)
+        val links = PriceRepository.preOwnedLinks("Rolex", "Submariner", "124060", trusted, AppSettings().preOwnedDealer)
+        assertEquals("Analog:Shift", links.first().name)
+        assertTrue(links.first().preferred)
+        assertEquals("https://www.analogshift.com/search?q=Rolex%20124060", links.first().url)
+        assertEquals("Pre-owned specialist · Part of Watches of Switzerland", links.first().subtitle)
+        assertEquals(1, links.count { it.preferred })
+        // Henne and Louis Anthony sell pre-owned Rolex, not pre-owned Tudor. New watches would hide it, so the search says so.
+        assertTrue("pre-owned" in links.single { it.name == "Henne Jewelers" }.url.lowercase())
+        assertTrue(PriceRepository.preOwnedLinks("Tudor", "Black Bay", "", trusted).none { it.name in setOf("Henne Jewelers", "Louis Anthony Jewelers") })
+        assertTrue(links.none { l -> listOf("ebay", "chrono24", "crownandcaliber", "hodinkee").any { it in l.url } })
+        // Switched off, or another one preferred.
+        assertEquals("", AppSettings(trustedSellers = trusted - "Analog:Shift").preOwnedDealer)
+        assertEquals("Bob's Watches", PriceRepository.preOwnedLinks("Rolex", "Submariner", "", trusted, "Bob's Watches").first().name)
+        assertTrue("a dealer that sells only new watches isn't offered", Shops.preOwnedChoices(trusted).none { it.name == "Teddy Baldassarre" })
+        // The list of places to buy new has only dealers of new watches.
+        assertTrue(PriceRepository.shopLinks("Rolex", "Submariner", "124060", trusted).none { it.name == "Bob's Watches" || it.name == "Analog:Shift" })
+        assertTrue("a shop that closed leaves saved lists", "Crown & Caliber" !in Shops.withNewShops(setOf("Crown & Caliber", "Jomashop"), known = trusted))
     }
 
     @Test

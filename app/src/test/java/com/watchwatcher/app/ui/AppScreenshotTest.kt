@@ -1,5 +1,19 @@
 package com.watchwatcher.app.ui
 
+import androidx.compose.ui.test.hasAnyChild
+import androidx.compose.ui.test.longClick
+import com.watchwatcher.app.data.preowned.PreOwnedWatch
+import com.watchwatcher.app.data.preowned.PreOwnedStock
+import androidx.compose.ui.test.hasClickAction
+import java.io.File
+import com.watchwatcher.app.data.share.ScanResult
+import com.watchwatcher.app.data.share.CodeScanner
+import com.watchwatcher.app.data.share.ListedWatch
+import com.watchwatcher.app.data.share.FriendList
+import com.watchwatcher.app.data.share.FriendCode
+import com.watchwatcher.app.data.net.Http
+import com.watchwatcher.app.data.video.VideoShelf
+import com.watchwatcher.app.data.video.CreatorVideo
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -73,6 +87,7 @@ class AppScreenshotTest {
     @Before
     fun seed(): Unit = runBlocking {
         NativeGraphicsWarmUp.ensure()
+        SharedFiles.forgetFolders()
         WorkManagerTestInitHelper.initializeTestWorkManager(app)
         val c = app.container
         c.catalog.ensureSeeded()
@@ -283,6 +298,155 @@ class AppScreenshotTest {
     }
 
     @Test
+    fun `sharing, friends, videos and guides on a phone`() {
+        RuntimeEnvironment.setQualifiers("w411dp-h891dp-port-xhdpi")
+        social("phone", wide = false)
+    }
+
+    @Test
+    fun `sharing, friends, videos and guides on a Googlebook`() {
+        RuntimeEnvironment.setQualifiers("w1280dp-h800dp-land-mdpi")
+        social("googlebook", wide = true)
+    }
+
+    private fun social(prefix: String, wide: Boolean) {
+        val c = app.container
+        val now = System.currentTimeMillis()
+        val hour = 3_600_000L
+        val videos = listOf(
+            CreatorVideo("aaaaaaaaaa1", "Tudor Black Bay 58 Review: Still the One to Beat?", "Teddy Baldassarre", now - 20 * hour, 412_000),
+            CreatorVideo("aaaaaaaaaa2", "How a Mechanical Watch Really Works", "Wristwatch Revival", now - 50 * hour, 268_000),
+            CreatorVideo("aaaaaaaaaa3", "Fixing a Flea-Market Omega", "Wristwatch Revival", now - 90 * hour, 1_240_000),
+            CreatorVideo("aaaaaaaaaa4", "10 Watches I Would Buy Again", "Bark and Jack", now - 6 * hour, 88_000),
+        )
+        File(app.cacheDir, "videos").apply { mkdirs() }.resolve("latest.json")
+            .writeText(Http.json.encodeToString(VideoShelf.serializer(), VideoShelf(now, videos)))
+        fun used(id: Long, brand: String, name: String, price: Double, was: Double? = null, vintage: Boolean = false, reference: String = "", days: Int = 1) =
+            PreOwnedWatch(id, brand, name, price, was, "https://www.analogshift.com/products/w$id", null, now - days * 24 * hour, vintage, reference)
+        val stock = File(app.cacheDir, "pre-owned.json")
+        stock.writeText(
+            Http.json.encodeToString(
+                PreOwnedStock.serializer(),
+                PreOwnedStock(
+                    now, "USD",
+                    listOf(
+                        used(1, "Patek Philippe", "Aquanaut", 89_500.0, reference = "5167A-001"),
+                        used(2, "Rolex", "Submariner Date", 13_750.0, reference = "126610LN", days = 2),
+                        used(3, "Omega", "Speedmaster Professional 'Ed White'", 8_770.0, was = 10_500.0, vintage = true, days = 5),
+                        used(4, "Cartier", "Tank Américaine", 26_950.0, vintage = true, days = 6),
+                        used(5, "Seiko", "'Blue Pogue' Chronograph", 1_750.0, was = 2_250.0, vintage = true, reference = "6139-6002", days = 9),
+                        used(6, "IWC", "Pilot's Watch Chronograph", 4_750.0, reference = "IW377701", days = 12),
+                    ),
+                ),
+            ),
+        )
+        val alex = FriendList(
+            "alex1", "Alex", now - 3 * hour,
+            owned = listOf(
+                ListedWatch("Omega", "Speedmaster Moonwatch Professional", "310.30.42.50.01.001", "omega-speedmaster-moonwatch-professional-310-30-42-50-01-001"),
+                ListedWatch("Rolex", "Submariner Date", "126610LN"), ListedWatch("Smiths", "Everest"),
+            ),
+            wanted = listOf(ListedWatch("Tudor", "Black Bay Fifty-Eight", "M79030N-0001")),
+        )
+        val before = c.codeScanner
+        c.codeScanner = CodeScanner { _, onResult -> onResult(ScanResult.Read(FriendCode.encode(alex))) }
+        try {
+            ActivityScenario.launch(MainActivity::class.java).use { scenario ->
+                fun back() {
+                    scenario.onActivity { it.onBackPressedDispatcher.onBackPressed() }
+                    compose.waitForIdle()
+                }
+                fun closeSheet(shows: String) {
+                    Espresso.pressBack()
+                    compose.waitForIdle()
+                    compose.waitUntil(15_000) { compose.onAllNodesWithText(shows, substring = true).fetchSemanticsNodes().isEmpty() }
+                }
+                compose.waitForText("Speedmaster")
+                compose.onAllNodes(hasContentDescription("Share my watches")).onFirst().performClick()
+                compose.waitForText("Your name, as friends see it")
+                compose.onAllNodes(hasSetTextAction()).onLast().performTextInput("Sam")
+                compose.waitForIdle()
+                compose.shot("$prefix-26-share-list")
+                compose.onAllNodes(hasText("QR code") and hasClickAction()).onFirst().performScrollTo().performClick()
+                compose.waitForText("Your friend opens Watch-Watcher")
+                compose.shot("$prefix-27-list-qr")
+                closeSheet("Your friend opens Watch-Watcher")
+
+                compose.scrollToText("Black Bay Fifty-Eight")
+                compose.clickText("Black Bay Fifty-Eight")
+                compose.waitForText("Days worn")
+                compose.onAllNodes(hasContentDescription("Share")).onFirst().performClick()
+                compose.waitForText("Share this watch")
+                compose.waitUntil(20_000) { compose.onAllNodes(hasContentDescription("The picture that will be shared")).fetchSemanticsNodes().isNotEmpty() }
+                compose.shot("$prefix-28-share-watch")
+                compose.onAllNodes(hasText("QR code") and hasClickAction()).onFirst().performScrollTo().performClick()
+                compose.waitForText("Any phone's camera can scan this")
+                compose.shot("$prefix-29-watch-qr")
+                closeSheet("Any phone's camera can scan this")
+                back()
+
+                compose.clickText("Profile", exact = true)
+                compose.waitForText("Prices followed")
+                compose.scrollToText("Friends' watches")
+                compose.clickText("Friends' watches")
+                compose.waitForText("No friends added yet")
+                compose.shot("$prefix-30-friends-empty")
+                compose.clickText("Scan a code")
+                compose.waitForText("Add Alex to your friends?")
+                compose.clickText("Add", exact = true)
+                compose.waitForText("Owned · 3")
+                compose.waitForText("You own this too")
+                compose.shot("$prefix-31-friend")
+                compose.clickText("In common ·")
+                compose.waitForText("You both own")
+                compose.waitForText("Alex owns one you want")
+                compose.shot("$prefix-32-in-common")
+                back()
+                compose.waitForText("in common")
+                compose.shot("$prefix-33-friends")
+
+                compose.clickText("News", exact = true)
+                compose.waitForText("Grand Seiko's new Evolution 9")
+                compose.clickText("Videos", exact = true)
+                compose.waitForText("Fixing a Flea-Market Omega")
+                compose.shot("$prefix-34-videos")
+                compose.onAllNodes(hasScrollToNodeAction() and hasAnyChild(hasText("Newest"))).onFirst().performScrollToNode(hasText("Learn"))
+                compose.clickText("Learn", exact = true)
+                compose.waitUntil(15_000) { compose.onAllNodesWithText("Fixing a Flea-Market Omega").fetchSemanticsNodes().isEmpty() }
+                compose.waitForText("How a Mechanical Watch Really Works")
+                compose.clickText("Guides", exact = true)
+                compose.waitForText("from Teddy Baldassarre")
+                compose.shot("$prefix-35-guides")
+                compose.onAllNodes(hasSetTextAction()).onFirst().performTextInput("Black Bay")
+                compose.waitForText("Black Bay")
+
+                compose.clickText("Prices", exact = true)
+                compose.waitForText("Price tracker")
+                compose.clickText("Pre-owned", exact = true)
+                compose.waitForText("6 watches in stock")
+                compose.waitForText("Aquanaut")
+                compose.shot("$prefix-36-pre-owned")
+                // The one on the Wanted list.
+                compose.clickText("On your Wanted list · 1", exact = true)
+                compose.waitUntil(15_000) { compose.onAllNodesWithText("Aquanaut").fetchSemanticsNodes().isEmpty() }
+                compose.waitForText("Submariner Date")
+                compose.clickText("On your Wanted list · 1", exact = true)
+                compose.waitForText("Aquanaut")
+                compose.onAllNodes(hasText("Marked down") and hasClickAction()).onFirst().performScrollTo().performClick()
+                compose.waitUntil(15_000) { compose.onAllNodesWithText("Aquanaut").fetchSemanticsNodes().isEmpty() }
+                compose.waitForText("'Blue Pogue' Chronograph")
+                compose.onAllNodes(hasText("'Blue Pogue' Chronograph")).onFirst().performTouchInput { longClick() }
+                compose.waitForText("Find this model elsewhere")
+                compose.shot("$prefix-37-pre-owned-menu")
+            }
+        } finally {
+            c.codeScanner = before
+            File(app.cacheDir, "videos").deleteRecursively()
+            stock.delete()
+        }
+    }
+
+    @Test
     fun `tapping the search field opens the on-screen keyboard`() {
         RuntimeEnvironment.setQualifiers("w411dp-h891dp-port-xhdpi")
         ActivityScenario.launch(MainActivity::class.java).use { scenario ->
@@ -389,7 +553,7 @@ class AppScreenshotTest {
             compose.clickText("Horology teal", exact = true)
             compose.waitForIdle()
             compose.waitForText("Henne Jewelers")
-            compose.onAllNodesWithText("Certified pre-owned dealers").onFirst().performScrollTo()
+            compose.onAllNodesWithText("Pre-owned specialists").onFirst().performScrollTo()
             compose.waitForIdle()
             compose.shot("$prefix-12-settings-shops")
             back()

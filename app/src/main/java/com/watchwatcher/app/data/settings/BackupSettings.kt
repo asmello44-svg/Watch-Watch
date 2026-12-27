@@ -24,10 +24,14 @@ data class BackupSettings(
     val shopSites: Set<String> = emptySet(),
     /** Null in backups made before the preferred dealer setting; restoring one keeps this device's choice. */
     val preferredDealer: String? = null,
+    val preferredPreOwned: String? = null,
     val disabledFeedIds: Set<String> = emptySet(),
     val customFeeds: Set<String> = emptySet(),
     val newsKeywords: Set<String> = emptySet(),
     val catalogUrl: String = "",
     /** Null in backups made before the new-release check; restoring one keeps this device's choice. */
     val autoAddReleases: Boolean? = null,
+    /** Who the user's shared lists come from. Null in older backups, and until the user shares a list. */
+    val shareName: String? = null,
+    val shareId: String? = null,
 )

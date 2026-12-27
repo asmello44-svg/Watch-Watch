@@ -1,5 +1,6 @@
 package com.watchwatcher.app.data.price
 
+import com.watchwatcher.app.data.preowned.StatedReference
 import com.watchwatcher.app.data.catalog.SearchNormalizer
 import com.watchwatcher.app.data.net.Urls
 import com.watchwatcher.app.data.specs.Manufacturers
@@ -96,7 +97,8 @@ class ShopSiteSource(private val http: Http) : PriceSource {
 
     override suspend fun search(query: PriceQuery, ctx: PriceSourceContext): List<FoundOffer> = coroutineScope {
         // A brand's own store is only asked about that brand's watches.
-        ctx.shopSites.filter { it.brand == null || SearchNormalizer.normalize(it.brand) == SearchNormalizer.normalize(query.brand) }.map { site ->
+        val sites = if (query.condition == ConditionFilter.NEW) ctx.shopSites.filterNot { it.preOwned } else ctx.shopSites
+        sites.filter { it.brand == null || SearchNormalizer.normalize(it.brand) == SearchNormalizer.normalize(query.brand) }.map { site ->
             async { runCatching { searchShop(site, query) }.getOrDefault(emptyList()) }
         }.flatMap { it.await() }
     }
@@ -121,10 +123,9 @@ class ShopSiteSource(private val http: Http) : PriceSource {
         // use its home currency; for a shop the user added, the one the user shops in.
         val currency = found.currency ?: site.currency ?: query.currency
         return products.mapNotNull { toOffer(it, site, host, currency, query.brand) }.filter { offer ->
-            val preOwned = offer.condition == PRE_OWNED
             when (query.condition) {
-                ConditionFilter.NEW -> !preOwned
-                ConditionFilter.PRE_OWNED -> preOwned
+                ConditionFilter.NEW -> !offer.isPreOwned
+                ConditionFilter.PRE_OWNED -> offer.isPreOwned
                 ConditionFilter.ANY -> true
             }
         }
@@ -179,7 +180,7 @@ class ShopSiteSource(private val http: Http) : PriceSource {
             ?: Manufacturers.forBrand(vendor)?.brand?.takeIf { vendor.isNotBlank() }
         val shownTitle = if (brand == null || title.contains(brand, ignoreCase = true)) title else "$brand $title"
         // Louis Anthony files certified pre-owned Rolex under the vendor "RolexCPO"; the handle often says so too.
-        val preOwned = PRE_OWNED_WORDS.containsMatchIn("$vendor $title ${p.string("handle").orEmpty()} ${tags.joinToString(" ")}")
+        val preOwned = site.preOwned || PRE_OWNED_WORDS.containsMatchIn("$vendor $title ${p.string("handle").orEmpty()} ${tags.joinToString(" ")}")
         return FoundOffer(
             sourceId = id,
             sourceName = site.name,
@@ -188,12 +189,14 @@ class ShopSiteSource(private val http: Http) : PriceSource {
             price = price,
             originalPrice = compareAt,
             currency = currency,
-            condition = if (preOwned) PRE_OWNED else null,
+            condition = if (preOwned) Condition.PRE_OWNED else null,
             url = if (path.startsWith("http")) path else "https://$host${path.substringBefore('?')}",
             imageUrl = image?.let { if (it.startsWith("//")) "https:$it" else it },
             trustedBySource = site.userAdded,
             trustNote = if (site.userAdded) "Your shop" else null,
-            matchText = (listOfNotNull(site.brand, vendor, p.string("handle").orEmpty()) + tags + skus).joinToString(" "),
+            // Pre-owned shops name the reference only in the description, among others it's compared with.
+            matchText = (listOfNotNull(site.brand, vendor, p.string("handle").orEmpty(), if (site.preOwned) StatedReference.find(p.string("body")) else null) + tags + skus)
+                .joinToString(" "),
         )
     }
 
@@ -222,7 +225,6 @@ class ShopSiteSource(private val http: Http) : PriceSource {
     private fun JsonObject.string(key: String): String? = (this[key] as? JsonPrimitive)?.contentOrNull
 
     companion object {
-        const val PRE_OWNED = "Pre-owned"
         private val PRE_OWNED_WORDS = Regex("pre-?owned|\\bestate\\b|second[- ]hand|cpo\\b", RegexOption.IGNORE_CASE)
         private val ACCESSORY_TYPES = Regex("strap|band|bracelet|buckle|clasp|jewel|accessor|winder|\\bbox|gift|tool|\\brings?\\b|necklace|earring", RegexOption.IGNORE_CASE)
     }

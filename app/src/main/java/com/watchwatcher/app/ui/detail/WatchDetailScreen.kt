@@ -1,11 +1,13 @@
 package com.watchwatcher.app.ui.detail
 
+import com.watchwatcher.app.ui.share.LocalSharing
 import kotlinx.coroutines.flow.first
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.Lifecycle
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.AnimatedVisibility
 import com.watchwatcher.app.ui.common.PhotoViewer
+import com.watchwatcher.app.ui.common.GuideCard
 import androidx.compose.foundation.clickable
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
@@ -196,14 +198,8 @@ fun WatchDetailScreen(
                 title = { Text(listOf(state.brand, state.model).filter { it.isNotBlank() }.joinToString(" "), maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
                 actions = {
-                    IconButton(onClick = {
-                        val text = buildString {
-                            append("${state.brand} ${state.model}")
-                            if (state.reference.isNotBlank()) append(" (${state.reference})")
-                            state.catalog?.manufacturerUrl?.let { append("\n$it") }
-                        }
-                        context.shareText(text)
-                    }) { Icon(Icons.Outlined.Share, "Share") }
+                    val sharing = LocalSharing.current
+                    IconButton(onClick = { sharing?.watch(state.item?.id ?: 0, state.catalog?.id) }) { Icon(Icons.Outlined.Share, "Share") }
                     val compareKey = state.item?.let { CompareWatch.itemKey(it.id) } ?: state.catalog?.let { CompareWatch.catalogKey(it.id) }
                     if (compareKey != null) {
                         IconButton(onClick = { onCompare(compareKey) }) { Icon(Icons.AutoMirrored.Outlined.CompareArrows, "Compare with another watch") }
@@ -674,7 +670,7 @@ private fun PricesTab(state: DetailUiState, vm: WatchDetailViewModel, onOpenTrac
             Text("Checked ${Fmt.relative(tracker.lastCheckedAt)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         tracker.lastError?.let { MessageCard(it) }
-        state.offers.take(8).forEach { OfferRow(it, yourDealer = Shops.isPreferredOffer(it.seller, it.url, state.brand, state.dealer)) }
+        state.offers.take(8).forEach { OfferRow(it, yourDealer = state.settings.isYourDealer(it.seller, it.url, state.brand)) }
         FilledTonalButton(onClick = { onOpenTracker(tracker.id) }, shapes = ButtonDefaults.shapes()) { Text("Alerts, target price & all offers") }
     }
     WhereToBuy(state.brand, state.model, state.reference)
@@ -736,6 +732,10 @@ private fun ReviewsTab(state: DetailUiState, vm: WatchDetailViewModel) {
                 }
             }
         }
+    }
+    if (state.online.guides.isNotEmpty()) {
+        Text("Guides from Teddy Baldassarre", style = MaterialTheme.typography.titleMediumEmphasized, modifier = Modifier.padding(top = 8.dp))
+        state.online.guides.forEach { GuideCard(it) { context.openUrl(it.url) } }
     }
     TextButton(onClick = { context.openUrl("https://www.google.com/search?q=" + com.watchwatcher.app.data.net.Urls.encode("\"${state.brand} ${state.model}\" review")) }) {
         Text("More reviews on the web")

@@ -1,5 +1,8 @@
 package com.watchwatcher.app.ui.profile
 
+import com.watchwatcher.app.ui.common.DealerPreferences
+import com.watchwatcher.app.ui.share.ShareTarget
+import com.watchwatcher.app.ui.share.LocalSharing
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.Dispatchers
 import androidx.compose.foundation.background
@@ -70,8 +73,6 @@ import com.watchwatcher.app.data.price.Money
 import com.watchwatcher.app.data.settings.AppSettings
 import com.watchwatcher.app.di.AppContainer
 import com.watchwatcher.app.ui.common.ContentCard
-import com.watchwatcher.app.ui.common.PreferredDealerCard
-import com.watchwatcher.app.ui.common.PreferredDealerSheet
 import com.watchwatcher.app.ui.common.StatTile
 import com.watchwatcher.app.ui.common.appContainer
 import com.watchwatcher.app.ui.common.colorfulTopBarColors
@@ -106,6 +107,7 @@ class ProfileViewModel(private val c: AppContainer) : ViewModel() {
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProfileUiState())
 
     fun preferredDealer(dealer: String) = viewModelScope.launch { c.settings.setPreferredDealer(dealer) }
+    fun preferredPreOwned(dealer: String) = viewModelScope.launch { c.settings.setPreferredPreOwned(dealer) }
 
     private val _reportBusy = MutableStateFlow(false)
     val reportBusy: StateFlow<Boolean> = _reportBusy
@@ -141,16 +143,17 @@ fun ProfileScreen(
     onOpenCollection: () -> Unit,
     onOpenWanted: () -> Unit,
     onOpenPrices: () -> Unit,
+    onOpenFriends: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     val container = appContainer()
     val vm: ProfileViewModel = viewModel { ProfileViewModel(container) }
+    val sharing = LocalSharing.current
     val state by vm.state.collectAsStateWithLifecycle()
     val s = state.settings
     val busy by vm.google.busy.collectAsStateWithLifecycle()
     val choice by vm.google.choice.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    var pickDealer by rememberSaveable { mutableStateOf(false) }
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
     LaunchedEffect(Unit) { vm.messages.collect { snackbar.showSnackbar(it) } }
     val context = LocalContext.current
@@ -224,6 +227,13 @@ fun ProfileScreen(
                         Link("Prices", "Price tracking and alerts", onOpenPrices)
                     }
                 }
+                Text("Friends", style = MaterialTheme.typography.titleLargeEmphasized)
+                Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                    Column {
+                        Link("Friends' watches", "Swap lists, see what you have in common and get gift ideas", onOpenFriends)
+                        Link("Share my watches", "As a message, a picture or a QR code") { sharing?.open(ShareTarget.MyList()) }
+                    }
+                }
                 InsuranceReportCard(
                     owned = state.stats.ownedCount,
                     busy = reportBusy,
@@ -232,7 +242,7 @@ fun ProfileScreen(
                 )
 
                 Text("Where you buy", style = MaterialTheme.typography.titleLargeEmphasized)
-                PreferredDealerCard(s.dealer, onChange = { pickDealer = true })
+                DealerPreferences(s, onDealer = { vm.preferredDealer(it) }, onPreOwned = { vm.preferredPreOwned(it) })
 
                 Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerLow) {
                     Link("Settings", "Theme and colors, notifications, shops, news sources", onOpenSettings)
@@ -248,14 +258,6 @@ fun ProfileScreen(
         }
     }
 
-    if (pickDealer) {
-        PreferredDealerSheet(
-            current = s.dealer,
-            trusted = s.trustedSellers,
-            onPick = { vm.preferredDealer(it); pickDealer = false },
-            onDismiss = { pickDealer = false },
-        )
-    }
 }
 
 private fun brandsLine(stats: CollectionStats): String? = when (val n = stats.brands.size) {

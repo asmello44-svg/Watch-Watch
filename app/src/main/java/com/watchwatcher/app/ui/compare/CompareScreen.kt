@@ -1,5 +1,8 @@
 package com.watchwatcher.app.ui.compare
 
+import com.watchwatcher.app.ui.share.ShareTarget
+import com.watchwatcher.app.ui.share.LocalSharing
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -67,6 +70,7 @@ fun CompareScreen(
 ) {
     val container = appContainer()
     val vm: CompareViewModel = viewModel { CompareViewModel(container, first, second) }
+    val sharing = LocalSharing.current
     val state by vm.state.collectAsStateWithLifecycle()
     val picker by vm.picker.collectAsStateWithLifecycle()
     // Which side the picker fills: 0 or 1, or -1 when it's closed.
@@ -90,6 +94,8 @@ fun CompareScreen(
                 navigationIcon = { IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") } },
                 actions = {
                     if (state.left != null && state.right != null) {
+                        val (left, right) = state.left?.key.orEmpty() to state.right?.key.orEmpty()
+                        IconButton(onClick = { sharing?.open(ShareTarget.Versus(left, right)) }) { Icon(Icons.Outlined.Share, "Ask friends which one") }
                         IconButton(onClick = vm::swap) { Icon(Icons.Outlined.SwapHoriz, "Swap sides") }
                     }
                 },
