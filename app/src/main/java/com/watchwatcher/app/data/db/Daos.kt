@@ -2,13 +2,16 @@ package com.watchwatcher.app.data.db
 
 import com.watchwatcher.app.data.snap.KnownReference
 import androidx.room.Dao
+import com.watchwatcher.app.data.catalog.CatalogKey
 import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.RawQuery
 import androidx.room.Transaction
 import androidx.room.Update
 import androidx.room.Upsert
+import androidx.sqlite.db.SupportSQLiteQuery
 import kotlinx.coroutines.flow.Flow
 
 /** A brand and one of its collections. */
@@ -24,7 +27,7 @@ data class FeaturedKey(val id: String, val brand: String, val year: Int?, val up
 interface CatalogDao {
     /**
      * Pictures of the catalog watches in the collection, the Wanted list or a price tracker.
-     * Small on purpose: the list screens only need these few, not all ~1,400 watches.
+     * Small on purpose: the list screens only need these few, not the whole database.
      */
     @Query(
         """SELECT id, imageUrl FROM catalog_watches WHERE imageUrl IS NOT NULL AND imageUrl != ''
@@ -44,6 +47,10 @@ interface CatalogDao {
     @Query("SELECT * FROM catalog_watches WHERE searchText LIKE '%' || :token || '%' LIMIT 400")
     suspend fun searchByToken(token: String): List<CatalogWatchEntity>
 
+    /** The watches a search finds, with just enough to rank them: see [com.watchwatcher.app.data.catalog.CatalogQuery]. */
+    @RawQuery
+    suspend fun findKeys(query: SupportSQLiteQuery): List<CatalogKey>
+
     @Query("SELECT * FROM catalog_watches WHERE brand = :brand ORDER BY model")
     fun observeByBrand(brand: String): Flow<List<CatalogWatchEntity>>
 
@@ -58,9 +65,6 @@ interface CatalogDao {
 
     @Query("SELECT * FROM catalog_watches")
     suspend fun all(): List<CatalogWatchEntity>
-
-    @Query("SELECT * FROM catalog_watches ORDER BY updatedAt DESC LIMIT :limit")
-    fun observeRecentlyUpdated(limit: Int): Flow<List<CatalogWatchEntity>>
 
     @Query("SELECT COUNT(*) FROM catalog_watches")
     fun observeCount(): Flow<Int>

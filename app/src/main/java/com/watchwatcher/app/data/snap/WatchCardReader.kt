@@ -167,7 +167,7 @@ class WatchCardReader(known: List<KnownReference>, private val monthFirst: Boole
     }
 
     companion object {
-        private const val MAX_PIECES = 6
+        private const val MAX_PIECES = 8
         private const val MAX_LENGTH = 40
         private const val LOOKALIKE_MIN = 7
 

@@ -16,7 +16,8 @@ import kotlinx.serialization.Serializable
 @Serializable
 @Entity(
     tableName = "catalog_watches",
-    indices = [Index("brand"), Index("searchText")],
+    // No index on searchText: searches look inside it, which an index can't help with, and it slows every update.
+    indices = [Index("brand")],
 )
 data class CatalogWatchEntity(
     @PrimaryKey val id: String,

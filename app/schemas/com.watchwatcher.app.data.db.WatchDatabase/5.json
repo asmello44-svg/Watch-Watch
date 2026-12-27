@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 5,
-    "identityHash": "800591f3e1b184123c8947ad767054c5",
+    "identityHash": "4d4f0a91188d2e5dfb249acbbed334b2",
     "entities": [
       {
         "tableName": "catalog_watches",
@@ -183,15 +183,6 @@
             ],
             "orders": [],
             "createSql": "CREATE INDEX IF NOT EXISTS `index_catalog_watches_brand` ON `${TABLE_NAME}` (`brand`)"
-          },
-          {
-            "name": "index_catalog_watches_searchText",
-            "unique": false,
-            "columnNames": [
-              "searchText"
-            ],
-            "orders": [],
-            "createSql": "CREATE INDEX IF NOT EXISTS `index_catalog_watches_searchText` ON `${TABLE_NAME}` (`searchText`)"
           }
         ]
       },
@@ -1079,7 +1070,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '800591f3e1b184123c8947ad767054c5')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '4d4f0a91188d2e5dfb249acbbed334b2')"
     ]
   }
 }

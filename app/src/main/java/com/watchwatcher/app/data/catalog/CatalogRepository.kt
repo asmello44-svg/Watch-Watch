@@ -17,6 +17,8 @@ import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.json.decodeFromStream
 
 data class CatalogSyncResult(val added: Int, val updated: Int, val version: Int)
 
@@ -89,10 +91,9 @@ class CatalogRepository(
             val version = runCatching { bundledVersion() }.getOrNull()
             if (version != null && version <= current.catalogVersion) return@withContext
         }
-        val bundled = runCatching {
-            context.assets.open(BUNDLED_ASSET).bufferedReader().use { it.readText() }
-        }.getOrNull() ?: return@withContext
-        val file = Http.json.decodeFromString(CatalogFile.serializer(), bundled)
+        // Straight from the file: reading it into a string first would double the memory it takes.
+        @OptIn(ExperimentalSerializationApi::class)
+        val file = context.assets.open(BUNDLED_ASSET).buffered().use { Http.json.decodeFromStream(CatalogFile.serializer(), it) }
         if (dao.count() == 0 || file.version > current.catalogVersion) {
             merge(file, CatalogWatchEntity.SOURCE_BUNDLED)
             if (file.version > current.catalogVersion) {
@@ -114,7 +115,7 @@ class CatalogRepository(
     suspend fun syncRemote(): CatalogSyncResult {
         val s = settings.current()
         val file = try {
-            Http.json.decodeFromString(CatalogFile.serializer(), http.get(s.catalogUrl))
+            Http.json.decodeFromString(CatalogFile.serializer(), http.get(s.catalogUrl, maxBytes = MAX_CATALOG_BYTES))
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -135,22 +136,26 @@ class CatalogRepository(
         val protectedIds = dao.locallyEnrichedIds().toSet()
         var added = 0
         var updated = 0
-        val toWrite = file.watches.mapNotNull { dto ->
-            val entity = dto.toEntity(source)
-            val existing = dao.get(entity.id)
-            when {
-                existing == null -> { added++; entity }
-                entity.id in protectedIds -> null // keep manufacturer/user enriched data
-                else -> {
-                    val merged = entity.copy(
-                        imageUrl = entity.imageUrl ?: existing.imageUrl,
-                        manufacturerUrl = entity.manufacturerUrl ?: existing.manufacturerUrl,
-                        extraSpecs = existing.extraSpecs + entity.extraSpecs,
-                        specsFetchedAt = existing.specsFetchedAt,
-                        imageCheckedAt = existing.imageCheckedAt,
-                    )
-                    // Where the entry came from (bundled or remote) is bookkeeping, not a change to the watch.
-                    if (merged.sameWatchAs(existing)) null else merged.also { updated++ }
+        // A few hundred at a time: one lookup per watch would be thousands of queries.
+        val toWrite = file.watches.chunked(MERGE_CHUNK).flatMap { chunk ->
+            val entities = chunk.map { it.toEntity(source) }
+            val known = dao.getAll(entities.map { it.id }).associateBy { it.id }
+            entities.mapNotNull { entity ->
+                val existing = known[entity.id]
+                when {
+                    existing == null -> { added++; entity }
+                    entity.id in protectedIds -> null // keep manufacturer/user enriched data
+                    else -> {
+                        val merged = entity.copy(
+                            imageUrl = entity.imageUrl ?: existing.imageUrl,
+                            manufacturerUrl = entity.manufacturerUrl ?: existing.manufacturerUrl,
+                            extraSpecs = existing.extraSpecs + entity.extraSpecs,
+                            specsFetchedAt = existing.specsFetchedAt,
+                            imageCheckedAt = existing.imageCheckedAt,
+                        )
+                        // Where the entry came from (bundled or remote) is bookkeeping, not a change to the watch.
+                        if (merged.sameWatchAs(existing)) null else merged.also { updated++ }
+                    }
                 }
             }
         }
@@ -174,29 +179,15 @@ class CatalogRepository(
                 if (hits.isNotEmpty()) return@withContext hits.take(limit)
             }
             val tokens = SearchNormalizer.tokens(query)
-            val candidates = if (tokens.isEmpty()) {
-                if (filters == CatalogFilters()) return@withContext emptyList()
-                dao.all()
-            } else {
-                // "126610-LN" and "126610LN" are the same reference: look up the compact form too.
-                val longest = tokens.maxBy { it.length }
-                val compactLongest = SearchNormalizer.compact(longest)
-                val byToken = dao.searchByToken(longest)
-                if (compactLongest.length >= 4 && compactLongest != longest) (byToken + dao.searchByToken(compactLongest)).distinctBy { it.id } else byToken
-            }
+            if (tokens.isEmpty() && filters == CatalogFilters()) return@withContext emptyList()
             val compactQuery = SearchNormalizer.compact(query)
-            candidates
-                .filter { w ->
-                    tokens.all { t -> w.searchText.contains(t) || SearchNormalizer.compact(t).let { c -> c.isNotEmpty() && w.searchText.contains(c) } } ||
-                        (compactQuery.length >= 4 && SearchNormalizer.compact(w.reference).contains(compactQuery))
-                }
-                .filter(filters::matches)
-                .sortedWith(
-                    compareByDescending<CatalogWatchEntity> { score(it, tokens, compactQuery) }
-                        .thenBy { it.brand }
-                        .thenBy { it.model },
-                )
+            val found = dao.findKeys(CatalogQuery.build(tokens, compactQuery, filters, limit))
+            val ids = found.map { it to score(it, tokens, compactQuery) }
+                .sortedWith(compareByDescending<Pair<CatalogKey, Int>> { it.second }.thenBy { it.first.brand }.thenBy { it.first.model })
                 .take(limit)
+                .map { it.first.id }
+            val byId = dao.getAll(ids).associateBy { it.id }
+            ids.mapNotNull { byId[it] }
         }
 
     /** Brands, collections and nicknames that match what the user is typing. */
@@ -227,7 +218,7 @@ class CatalogRepository(
         }
     }
 
-    private fun score(w: CatalogWatchEntity, tokens: List<String>, compactQuery: String): Int {
+    private fun score(w: CatalogKey, tokens: List<String>, compactQuery: String): Int {
         var s = 0
         val ref = SearchNormalizer.compact(w.reference)
         if (compactQuery.isNotEmpty() && ref == compactQuery) s += 100
@@ -343,6 +334,9 @@ class CatalogRepository(
         }
 
         const val BUNDLED_ASSET = "catalog/watches.json"
+        /** Room for the online list to grow; a cut-off list can't be read at all. */
+        private const val MAX_CATALOG_BYTES = 32L * 1024 * 1024
+        private const val MERGE_CHUNK = 500
     }
 }
 
