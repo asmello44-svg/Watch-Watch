@@ -132,9 +132,9 @@ class WorkScheduler(private val context: Context) {
         )
         wm.enqueueUniquePeriodicWork(
             RELEASE_WORK,
-            ExistingPeriodicWorkPolicy.KEEP,
+            ExistingPeriodicWorkPolicy.UPDATE,
             PeriodicWorkRequestBuilder<NewReleaseWorker>(1, TimeUnit.DAYS)
-                .setConstraints(network)
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).setRequiresBatteryNotLow(true).build())
                 .setInitialDelay(30, TimeUnit.MINUTES)
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.MINUTES)
                 .build(),
@@ -185,14 +185,6 @@ class WorkScheduler(private val context: Context) {
             .setConstraints(network)
             .setInitialDelay(15, TimeUnit.SECONDS)
             .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 10, TimeUnit.MINUTES)
-            .build(),
-    )
-
-    fun checkPricesNow() = wm.enqueueUniqueWork(
-        "prices-now",
-        ExistingWorkPolicy.KEEP,
-        OneTimeWorkRequestBuilder<PriceCheckWorker>()
-            .setConstraints(network)
             .build(),
     )
 

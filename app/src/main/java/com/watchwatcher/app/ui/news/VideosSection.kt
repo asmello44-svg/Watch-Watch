@@ -1,5 +1,7 @@
 package com.watchwatcher.app.ui.news
 
+import kotlinx.coroutines.flow.distinctUntilChanged
+import com.watchwatcher.app.data.net.HttpException
 import com.watchwatcher.app.ui.common.SearchField
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -81,62 +83,72 @@ data class VideosUiState(
 )
 
 class VideosViewModel(private val c: AppContainer) : ViewModel() {
-    private data class Loaded(val latest: VideoShelf? = null, val allTime: VideoShelf? = null, val problem: String? = null, val busy: Boolean = false)
+    /** One shelf of videos, loaded on its own: the other one may still be on its way. */
+    private data class Loaded(val shelf: VideoShelf? = null, val problem: String? = null, val busy: Boolean = false)
 
-    private val loaded = MutableStateFlow(Loaded())
+    private val latest = MutableStateFlow(Loaded())
+    private val allTime = MutableStateFlow(Loaded())
     private val choices = MutableStateFlow(VideoChoices())
 
-    val state: StateFlow<VideosUiState> = combine(loaded, choices, c.settings.settings) { l, ch, s ->
-        val shelf = if (ch.sort == VideoSort.ALL_TIME) l.allTime else l.latest
+    val state: StateFlow<VideosUiState> = combine(latest, allTime, choices, c.settings.settings) { new, best, ch, s ->
+        val l = if (ch.sort == VideoSort.ALL_TIME) best else new
         VideosUiState(
-            loading = shelf == null && l.problem == null,
-            refreshing = l.busy && shelf != null,
+            loading = l.shelf == null && l.problem == null,
+            refreshing = l.busy && l.shelf != null,
             choices = ch,
-            videos = choose(shelf?.videos.orEmpty(), ch),
+            videos = choose(l.shelf?.videos.orEmpty(), ch),
             creators = Creators.ALL.size,
             problem = l.problem,
             hasKey = s.hasYoutube,
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), VideosUiState())
 
+    init {
+        // All-time hits load when they're chosen, and also when the key they need is added while they are.
+        viewModelScope.launch {
+            combine(choices, c.settings.settings) { ch, s -> ch.sort == VideoSort.ALL_TIME && s.hasYoutube }
+                .distinctUntilChanged()
+                .collect { wanted -> if (wanted && allTime.value.shelf == null) launch { loadAllTime(force = false) } }
+        }
+    }
+
     /** Called when the videos come into view: shows what's saved at once, then fetches if that's old. */
     fun show() = viewModelScope.launch {
-        if (loaded.value.latest == null) {
+        if (latest.value.shelf == null) {
             val saved = c.videoFeeds.saved()
-            if (saved.videos.isNotEmpty()) loaded.update { it.copy(latest = saved) }
+            if (saved.videos.isNotEmpty()) latest.update { it.copy(shelf = saved) }
         }
-        load(force = false)
+        loadLatest(force = false)
     }
 
-    fun refresh() = viewModelScope.launch { load(force = true) }
+    fun refresh() = viewModelScope.launch { if (choices.value.sort == VideoSort.ALL_TIME) loadAllTime(force = true) else loadLatest(force = true) }
 
-    private suspend fun load(force: Boolean) {
-        if (loaded.value.busy) return
-        loaded.update { it.copy(busy = true, problem = null) }
-        val allTime = choices.value.sort == VideoSort.ALL_TIME
+    private suspend fun loadLatest(force: Boolean) =
+        load(latest, { "Couldn't reach YouTube. Check your connection and try again." }) { c.videoFeeds.latest(force) }
+
+    private suspend fun loadAllTime(force: Boolean) {
+        val key = c.settings.current().youtubeApiKey.ifBlank { return }
+        load(allTime, { e -> if (e is HttpException) "YouTube didn't accept the request. Check your YouTube key in Settings." else "Couldn't reach YouTube. Check your connection and try again." }) {
+            c.videoFeeds.allTime(key, force)
+        }
+    }
+
+    private suspend fun load(into: MutableStateFlow<Loaded>, problem: (Exception) -> String, fetch: suspend () -> VideoShelf) {
+        if (into.value.busy) return
+        into.update { it.copy(busy = true, problem = null) }
         try {
-            if (allTime) {
-                val key = c.settings.current().youtubeApiKey
-                if (key.isNotBlank()) c.videoFeeds.allTime(key, force).let { shelf -> loaded.update { it.copy(allTime = shelf) } }
-            } else {
-                c.videoFeeds.latest(force).let { shelf -> loaded.update { it.copy(latest = shelf) } }
-            }
+            val shelf = fetch()
+            into.update { it.copy(shelf = shelf) }
         } catch (e: CancellationException) {
             throw e
-        } catch (_: Exception) {
-            loaded.update {
-                it.copy(problem = if (allTime) "YouTube didn't accept the request. Check your YouTube key in Settings." else "Couldn't reach YouTube. Check your connection and try again.")
-            }
+        } catch (e: Exception) {
+            into.update { it.copy(problem = problem(e)) }
         } finally {
-            loaded.update { it.copy(busy = false) }
+            into.update { it.copy(busy = false) }
         }
     }
 
-    fun setSort(sort: VideoSort) {
-        choices.update { it.copy(sort = sort) }
-        if (sort == VideoSort.ALL_TIME && loaded.value.allTime == null) viewModelScope.launch { load(force = false) }
-        else if (loaded.value.problem != null) viewModelScope.launch { load(force = false) }
-    }
+    fun setSort(sort: VideoSort) = choices.update { it.copy(sort = sort) }
 
     fun setTopic(topic: VideoTopic?) = choices.update { it.copy(topic = topic) }
     fun setCreator(creator: String?) = choices.update { it.copy(creator = creator) }

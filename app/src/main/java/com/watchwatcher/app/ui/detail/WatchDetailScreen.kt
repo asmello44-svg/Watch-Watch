@@ -109,8 +109,6 @@ import com.watchwatcher.app.data.db.OwnershipStatus
 import com.watchwatcher.app.data.db.PriceOfferEntity
 import com.watchwatcher.app.data.net.PictureUrls
 import com.watchwatcher.app.data.price.Money
-import com.watchwatcher.app.data.price.PriceRepository
-import com.watchwatcher.app.data.price.Shops
 import com.watchwatcher.app.data.reviews.ReviewRepository
 import com.watchwatcher.app.data.specs.Manufacturers
 import com.watchwatcher.app.data.video.VideoRepository
@@ -130,7 +128,6 @@ import com.watchwatcher.app.ui.common.WhereToBuy
 import com.watchwatcher.app.ui.common.YourDealerBadge
 import com.watchwatcher.app.ui.common.appContainer
 import com.watchwatcher.app.ui.common.openUrl
-import com.watchwatcher.app.ui.common.shareText
 import com.watchwatcher.app.ui.prices.PriceChart
 import com.watchwatcher.app.ui.theme.WatchTheme
 import kotlinx.coroutines.launch

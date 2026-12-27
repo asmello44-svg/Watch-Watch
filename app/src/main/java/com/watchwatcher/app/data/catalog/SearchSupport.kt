@@ -49,11 +49,6 @@ object WatchNicknames {
         if (p.length < 2) return emptyList()
         return map.filterKeys { it.startsWith(p) }.map { (nick, v) -> nick to v.first }
     }
-
-    fun forReference(reference: String): List<String> {
-        val r = SearchNormalizer.compact(reference)
-        return map.filterValues { r in it.second }.keys.toList()
-    }
 }
 
 enum class SuggestionKind { BRAND, COLLECTION, NICKNAME }

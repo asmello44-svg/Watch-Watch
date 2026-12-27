@@ -4,7 +4,6 @@ import com.watchwatcher.app.data.snap.KnownReference
 import android.content.Context
 import com.watchwatcher.app.data.db.CatalogDao
 import com.watchwatcher.app.data.db.CatalogWatchEntity
-import com.watchwatcher.app.data.db.FeaturedKey
 import com.watchwatcher.app.data.net.Http
 import com.watchwatcher.app.data.net.HttpException
 import com.watchwatcher.app.data.settings.SettingsRepository
@@ -60,17 +59,8 @@ class CatalogRepository(
     val brands: Flow<List<String>> = dao.observeBrands()
     val count: Flow<Int> = dao.observeCount()
     /** One watch per brand, newest releases first, only watches with a picture. */
-    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
-    fun featured(limit: Int = 12): Flow<List<CatalogWatchEntity>> = dao.observeFeaturedKeys()
-        .map { featuredIds(it, limit) }
-        .distinctUntilChanged()
-        .flatMapLatest { ids ->
-            if (ids.isEmpty()) flowOf(emptyList()) else dao.observeByIds(ids).map { found ->
-                val byId = found.associateBy { it.id }
-                ids.mapNotNull { byId[it] }
-            }
-        }
-        .distinctUntilChanged()
+    fun featured(limit: Int = 12): Flow<List<CatalogWatchEntity>> = dao.observeFeatured(limit).distinctUntilChanged()
+
     /** Watches added by the new-release check, newest first. */
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     val newReleases: Flow<List<CatalogWatchEntity>> = settings.recentReleases.flatMapLatest { ids ->
@@ -319,19 +309,6 @@ class CatalogRepository(
             url.substringAfter("/products/", "").substringBefore('?').substringBefore('#').trimEnd('/')
                 .let { runCatching { java.net.URLDecoder.decode(it, Charsets.UTF_8.name()) }.getOrDefault(it) }
                 .lowercase().ifBlank { null }
-
-        /** One watch per brand, newest releases first. [keys] are watches with a picture. */
-        fun featuredIds(keys: List<FeaturedKey>, limit: Int): List<String> =
-            keys.sortedWith(compareByDescending<FeaturedKey> { it.year ?: 0 }.thenByDescending { it.updatedAt })
-                .distinctBy { it.brand }
-                .take(limit)
-                .map { it.id }
-
-        fun featuredFrom(watches: List<CatalogWatchEntity>, limit: Int): List<CatalogWatchEntity> {
-            val byId = watches.associateBy { it.id }
-            val keys = watches.filter { !it.imageUrl.isNullOrBlank() }.map { FeaturedKey(it.id, it.brand, it.year, it.updatedAt) }
-            return featuredIds(keys, limit).map(byId::getValue)
-        }
 
         const val BUNDLED_ASSET = "catalog/watches.json"
         /** Room for the online list to grow; a cut-off list can't be read at all. */

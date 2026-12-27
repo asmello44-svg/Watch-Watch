@@ -29,7 +29,6 @@ data class CollectionStats(
     val serviceDue: List<CollectionItemEntity> = emptyList(),
     /** Owned watches whose warranty runs out within [WARRANTY_NOTICE_DAYS]. */
     val warrantyEnding: List<CollectionItemEntity> = emptyList(),
-    val movementMix: Map<String, Int> = emptyMap(),
     /** The owned watch logged as worn today (the latest one, if several). */
     val wearingToday: CollectionItemEntity? = null,
     /** Nothing worn yet today: the owned watch that has waited longest, never-worn ones first. */

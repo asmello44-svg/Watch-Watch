@@ -88,7 +88,7 @@ class LiveDataSourcesCheck {
         // As if the app last checked 30 days ago: what would it add to the real database?
         check("Releases of the last 30 days, against the bundled database") {
             val monthAgo = System.currentTimeMillis() - 30L * 24 * 60 * 60 * 1000
-            settings.setReleaseMarks(NewReleaseFinder.brandStores().associate { it.brand to monthAgo }, monthAgo)
+            NewReleaseFinder.brandStores().associate { it.brand to monthAgo }.forEach { (brand, mark) -> settings.setReleaseMark(brand, mark) }
             val added = NewReleaseFinder(http, catalog, settings).check()
             releaseDetail.appendLine().appendLine("== Would add (last 30 days)")
             added.forEach { releaseDetail.appendLine("  ${it.brand} | ${it.model} | ${it.msrp} ${it.msrpCurrency} | ${it.caseDiameterMm} | ${it.movementType} | ${it.movement} | ${it.manufacturerUrl}") }

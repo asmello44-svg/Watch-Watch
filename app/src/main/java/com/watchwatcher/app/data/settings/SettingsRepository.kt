@@ -1,5 +1,6 @@
 package com.watchwatcher.app.data.settings
 
+import kotlinx.coroutines.flow.distinctUntilChanged
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -153,6 +154,7 @@ class SettingsRepository(private val context: Context) {
         val backupConflict = booleanPreferencesKey("backup_conflict")
     }
 
+    /** Emits when a setting changes, not every time something else is written to the same file. */
     val settings: Flow<AppSettings> = context.dataStore.data.map { p ->
         val d = AppSettings()
         AppSettings(
@@ -194,23 +196,25 @@ class SettingsRepository(private val context: Context) {
             backupError = p[Keys.backupError] ?: d.backupError,
             backupConflict = p[Keys.backupConflict] ?: d.backupConflict,
         )
-    }
+    }.distinctUntilChanged()
 
     suspend fun current(): AppSettings = settings.first()
 
     /** Watches added by the new-release check, newest first. */
     val recentReleases: Flow<List<String>> = context.dataStore.data.map { p ->
         p[Keys.recentReleases].orEmpty().lines().filter { it.isNotBlank() }
-    }
+    }.distinctUntilChanged()
 
     suspend fun releaseMarks(): Map<String, Long> = context.dataStore.data.first()[Keys.releaseMarks].orEmpty()
         .mapNotNull { e -> e.split('\t').takeIf { it.size == 2 }?.let { (b, t) -> t.toLongOrNull()?.let { b to it } } }
         .toMap()
 
-    suspend fun setReleaseMarks(marks: Map<String, Long>, checkedAt: Long) = edit {
-        it[Keys.releaseMarks] = marks.map { (b, t) -> "$b\t$t" }.toSet()
-        it[Keys.lastReleaseCheck] = checkedAt
+    /** Remembers how far one store's list has been read. */
+    suspend fun setReleaseMark(brand: String, mark: Long) = edit { p ->
+        p[Keys.releaseMarks] = p[Keys.releaseMarks].orEmpty().filterNot { it.startsWith("$brand\t") }.toSet() + "$brand\t$mark"
     }
+
+    suspend fun setReleasesChecked(at: Long) = edit { it[Keys.lastReleaseCheck] = at }
 
     suspend fun addRecentReleases(ids: List<String>) = edit {
         val current = it[Keys.recentReleases].orEmpty().lines().filter { l -> l.isNotBlank() }
@@ -271,7 +275,6 @@ class SettingsRepository(private val context: Context) {
     }
     suspend fun dismissShopsHint() = edit { it[Keys.shopsHintDismissed] = true }
     suspend fun setNewsKeywords(keywords: Set<String>) = edit { it[Keys.newsKeywords] = keywords }
-    suspend fun setCustomFeeds(urls: Set<String>) = edit { it[Keys.customFeeds] = urls }
     suspend fun setSerpApiKey(key: String) = edit { it[Keys.serpApiKey] = key.trim() }
     suspend fun setYoutubeApiKey(key: String) = edit { it[Keys.youtubeApiKey] = key.trim() }
     suspend fun setCatalogUrl(url: String) = edit { it[Keys.catalogUrl] = url.trim() }

@@ -1,5 +1,7 @@
 package com.watchwatcher.app.ui.edit
 
+import kotlinx.coroutines.CancellationException
+import android.util.Log
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import com.watchwatcher.app.data.snap.rows
@@ -157,6 +159,11 @@ class EditItemViewModel(
             fill(found, options)
         } catch (e: PhotoTextProblem) {
             photoProblem(e.message.orEmpty())
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("WatchWatcher", "Couldn't read a photo", e)
+            photoProblem("Couldn't read that photo. Try another one, or fill the form in by hand.")
         }
     }
 

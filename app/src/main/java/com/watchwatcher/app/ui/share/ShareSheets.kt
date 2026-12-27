@@ -196,7 +196,7 @@ private fun ColumnScope.ShareMyList(target: ShareTarget.MyList, sharing: Sharing
     fun remember() = scope.launch { container.settings.setShareName(name.orEmpty()) }
 
     if (showQr) {
-        QrPanel(FriendCode.encode(list), "QR code for your watch list")
+        QrPanel(remember(list) { FriendCode.encode(list) }, "QR code for your watch list")
         Hint("Your friend opens Watch-Watcher, taps Profile, Friends, then Scan a code.")
         TonalAction("Other ways to share", Icons.AutoMirrored.Outlined.Send, Modifier.fillMaxWidth()) { showQr = false }
         return

@@ -1,5 +1,6 @@
 package com.watchwatcher.app.ui.news
 
+import com.watchwatcher.app.data.net.PictureUrls
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.Dispatchers
 import androidx.compose.foundation.background
@@ -275,7 +276,7 @@ fun NewsScreen(onOpenSettings: () -> Unit) {
                             val a = state.featured[i]
                             Box(Modifier.fillMaxSize().maskClip(MaterialTheme.shapes.extraLarge)) {
                                 Surface(onClick = { open(a) }, modifier = Modifier.fillMaxSize()) {
-                                    AsyncImage(a.imageUrl, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+                                    AsyncImage(PictureUrls.sized(a.imageUrl, PictureUrls.THUMBNAIL_PX), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
                                     Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f)))))
                                     Column(Modifier.fillMaxSize().padding(14.dp), verticalArrangement = Arrangement.Bottom) {
                                         Text("NEW RELEASE · ${a.sourceName.uppercase()}", style = MaterialTheme.typography.labelSmall, color = Color.White.copy(alpha = 0.85f))
@@ -313,7 +314,7 @@ private fun ArticleCard(a: NewsArticleEntity, onOpen: () -> Unit, onBookmark: ()
     ) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             if (a.imageUrl != null) {
-                AsyncImage(a.imageUrl, null, Modifier.size(96.dp).clip(MaterialTheme.shapes.medium), contentScale = ContentScale.Crop)
+                AsyncImage(PictureUrls.sized(a.imageUrl, PictureUrls.SMALL_PX), null, Modifier.size(96.dp).clip(MaterialTheme.shapes.medium), contentScale = ContentScale.Crop)
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {

@@ -1,5 +1,9 @@
 package com.watchwatcher.app.data.snap
 
+import androidx.annotation.RequiresApi
+import android.os.Build
+import android.graphics.ImageDecoder
+import android.graphics.Bitmap
 import android.content.Context
 import android.net.Uri
 import com.google.android.gms.common.ConnectionResult
@@ -32,7 +36,7 @@ class PlayServicesTextReader : PhotoTextReader {
         if (GoogleApiAvailability.getInstance().isGooglePlayServicesAvailable(context) != ConnectionResult.SUCCESS) {
             throw PhotoTextProblem("Reading photos needs Google Play services, which this device doesn't have")
         }
-        val image = withContext(Dispatchers.IO) { runCatching { InputImage.fromFilePath(context, photo) }.getOrNull() } ?: throw PhotoTextProblem("Couldn't open that photo")
+        val image = withContext(Dispatchers.IO) { runCatching { open(context, photo) }.getOrNull() } ?: throw PhotoTextProblem("Couldn't open that photo")
         val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
         try {
             return suspendCancellableCoroutine { waiting ->
@@ -52,6 +56,26 @@ class PlayServicesTextReader : PhotoTextReader {
         }
     }
 }
+
+/**
+ * The photo, upright, and no larger than reading needs: a 50-megapixel photo at full size takes 200 MB of
+ * memory, which can close the app, and takes longer to read without being read any better.
+ */
+private fun open(context: Context, photo: Uri): InputImage =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) InputImage.fromBitmap(readable(context, photo), 0) else InputImage.fromFilePath(context, photo)
+
+@RequiresApi(Build.VERSION_CODES.P)
+internal fun readable(context: Context, photo: Uri): Bitmap =
+    ImageDecoder.decodeBitmap(ImageDecoder.createSource(context.contentResolver, photo)) { decoder, info, _ ->
+        decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        val longest = maxOf(info.size.width, info.size.height)
+        if (longest > READABLE_PX) decoder.setTargetSize(
+            (info.size.width.toLong() * READABLE_PX / longest).toInt().coerceAtLeast(1),
+            (info.size.height.toLong() * READABLE_PX / longest).toInt().coerceAtLeast(1),
+        )
+    }
+
+internal const val READABLE_PX = 3_000
 
 /**
  * The lines as rows, top to bottom: a card's label and the value beside it are found as separate lines,

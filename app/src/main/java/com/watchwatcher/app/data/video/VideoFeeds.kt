@@ -101,33 +101,40 @@ class VideoFeeds(
 
     suspend fun latest(force: Boolean = false): VideoShelf = lock.withLock {
         val saved = read(LATEST)
-        if (!force && now() - saved.fetchedAt < FRESH_MS && saved.videos.isNotEmpty()) return saved
-        val gate = Semaphore(4)
-        val results = coroutineScope {
-            creators.map { c -> async { gate.withPermit { c to runCatching { parse(http.get(feedUrl(c)), c.name) } } } }.awaitAll()
-        }
-        val loaded = results.filter { it.second.isSuccess }
-        if (loaded.isEmpty()) results.firstOrNull()?.second?.getOrThrow()
-        // A channel that didn't answer this time keeps the videos it had.
-        val missing = results.filter { it.second.isFailure }.map { it.first.name }.toSet()
-        val videos = loaded.flatMap { it.second.getOrThrow() } + saved.videos.filter { it.creator in missing }
-        VideoShelf(now(), videos.distinctBy { it.id }.sortedByDescending { it.publishedAt }).also { write(LATEST, it) }
+        if (!force && saved.isFresh(FRESH_MS)) return saved
+        val videos = fromEach(saved) { c -> parse(http.get(feedUrl(c)), c.name) }
+        VideoShelf(now(), videos.sortedByDescending { it.publishedAt }).also { write(LATEST, it) }
     }
 
-    /** Each channel's most watched videos ever. Needs the user's YouTube key; loaded once a week. */
+    private fun VideoShelf.isFresh(forMs: Long) = videos.isNotEmpty() && now() - fetchedAt in 0 until forMs
+
+    /** Asks every channel, a few at once. One that doesn't answer keeps the videos it had; if none do, this throws. */
+    private suspend fun fromEach(saved: VideoShelf, ask: suspend (Creator) -> List<CreatorVideo>): List<CreatorVideo> {
+        val gate = Semaphore(4)
+        val results = coroutineScope { creators.map { c -> async { gate.withPermit { c to runCatching { ask(c) } } } }.awaitAll() }
+        if (results.none { it.second.isSuccess }) results.firstOrNull()?.second?.getOrThrow()
+        val missing = results.filter { it.second.isFailure }.map { it.first.name }.toSet()
+        return (results.flatMap { it.second.getOrDefault(emptyList()) } + saved.videos.filter { it.creator in missing }).distinctBy { it.id }
+    }
+
+    /**
+     * Each channel's most watched videos ever. Needs the user's YouTube key; loaded once a week, and at most
+     * once a day when asked again: each time uses a fifth of what YouTube allows a key per day.
+     */
     suspend fun allTime(key: String, force: Boolean = false): VideoShelf = lock.withLock {
         val saved = read(ALL_TIME)
-        if (!force && now() - saved.fetchedAt < WEEK_MS && saved.videos.isNotEmpty()) return saved
-        val found = creators.map { c ->
-            c to Http.json.decodeFromString(
+        if (saved.isFresh(if (force) DAY_MS else WEEK_MS)) return saved
+        val found = fromEach(saved) { c ->
+            Http.json.decodeFromString(
                 Search.serializer(),
                 http.get("$api/search?part=snippet&type=video&order=viewCount&maxResults=6&channelId=${c.channelId}&key=${Urls.encode(key)}"),
             ).items.mapNotNull { it.id.videoId?.let { id -> CreatorVideo(id, Parser.unescapeEntities(it.snippet.title, false), c.name, FeedParser.parseDate(it.snippet.publishedAt) ?: 0) } }
-        }.flatMap { it.second }.distinctBy { it.id }
+                .filterNot { isLeftOut(it.title) }
+        }
         val views = found.map { it.id }.chunked(50).flatMap { ids ->
             Http.json.decodeFromString(Stats.serializer(), http.get("$api/videos?part=statistics&id=${ids.joinToString(",")}&key=${Urls.encode(key)}")).items
         }.associate { it.id to (it.statistics.viewCount?.toLongOrNull() ?: 0) }
-        VideoShelf(now(), found.map { it.copy(views = views[it.id] ?: 0) }.sortedByDescending { it.views }).also { write(ALL_TIME, it) }
+        VideoShelf(now(), found.map { it.copy(views = views[it.id] ?: it.views) }.sortedByDescending { it.views }).also { write(ALL_TIME, it) }
     }
 
     private suspend fun read(name: String): VideoShelf = withContext(Dispatchers.IO) {
@@ -151,8 +158,11 @@ class VideoFeeds(
         private const val LATEST = "latest.json"
         private const val ALL_TIME = "all-time.json"
         private const val FRESH_MS = 2 * 60 * 60 * 1000L
-        private const val WEEK_MS = 7 * 24 * 60 * 60 * 1000L
+        private const val DAY_MS = 24 * 60 * 60 * 1000L
+        private const val WEEK_MS = 7 * DAY_MS
         private val videoId = Regex("[A-Za-z0-9_-]{11}")
+
+        private fun isLeftOut(title: String) = title.contains("#shorts", ignoreCase = true) || ExcludedSources.matches(title)
 
         /** Reads a channel's feed. Shorts are left out: this is a place to sit down and watch. */
         fun parse(xml: String, creator: String): List<CreatorVideo> =
@@ -160,8 +170,7 @@ class VideoFeeds(
                 fun text(tag: String) = e.getElementsByTag(tag).firstOrNull()?.text()?.trim().orEmpty()
                 val id = text("yt:videoId").takeIf(videoId::matches) ?: return@mapNotNull null
                 val title = text("title").ifEmpty { return@mapNotNull null }
-                if (e.getElementsByTag("link").any { "/shorts/" in it.attr("href") } || title.contains("#shorts", ignoreCase = true)) return@mapNotNull null
-                if (ExcludedSources.matches(title)) return@mapNotNull null
+                if (e.getElementsByTag("link").any { "/shorts/" in it.attr("href") } || isLeftOut(title)) return@mapNotNull null
                 CreatorVideo(
                     id, title, creator,
                     FeedParser.parseDate(text("published")) ?: 0,

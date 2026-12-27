@@ -21,7 +21,6 @@ data class BrandFamily(val brand: String, val family: String?)
 data class CatalogPicture(val id: String, val imageUrl: String)
 
 /** What choosing the featured watches needs, without loading every watch's details. */
-data class FeaturedKey(val id: String, val brand: String, val year: Int?, val updatedAt: Long)
 
 @Dao
 interface CatalogDao {
@@ -35,8 +34,19 @@ interface CatalogDao {
     )
     fun observeLinkedPictures(): Flow<List<CatalogPicture>>
 
-    @Query("SELECT id, brand, year, updatedAt FROM catalog_watches WHERE imageUrl IS NOT NULL AND imageUrl != ''")
-    fun observeFeaturedKeys(): Flow<List<FeaturedKey>>
+    /**
+     * One watch per brand, the brand's newest with a picture, newest first. With MAX(), SQLite takes the other
+     * columns from the row that has it. The year counts first; when the entry was written breaks ties.
+     */
+    @Query(
+        """SELECT * FROM catalog_watches WHERE id IN (
+            SELECT id FROM (
+                SELECT id, MAX(COALESCE(year, 0) * 100000000000000 + updatedAt) AS newest FROM catalog_watches
+                WHERE imageUrl IS NOT NULL AND imageUrl != '' GROUP BY brand ORDER BY newest DESC LIMIT :limit
+            )
+        ) ORDER BY COALESCE(year, 0) DESC, updatedAt DESC, brand""",
+    )
+    fun observeFeatured(limit: Int): Flow<List<CatalogWatchEntity>>
 
     @Query("SELECT * FROM catalog_watches WHERE id = :id")
     fun observe(id: String): Flow<CatalogWatchEntity?>

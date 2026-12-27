@@ -1,5 +1,6 @@
 package com.watchwatcher.app.data.catalog
 
+import kotlinx.coroutines.flow.first
 import android.content.Context
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -69,6 +70,17 @@ class CatalogSearchTest {
         assertEquals("by brand and model", first.sortedWith(compareBy({ it.brand }, { it.model })).map { it.id }, first.map { it.id })
         val blue = CatalogFilters(brand = "Tudor", feature = "GMT")
         assertEquals(watches.filter { blue.matches(it) && "black bay" in it.searchText }.map { it.id }.toSet(), search("black bay", blue).map { it.id }.toSet())
+    }
+
+    @Test
+    fun `featured watches are one per brand, newest first, with pictures`() = runBlocking {
+        val featured = catalog.featured(12).first()
+        assertEquals(12, featured.size)
+        assertEquals(featured.size, featured.map { it.brand }.toSet().size)
+        assertTrue(featured.all { !it.imageUrl.isNullOrBlank() })
+        val newest = watches.filter { !it.imageUrl.isNullOrBlank() }.groupBy { it.brand }.mapValues { (_, all) -> all.maxOf { it.year ?: 0 } }
+        assertEquals("each is its brand's newest", featured.map { newest[it.brand] }, featured.map { it.year ?: 0 })
+        assertEquals(newest.values.sortedDescending().take(12), featured.map { it.year ?: 0 })
     }
 
     @Test

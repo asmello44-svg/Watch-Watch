@@ -91,13 +91,15 @@ object FriendCode {
     fun isIn(text: String): Boolean = pattern.containsMatchIn(text)
 
     /** The list in a message containing a code, or null when there's none or it can't be read. */
-    fun decode(text: String): FriendList? {
+    fun decode(text: String, now: Long = System.currentTimeMillis()): FriendList? {
         val code = pattern.find(text)?.groupValues?.get(1)?.takeIf { it.length <= MAX_CODE } ?: return null
         return runCatching {
             val list = json.decodeFromString(FriendList.serializer(), inflate(Base64.getUrlDecoder().decode(code)))
             val clean = list.copy(
                 shareId = list.shareId.filter(Char::isLetterOrDigit).take(40),
                 name = tidy(list.name).take(40).ifBlank { "A friend" },
+                // A phone set to the wrong date would otherwise have shared its list "in 3 years".
+                sharedAt = list.sharedAt.coerceIn(0, now),
                 owned = list.owned.take(MAX_WATCHES).mapNotNull(::tidy),
                 wanted = list.wanted.take(MAX_WATCHES).mapNotNull(::tidy),
             )

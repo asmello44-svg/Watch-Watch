@@ -1,5 +1,7 @@
 package com.watchwatcher.app.ui.prices
 
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -113,21 +115,36 @@ class PreOwnedViewModel(private val c: AppContainer) : ViewModel() {
     private val _messages = MutableSharedFlow<String>(extraBufferCapacity = 2)
     val messages: SharedFlow<String> = _messages
 
-    val state: StateFlow<PreOwnedUiState> = combine(loaded, choices, c.collection.items, c.settings.settings) { l, ch, items, settings ->
-        val all = l.stock?.watches.orEmpty()
-        val wishes = items.filter { it.status == OwnershipStatus.WISHLIST }
-        val wanted = if (wishes.isEmpty()) emptySet() else
-            all.filter { w -> wishes.any { PreOwnedStore.isSameWatch(w, it.brand, it.model, it.reference) } }.mapTo(HashSet()) { it.id }
+    /** What follows from the stock and the Wanted list. Kept apart from the choices, so typing in the search doesn't work it out again. */
+    private data class Facts(val stock: PreOwnedStock?, val brands: List<Pair<String, Int>>, val wanted: Set<Long>)
+
+    private val facts = combine(
+        loaded.map { it.stock }.distinctUntilChanged(),
+        c.collection.items.map { items -> items.filter { it.status == OwnershipStatus.WISHLIST }.map { Triple(it.brand, it.model, it.reference) } }.distinctUntilChanged(),
+    ) { stock, wishes ->
+        val all = stock?.watches.orEmpty()
+        val byBrand = wishes.groupBy { SearchNormalizer.normalize(it.first) }
+        Facts(
+            stock,
+            brands = all.groupingBy { it.brand }.eachCount().toList().sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first }),
+            wanted = if (byBrand.isEmpty()) emptySet() else all.filter { w ->
+                byBrand[SearchNormalizer.normalize(w.brand)].orEmpty().any { (brand, model, reference) -> PreOwnedStore.isSameWatch(w, brand, model, reference) }
+            }.mapTo(HashSet()) { it.id },
+        )
+    }
+
+    val state: StateFlow<PreOwnedUiState> = combine(facts, loaded, choices, c.settings.settings) { known, l, ch, settings ->
+        val all = known.stock?.watches.orEmpty()
         PreOwnedUiState(
-            loading = l.stock == null && l.problem == null,
+            loading = known.stock == null && l.problem == null,
             refreshing = l.busy && l.stock != null,
             choices = ch,
-            watches = choose(all, ch, wanted),
+            watches = choose(all, ch, known.wanted),
             total = all.size,
-            currency = l.stock?.currency ?: "USD",
-            fetchedAt = l.stock?.fetchedAt,
-            brands = all.groupingBy { it.brand }.eachCount().toList().sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first }),
-            wanted = wanted,
+            currency = known.stock?.currency ?: "USD",
+            fetchedAt = known.stock?.fetchedAt,
+            brands = known.brands,
+            wanted = known.wanted,
             dealers = Shops.preOwnedChoices(settings.trustedSellers).filter { it != Shops.ANALOG_SHIFT },
             problem = l.problem,
         )

@@ -102,6 +102,14 @@ class VideoFeedsTest {
         assertEquals("The Rolex story & more", hit.title)
         assertEquals(1_234_567, hit.views)
         assertEquals("1.2M views", VideosViewModel.views(hit.views))
+
+        val asked = server.requestCount
+        clock += 3_600_000
+        feeds().allTime("key", force = true)
+        assertEquals("pulling to refresh doesn't use up the key", asked, server.requestCount)
+        clock += 30 * 3_600_000L
+        feeds().allTime("key", force = true)
+        assertTrue(server.requestCount > asked)
     }
 
     @Test

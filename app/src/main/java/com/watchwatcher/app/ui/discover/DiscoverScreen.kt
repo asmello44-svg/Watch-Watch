@@ -117,7 +117,6 @@ import com.watchwatcher.app.data.catalog.SizeRange
 import com.watchwatcher.app.data.catalog.SuggestionKind
 import com.watchwatcher.app.data.db.CatalogWatchEntity
 import com.watchwatcher.app.data.price.Money
-import com.watchwatcher.app.data.price.Shops
 import com.watchwatcher.app.data.settings.AppSettings
 import com.watchwatcher.app.data.specs.Manufacturers
 import com.watchwatcher.app.ui.common.BrandMark
