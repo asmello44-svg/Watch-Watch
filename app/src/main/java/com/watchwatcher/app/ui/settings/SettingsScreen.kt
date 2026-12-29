@@ -294,7 +294,7 @@ fun SettingsScreen(notificationsAllowed: Boolean, onRequestNotifications: () -> 
 
                 Group(
                     "Shops",
-                    "Prices and alerts come only from reputable businesses: brand boutiques, authorized dealers and established pre-owned dealers. Marketplaces such as eBay and Chrono24 are never used.",
+                    "Prices and alerts come only from reputable businesses: brand boutiques, authorized dealers and established pre-owned dealers. The one marketplace is Bezel, which checks every watch itself before it ships; eBay, Chrono24 and the like are never used.",
                 ) {
                     DealerPreferences(s, onDealer = { vm.preferredDealer(it) }, onPreOwned = { vm.preferredPreOwned(it) })
                     ShopType.entries.forEach { type ->

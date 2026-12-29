@@ -45,7 +45,7 @@ fun WhereToBuy(brand: String, model: String, reference: String, modifier: Modifi
     Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text("Where to buy", style = MaterialTheme.typography.titleMediumEmphasized)
         Text(
-            if (preOwned) "Pre-owned from specialists and authorized dealers. Never marketplaces, where anyone can list a watch."
+            if (preOwned) "Pre-owned from businesses that check every watch before you get it. Never eBay, Chrono24 or the like."
             else "Reputable shops only: brand boutiques and authorized dealers.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -204,6 +204,23 @@ class CatalogTest {
         assertEquals(setOf(1L), s.wornToday)
     }
 
+    @Test
+    fun `Shinola's watches come with a reference, a price, specs and a photo, and its store is checked for new ones`() {
+        val catalog = json.decodeFromString(CatalogFile.serializer(), File("src/main/assets/catalog/watches.json").readText())
+        val shinola = catalog.watches.filter { it.brand == "Shinola" }
+        assertTrue("Shinola lineup", shinola.size >= 150)
+        shinola.forEach { w ->
+            assertTrue(w.model, w.reference.orEmpty().startsWith("S0"))
+            assertTrue(w.model, w.msrp != null && w.msrpCurrency == "USD")
+            assertTrue(w.model, w.caseDiameterMm != null && w.waterResistanceM != null && w.movementType != null)
+            assertTrue(w.model, w.imageUrl.orEmpty().startsWith("https://cdn.shopify.com/"))
+            assertTrue(w.model, w.manufacturerUrl.orEmpty().startsWith("https://www.shinola.com/products/"))
+        }
+        assertTrue("no clocks, straps or jewelry", shinola.none { Regex("(?i)clock|necklace|\\bring\\b|travel case").containsMatchIn(it.model) })
+        assertEquals("Shinola", Manufacturers.detect("shinola runwell")?.brand)
+        assertTrue(NewReleaseFinder.brandStores().any { it.brand == "Shinola" && it.baseUrl == "https://www.shinola.com" })
+    }
+
     private companion object {
         /** Independents that name their watches but publish no reference numbers. */
         val NO_PUBLISHED_REFERENCES = setOf("Naoya Hida", "Berneron", "Fleming", "J.N. Shapiro")

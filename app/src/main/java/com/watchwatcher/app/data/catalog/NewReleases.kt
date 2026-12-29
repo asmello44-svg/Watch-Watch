@@ -143,12 +143,18 @@ class NewReleaseFinder(
         /** A complete watch, not a strap, display stand, gift card, event ticket or deposit. */
         fun isWatch(p: StoreProduct, currency: String): Boolean {
             val price = p.price ?: return false
-            if (price < minimumPrice(currency)) return false
-            if (NOT_A_WATCH_TITLE.containsMatchIn(p.title) || STRAP_DESCRIPTION.containsMatchIn(p.description)) return false
+            if (price < minimumPrice(currency) || STRAP_DESCRIPTION.containsMatchIn(p.description)) return false
+            // What it is comes before the dash, what it comes with or in after it: "Runwell Watch - Tan Leather Strap"
+            // is a watch, "Apple Watch Strap - Tan" isn't.
+            val product = p.title.split(TITLE_DETAILS, limit = 2).first()
+            if (NOT_A_WATCH_TITLE.containsMatchIn(product) || FOR_A_WATCH.containsMatchIn(product)) return false
+            val namesWatch = WATCH_WORD.containsMatchIn(product)
+            if (!namesWatch && NOT_A_WATCH_TITLE.containsMatchIn(p.title)) return false
             val type = p.type.trim()
             // The store's own product type decides when it names watches: "Watches" yes, "Watch Straps" no.
             if (WATCH_WORD.containsMatchIn(type)) return !ACCESSORY_TYPE.containsMatchIn(WATCH_WORD.replace(type, ""))
-            if (type.isNotBlank() && ACCESSORY_TYPE.containsMatchIn(type)) return false
+            if ((type.isNotBlank() && ACCESSORY_TYPE.containsMatchIn(type)) || OTHER_PRODUCT.containsMatchIn(product)) return false
+            if (namesWatch) return true
             if (p.tags.any { WATCH_WORD.containsMatchIn(it) } && p.tags.none { ACCESSORY_TYPE.containsMatchIn(it) }) return true
             if (p.tags.any { ACCESSORY_TYPE.containsMatchIn(it) }) return false
             // Otherwise it has to read like a watch: its description names a movement, a dial or a case size,
@@ -219,6 +225,15 @@ class NewReleaseFinder(
                 "service|winder|pouch|roll|box|wallet|display|totem|tray|configuration|configurator|ticket|t-?shirt|tee|hoodie|cap|hat|" +
                 "poster|print|book|keychain|loupe|sticker|pin|sangle|chemise|gravure)\\b|^\\s*bracelet\\b|[éeÉE]tui\\b",
         )
+        /** Where a store title goes from the product to its colour or strap. */
+        private val TITLE_DETAILS = Regex("\\s[-–—|]\\s")
+        /** Jewelry, clocks and bags, which some watch brands sell next to their watches. "Ring Date" is a watch. */
+        private val OTHER_PRODUCT = Regex(
+            "(?i)\\b(necklaces?|earrings?|cufflinks?|cuff|pendants?|bangles?|apple watch|smart ?bracelet)\\b|" +
+                "\\b(clocks?|rings?|kits?|chains?|bags?|geometric band)\\s*$",
+        )
+        /** Made for a watch rather than being one: "Travel Watch Case", "Titanium Bracelet for 36mm Watches". */
+        private val FOR_A_WATCH = Regex("(?i)\\bwatch (travel )?cases?\\b|\\b(bracelets?|bands?) for\\b")
         private val ACCESSORY_TYPE = Regex(
             "(?i)\\b(strap|band|bracelet|buckle|clasp|accessor|tool|gift|apparel|cloth|merch|jewel|winder|service|wallet|roll|pouch|" +
                 "cases?\\b|box|display|stands?\\b|poster|prints?\\b|book|ticket|event|experience|deposit|cpb_)",

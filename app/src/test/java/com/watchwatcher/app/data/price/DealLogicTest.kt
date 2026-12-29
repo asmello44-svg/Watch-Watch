@@ -3,11 +3,18 @@ package com.watchwatcher.app.data.price
 import com.watchwatcher.app.data.db.ConditionFilter
 import com.watchwatcher.app.data.db.PriceOfferEntity
 import com.watchwatcher.app.data.db.PriceTrackerEntity
+import com.watchwatcher.app.data.net.Http
+import com.watchwatcher.app.data.net.LinkOnlyException
+import com.watchwatcher.app.data.net.LinkOnlySites
 import com.watchwatcher.app.data.settings.AppSettings
 import com.watchwatcher.app.data.specs.Manufacturers
 import com.watchwatcher.app.ui.common.preferredFirst
+import kotlinx.coroutines.runBlocking
+import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -228,26 +235,50 @@ class DealLogicTest {
     }
 
     @Test
-    fun `pre-owned watches are looked for at Analog Shift first, then other businesses that check what they sell`() {
+    fun `pre-owned watches are looked for at Bezel first, then other businesses that check what they sell`() {
         val trusted = Shops.DEFAULT_NAMES
-        assertEquals("Analog:Shift", AppSettings().preOwnedDealer)
+        assertEquals("Bezel", AppSettings().preOwnedDealer)
         val links = PriceRepository.preOwnedLinks("Rolex", "Submariner", "124060", trusted, AppSettings().preOwnedDealer)
-        assertEquals("Analog:Shift", links.first().name)
+        assertEquals("Bezel", links.first().name)
         assertTrue(links.first().preferred)
-        assertEquals("https://www.analogshift.com/search?q=Rolex%20124060", links.first().url)
-        assertEquals("Pre-owned specialist · Part of Watches of Switzerland", links.first().subtitle)
+        assertEquals("https://shop.getbezel.com/explore?searchQuery=Rolex%20124060", links.first().url)
+        assertEquals("Authenticated marketplace · Santa Monica, CA · Checks every watch before it ships", links.first().subtitle)
+        val analogShift = links.single { it.name == "Analog:Shift" }
+        assertEquals("https://www.analogshift.com/search?q=Rolex%20124060", analogShift.url)
+        assertEquals("Pre-owned specialist · Part of Watches of Switzerland", analogShift.subtitle)
         assertEquals(1, links.count { it.preferred })
         // Henne and Louis Anthony sell pre-owned Rolex, not pre-owned Tudor. New watches would hide it, so the search says so.
         assertTrue("pre-owned" in links.single { it.name == "Henne Jewelers" }.url.lowercase())
         assertTrue(PriceRepository.preOwnedLinks("Tudor", "Black Bay", "", trusted).none { it.name in setOf("Henne Jewelers", "Louis Anthony Jewelers") })
         assertTrue(links.none { l -> listOf("ebay", "chrono24", "crownandcaliber", "hodinkee").any { it in l.url } })
         // Switched off, or another one preferred.
-        assertEquals("", AppSettings(trustedSellers = trusted - "Analog:Shift").preOwnedDealer)
+        assertEquals("", AppSettings(trustedSellers = trusted - "Bezel").preOwnedDealer)
         assertEquals("Bob's Watches", PriceRepository.preOwnedLinks("Rolex", "Submariner", "", trusted, "Bob's Watches").first().name)
         assertTrue("a dealer that sells only new watches isn't offered", Shops.preOwnedChoices(trusted).none { it.name == "Teddy Baldassarre" })
         // The list of places to buy new has only dealers of new watches.
-        assertTrue(PriceRepository.shopLinks("Rolex", "Submariner", "124060", trusted).none { it.name == "Bob's Watches" || it.name == "Analog:Shift" })
+        assertTrue(PriceRepository.shopLinks("Rolex", "Submariner", "124060", trusted).none { it.name in setOf("Bob's Watches", "Analog:Shift", "Bezel") })
         assertTrue("a shop that closed leaves saved lists", "Crown & Caliber" !in Shops.withNewShops(setOf("Crown & Caliber", "Jomashop"), known = trusted))
+    }
+
+    @Test
+    fun `Bezel is trusted by its own name and address only, and linked rather than read`() {
+        val trusted = Shops.DEFAULT_NAMES
+        assertTrue(ReputableSellers.evaluate(found("x", 1.0, seller = "Bezel"), trusted).reputable)
+        assertTrue(ReputableSellers.evaluate(found("x", 1.0, seller = null, url = "https://shop.getbezel.com/watches/rolex/submariner"), trusted).reputable)
+        // "Bezel" is an everyday watch word: a seller that merely starts with it is someone else.
+        listOf("Bezel Barn", "Bezels & Parts", "BezelHouse").forEach { assertNull(it, Shops.match(it, null)) }
+        assertNull(Shops.match(null, "https://www.notgetbezel.com/watch"))
+        assertFalse(Shops.isMarketplace("Bezel", Shops.BEZEL.homepage))
+        // Installed before Bezel was on the list, with a list of the user's own: it's added.
+        assertTrue("Bezel" in Shops.withNewShops(trusted - "Bezel" - "Jomashop", known = trusted - "Bezel"))
+
+        assertEquals("Bezel", LinkOnlySites.nameFor("https://shop.getbezel.com/explore/rolex"))
+        assertEquals("Bezel", LinkOnlySites.nameFor("getbezel.com"))
+        assertNull(LinkOnlySites.nameFor("https://www.analogshift.com/products/bezel"))
+        assertThrows(LinkOnlyException::class.java) { runBlocking { Http(OkHttpClient()).fetch("https://shop.getbezel.com/listings/1") } }
+        assertTrue(PriceRepository.whyNotTracked("https://shop.getbezel.com/listings/1").orEmpty().startsWith("Bezel doesn't let apps read its pages"))
+        assertTrue(PriceRepository.whyNotTracked("https://www.ebay.com/itm/1").orEmpty().startsWith("Marketplace listings"))
+        assertNull(PriceRepository.whyNotTracked("https://www.hennejewelers.com/products/x"))
     }
 
     @Test

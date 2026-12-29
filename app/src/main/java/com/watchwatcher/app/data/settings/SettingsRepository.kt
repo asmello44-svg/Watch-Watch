@@ -125,7 +125,7 @@ class SettingsRepository(private val context: Context) {
         val trustedSellers = stringSetPreferencesKey("trusted_sellers")
         val shopSites = stringSetPreferencesKey("shop_sites")
         val preferredDealer = stringPreferencesKey("preferred_dealer")
-        val preferredPreOwned = stringPreferencesKey("preferred_pre_owned_dealer")
+        val preferredPreOwned = stringPreferencesKey("preferred_pre_owned")
         val knownShops = stringSetPreferencesKey("known_shops")
         val disabledFeeds = stringSetPreferencesKey("disabled_feeds")
         val customFeeds = stringSetPreferencesKey("custom_feeds")
@@ -375,7 +375,8 @@ class SettingsRepository(private val context: Context) {
         p[Keys.knownShops] = b.knownShops
         p[Keys.shopSites] = b.shopSites
         b.preferredDealer?.let { p[Keys.preferredDealer] = it }
-        b.preferredPreOwned?.let { p[Keys.preferredPreOwned] = it }
+        // A backup from before Bezel became the first choice would bring back the old default.
+        b.preferredPreOwned?.takeIf { Shops.BEZEL.name in b.knownShops }?.let { p[Keys.preferredPreOwned] = it }
         p[Keys.disabledFeeds] = b.disabledFeedIds
         p[Keys.customFeeds] = b.customFeeds
         p[Keys.newsKeywords] = b.newsKeywords

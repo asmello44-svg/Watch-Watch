@@ -1,6 +1,7 @@
 package com.watchwatcher.app.data.price
 
 import com.watchwatcher.app.data.preowned.StatedReference
+import com.watchwatcher.app.data.catalog.CatalogRepository
 import com.watchwatcher.app.data.catalog.SearchNormalizer
 import com.watchwatcher.app.data.net.Urls
 import com.watchwatcher.app.data.specs.Manufacturers
@@ -99,12 +100,13 @@ class ShopSiteSource(private val http: Http) : PriceSource {
         // A brand's own store is only asked about that brand's watches.
         val sites = if (query.condition == ConditionFilter.NEW) ctx.shopSites.filterNot { it.preOwned } else ctx.shopSites
         sites.filter { it.brand == null || SearchNormalizer.normalize(it.brand) == SearchNormalizer.normalize(query.brand) }.map { site ->
-            async { runCatching { searchShop(site, query) }.getOrDefault(emptyList()) }
+            async { runCatching { searchShop(site, query, ctx.officialUrl) }.getOrDefault(emptyList()) }
         }.flatMap { it.await() }
     }
 
-    private suspend fun searchShop(site: ShopSite, query: PriceQuery): List<FoundOffer> {
+    private suspend fun searchShop(site: ShopSite, query: PriceQuery, officialUrl: String?): List<FoundOffer> {
         val host = hostOf(site)
+        val page = officialUrl?.takeIf { site.brand != null }?.let(CatalogRepository::productHandle)
         // The reference alone finds the exact watch at most shops. Some shops only store it in a form their
         // search can't match (Omega's "310.30.42.50.01.001" kept as "O31030425001001"), so if nothing comes
         // back, search by brand and model; the relevance check still requires the reference.
@@ -122,7 +124,12 @@ class ShopSiteSource(private val http: Http) : PriceSource {
         // A store that sells abroad converts its prices and says which currency it used. If it doesn't say,
         // use its home currency; for a shop the user added, the one the user shops in.
         val currency = found.currency ?: site.currency ?: query.currency
-        return products.mapNotNull { toOffer(it, site, host, currency, query.brand) }.filter { offer ->
+        return products.mapNotNull { p ->
+            val offer = toOffer(p, site, host, currency, query.brand) ?: return@mapNotNull null
+            // A brand's own search often leaves out the reference. Its page for this very watch is still the right one.
+            val sameProduct = page != null && CatalogRepository.productHandle(offer.url) == page
+            if (sameProduct) offer.copy(matchText = (listOf(offer.matchText) + query.requiredTerms).joinToString(" ")) else offer
+        }.filter { offer ->
             when (query.condition) {
                 ConditionFilter.NEW -> !offer.isPreOwned
                 ConditionFilter.PRE_OWNED -> offer.isPreOwned
@@ -295,7 +302,7 @@ class ListingPageSource(private val http: Http) : PriceSource {
                         imageUrl = product.imageUrl,
                         // A shop page the user pinned themselves (marketplaces are refused above).
                         trustedBySource = true,
-                        trustNote = shop?.let { "${it.name} · ${it.type.label}" } ?: "Shop page you pinned",
+                        trustNote = shop?.let { "${it.name} · ${it.label}" } ?: "Shop page you pinned",
                     )
                 }.getOrNull()
             }
