@@ -24,7 +24,7 @@ class HttpException(val code: Int, message: String) : IOException(message)
  * Thin coroutine wrapper around OkHttp shared by every online source.
  *
  * Every request names the app in its User-Agent, pictures included. A site that refuses
- * apps is left alone: its source just shows nothing.
+ * apps is left alone: its source just shows nothing. Sites on [LinkOnlySites] are never asked at all.
  */
 class Http(val client: OkHttpClient) {
 
@@ -43,6 +43,7 @@ class Http(val client: OkHttpClient) {
         headers: Map<String, String> = emptyMap(),
         maxBytes: Long = DEFAULT_MAX_BYTES,
     ): Fetched = withContext(Dispatchers.IO) {
+        LinkOnlySites.nameFor(url)?.let { throw LinkOnlyException(it) }
         val request = Request.Builder().url(url).apply {
             header("User-Agent", APP_UA)
             header("Accept-Language", "en-US,en;q=0.9")

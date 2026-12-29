@@ -144,6 +144,17 @@ class PreOwnedAlertsTest {
     }
 
     @Test
+    fun `a backup from before Bezel doesn't bring back the old first choice`() = runBlocking {
+        val now = settings.backupSettings()
+        settings.restoreSettings(now.copy(preferredPreOwned = "Analog:Shift", knownShops = now.knownShops - "Bezel"))
+        assertEquals("Bezel", settings.current().preOwnedDealer)
+        // One the user picked with Bezel on offer is kept.
+        settings.restoreSettings(now.copy(preferredPreOwned = "Analog:Shift"))
+        assertEquals("Analog:Shift", settings.current().preOwnedDealer)
+        settings.setPreferredPreOwned("Bezel")
+    }
+
+    @Test
     fun `the choice is part of a backup, and older backups leave it alone`() = runBlocking {
         settings.setNotifyPreOwned(false)
         val backup = settings.backupSettings()

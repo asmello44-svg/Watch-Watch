@@ -1,5 +1,6 @@
 package com.watchwatcher.app.data.price
 
+import com.watchwatcher.app.data.net.LinkOnlySites
 import com.watchwatcher.app.data.ExcludedSources
 import com.watchwatcher.app.data.net.Urls
 import com.watchwatcher.app.data.db.CatalogDao
@@ -127,9 +128,9 @@ class PriceRepository(
     suspend fun updateTracker(tracker: PriceTrackerEntity) = dao.upsertTracker(tracker)
     suspend fun deleteTracker(tracker: PriceTrackerEntity) = dao.deleteTracker(tracker)
 
-    /** Pins a shop's product page. Marketplace listings are refused. */
+    /** Pins a shop's product page. Pages that can't be tracked (see [whyNotTracked]) are refused. */
     suspend fun addTrackedUrl(trackerId: Long, url: String) {
-        require(!Shops.isMarketplace(null, url)) { "Marketplace listings aren't tracked. Use a page from the shop's own website." }
+        whyNotTracked(url)?.let { throw IllegalArgumentException(it) }
         val t = dao.getTracker(trackerId) ?: return
         if (url !in t.trackedUrls) dao.upsertTracker(t.copy(trackedUrls = t.trackedUrls + url))
     }
@@ -188,6 +189,8 @@ class PriceRepository(
         val (sameCurrency, foreign) = results.partition { it.currency.equals(tracker.currency, ignoreCase = true) }
         val otherCurrencies = foreign.map { it.currency.uppercase() }.toSortedSet()
         val cleaned = OfferFilter.withoutOutliers(sameCurrency)
+            // Two sources can find the same page. The one that also knows the price before the sale is kept.
+            .sortedBy { if (it.originalPrice != null) 0 else 1 }
             .distinctBy { it.url }
             .mapNotNull { offer ->
                 if (ExcludedSources.matches(offer.seller, offer.url, offer.title)) return@mapNotNull null
@@ -312,6 +315,12 @@ class PriceRepository(
             }
         }
 
+        /** Why the app can't follow the price on a page, or null when it can. */
+        fun whyNotTracked(url: String): String? = when {
+            Shops.isMarketplace(null, url) -> "Marketplace listings aren't tracked. Use a page from the shop's own website."
+            else -> LinkOnlySites.nameFor(url)?.let(LinkOnlySites::message)
+        }
+
         /** Where to buy it pre-owned: [preferred] ([Shops.effectivePreOwned]) first, then the other trusted dealers. */
         fun preOwnedLinks(brand: String, model: String, reference: String, trusted: Set<String>, preferred: String = ""): List<QuickLink> {
             val q = listOf(brand, reference.ifBlank { model }).joinToString(" ").trim()
@@ -321,7 +330,7 @@ class PriceRepository(
                     shop.name,
                     // A dealer of new watches would otherwise show those first.
                     shop.searchLink(if (specialist) q else "$q pre-owned"),
-                    listOfNotNull(if (specialist) shop.type.label else "Certified pre-owned", shop.location, shop.note).joinToString(" · "),
+                    listOfNotNull(if (specialist) shop.label else "Certified pre-owned", shop.location, shop.note).joinToString(" · "),
                     preferred = shop.name == preferred,
                 )
             }

@@ -26,6 +26,10 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Storefront
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -102,6 +106,10 @@ data class PreOwnedUiState(
     val brands: List<Pair<String, Int>> = emptyList(),
     /** Watches in stock that are on the user's Wanted list. */
     val wanted: Set<Long> = emptySet(),
+    /** The user's preferred pre-owned dealer, when that isn't the one whose stock is shown here. */
+    val first: Shop? = null,
+    /** What's on the Wanted list, to look for at [first]. */
+    val wishes: List<PreOwnedAlerts.Wish> = emptyList(),
     /** The user's other trusted pre-owned dealers. */
     val dealers: List<Shop> = emptyList(),
     val problem: String? = null,
@@ -116,7 +124,7 @@ class PreOwnedViewModel(private val c: AppContainer) : ViewModel() {
     val messages: SharedFlow<String> = _messages
 
     /** What follows from the stock and the Wanted list. Kept apart from the choices, so typing in the search doesn't work it out again. */
-    private data class Facts(val stock: PreOwnedStock?, val brands: List<Pair<String, Int>>, val wanted: Set<Long>)
+    private data class Facts(val stock: PreOwnedStock?, val brands: List<Pair<String, Int>>, val wanted: Set<Long>, val wishes: List<PreOwnedAlerts.Wish>)
 
     private val facts = combine(
         loaded.map { it.stock }.distinctUntilChanged(),
@@ -127,11 +135,14 @@ class PreOwnedViewModel(private val c: AppContainer) : ViewModel() {
             stock,
             brands = all.groupingBy { it.brand }.eachCount().toList().sortedWith(compareByDescending<Pair<String, Int>> { it.second }.thenBy { it.first }),
             wanted = PreOwnedAlerts.wantedIn(all, wishes).mapTo(HashSet()) { it.id },
+            wishes = wishes,
         )
     }
 
     val state: StateFlow<PreOwnedUiState> = combine(facts, loaded, choices, c.settings.settings) { known, l, ch, settings ->
         val all = known.stock?.watches.orEmpty()
+        val dealers = Shops.preOwnedChoices(settings.trustedSellers).filter { it != Shops.ANALOG_SHIFT }
+        val first = dealers.firstOrNull { it.name == settings.preOwnedDealer }
         PreOwnedUiState(
             loading = known.stock == null && l.problem == null,
             refreshing = l.busy && l.stock != null,
@@ -142,7 +153,9 @@ class PreOwnedViewModel(private val c: AppContainer) : ViewModel() {
             fetchedAt = known.stock?.fetchedAt,
             brands = known.brands,
             wanted = known.wanted,
-            dealers = Shops.preOwnedChoices(settings.trustedSellers).filter { it != Shops.ANALOG_SHIFT },
+            first = first,
+            wishes = known.wishes,
+            dealers = dealers.filter { it != first },
             problem = l.problem,
         )
     }.flowOn(Dispatchers.Default).stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PreOwnedUiState())
@@ -224,19 +237,24 @@ internal class PreOwnedActions(
 
 internal fun LazyGridScope.preOwnedSection(state: PreOwnedUiState, query: String, onQuery: (String) -> Unit, vm: PreOwnedViewModel, actions: PreOwnedActions) {
     val ch = state.choices
+    if (state.first != null) {
+        item(span = { GridItemSpan(maxLineSpan) }, key = "po-first") { FirstStopCard(state.first, query, state.wishes, actions.open) }
+        item(span = { GridItemSpan(maxLineSpan) }, key = "po-search") { SearchField(query, onQuery, "Brand, model or reference") }
+    }
     item(span = { GridItemSpan(maxLineSpan) }, key = "po-dealer") {
-        ContentCard(container = MaterialTheme.colorScheme.secondaryContainer) {
+        // The highlighted card is the user's first stop.
+        ContentCard(container = if (state.first == null) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerLow) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(Icons.Outlined.Verified, null)
+                Icon(if (state.first == null) Icons.Outlined.Verified else Icons.Outlined.Storefront, null)
                 Column(Modifier.weight(1f)) {
-                    Text(Shops.ANALOG_SHIFT.name, style = MaterialTheme.typography.titleMediumEmphasized)
+                    Text(if (state.first == null) Shops.ANALOG_SHIFT.name else "In stock at ${Shops.ANALOG_SHIFT.name}", style = MaterialTheme.typography.titleMediumEmphasized)
                     Text(Shops.describe(Shops.ANALOG_SHIFT), style = MaterialTheme.typography.bodySmall)
                 }
                 AssistChip(onClick = { actions.open(Shops.ANALOG_SHIFT.homepage) }, label = { Text("Visit") }, leadingIcon = { Icon(Icons.AutoMirrored.Outlined.OpenInNew, null, Modifier.size(18.dp)) })
             }
         }
     }
-    item(span = { GridItemSpan(maxLineSpan) }, key = "po-search") { SearchField(query, onQuery, "Brand, model or reference") }
+    if (state.first == null) item(span = { GridItemSpan(maxLineSpan) }, key = "po-search") { SearchField(query, onQuery, "Brand, model or reference") }
     item(span = { GridItemSpan(maxLineSpan) }, key = "po-filters") {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             // Not a lazy row: that would keep its place when the Wanted chip arrives, leaving it out of sight.
@@ -283,7 +301,7 @@ internal fun LazyGridScope.preOwnedSection(state: PreOwnedUiState, query: String
             Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text("More trusted pre-owned dealers", style = MaterialTheme.typography.titleMediumEmphasized)
                 Text(
-                    "Specialists and authorized dealers' certified pre-owned. Marketplaces, where anyone can list a watch, are never used.",
+                    "Specialists and authorized dealers' certified pre-owned. eBay, Chrono24 and other places where anyone can list a watch are never used.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -291,6 +309,48 @@ internal fun LazyGridScope.preOwnedSection(state: PreOwnedUiState, query: String
                     state.dealers.forEach { shop ->
                         AssistChip(onClick = { actions.open(shop.homepage) }, label = { Text(shop.name) }, leadingIcon = { Icon(Icons.Outlined.Storefront, null, Modifier.size(18.dp)) })
                     }
+                }
+            }
+        }
+    }
+}
+
+/** The dealer the user looks at first. Its stock stays on its own site, so this is the shortest way to a given watch there. */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+private fun FirstStopCard(shop: Shop, query: String, wishes: List<PreOwnedAlerts.Wish>, open: (String) -> Unit) {
+    val term = query.trim()
+    ContentCard(container = MaterialTheme.colorScheme.secondaryContainer) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Icon(Icons.Outlined.Verified, null)
+            Column(Modifier.weight(1f)) {
+                Text("Your pre-owned dealer", style = MaterialTheme.typography.labelLarge)
+                Text(shop.name, style = MaterialTheme.typography.titleMediumEmphasized)
+                Text(Shops.describe(shop), style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        Button(
+            onClick = { open(if (term.isEmpty()) shop.homepage else shop.searchLink(term)) },
+            shapes = ButtonDefaults.shapes(),
+            modifier = Modifier.padding(vertical = 6.dp),
+        ) {
+            Icon(if (term.isEmpty()) Icons.AutoMirrored.Outlined.OpenInNew else Icons.Outlined.Search, null, Modifier.size(18.dp))
+            Text(
+                if (term.isEmpty()) "Browse ${shop.name}" else "Search ${shop.name} for “$term”",
+                Modifier.padding(start = 8.dp),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (wishes.isNotEmpty()) {
+            Text("Look for a watch on your Wanted list", style = MaterialTheme.typography.labelLarge)
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                items(wishes) { w ->
+                    AssistChip(
+                        onClick = { open(shop.searchLink(listOf(w.brand, w.reference.ifBlank { w.model }).joinToString(" "))) },
+                        label = { Text("${w.brand} ${w.model}", maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.widthIn(max = 220.dp)) },
+                        leadingIcon = { Icon(Icons.Outlined.Search, null, Modifier.size(18.dp)) },
+                    )
                 }
             }
         }

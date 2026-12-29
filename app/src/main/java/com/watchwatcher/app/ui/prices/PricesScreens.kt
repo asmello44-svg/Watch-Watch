@@ -226,7 +226,7 @@ fun PricesScreen(
                                 Text("Reputable shops only", style = MaterialTheme.typography.titleMediumEmphasized)
                             }
                             Text(
-                                "Prices come from brand boutiques, your dealers and other authorized and pre-owned dealers. eBay, Chrono24 and other marketplaces are never used. Add a SerpApi key to check more shop websites, or pin any shop's product page.",
+                                "Prices come from brand boutiques, your dealers and other authorized and pre-owned dealers. eBay, Chrono24 and other places where anyone can list a watch are never used. Add a SerpApi key to check more shop websites, or pin any shop's product page.",
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                             Row {

@@ -279,6 +279,26 @@ class NewReleasesTest {
     }
 
     @Test
+    fun `a store that also sells straps, jewelry, clocks and cases adds only its watches`() {
+        // Titles and product types as Shinola's store lists them; its types are model names, not "Watches".
+        fun isWatch(title: String, type: String = "", description: String = "Polished stainless steel with a sapphire crystal.") =
+            NewReleaseFinder.isWatch(StoreProduct(title, "h", type, listOf("full-price"), 650.0, null, description, publishedAt = 1L, createdAt = 1L), "USD")
+        assertTrue(isWatch("Runwell Watch - Black", "Runwell"))
+        assertTrue("sold with a strap", isWatch("Canfield Watch - Blue Tan Leather Strap", "Canfield"))
+        assertTrue("no description", isWatch("Bixby Watch - Light Silver", "Bixby", description = ""))
+        assertTrue(isWatch("Duck Automatic - Black", "Duck"))
+        listOf(
+            "20mm Black Leather Watch Strap - Black", "24mm Stainless Steel 3-Link Apple Watch Bracelet - Stainless Steel",
+            "14\" Runwell Clock - Navy", "5 Bead Petoskey Ring", "Runwell Watch Pendant Necklace - White", "Heirloom Lapis Drop Earrings",
+            "Signature Silver Statement Cuff", "Zip Travel Kit - Black", "Four Watch Travel Case - Tan", "Travel Watch Case - Black",
+        ).forEach { assertFalse(it, isWatch(it)) }
+        // Other stores: a strap named after the dash, and one made for a watch.
+        assertTrue(isWatch("Pilot's Watch Mark XX 40mm - Blue on Leather Strap", "Watches"))
+        assertFalse(isWatch("18mm Titanium Bracelet for Babylon 36mm Watches"))
+        assertTrue("a ring-shaped date is part of the watch", isWatch("Teutonia II Ring Date 41 mm", "Watches"))
+    }
+
+    @Test
     fun `French listings are read too`() {
         fun item(title: String, description: String, tags: List<String> = emptyList()) =
             StoreProduct(title, "h", "", tags, 1290.0, null, description, publishedAt = 1L, createdAt = 1L)

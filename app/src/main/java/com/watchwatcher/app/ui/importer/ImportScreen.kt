@@ -44,6 +44,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.watchwatcher.app.data.net.LinkOnlyException
 import com.watchwatcher.app.data.catalog.CatalogWatchDto
 import com.watchwatcher.app.data.db.OwnershipStatus
 import com.watchwatcher.app.data.price.Money
@@ -110,7 +111,7 @@ class ImportViewModel(private val c: AppContainer, initialUrl: String) : ViewMod
                     error = if (!p.hasUsefulData) "We couldn't find product details on that page. You can still fill them in below." else null)
             }
         }.onFailure { e ->
-            _state.update { it.copy(loading = false, error = "Couldn't load the page: ${e.message}") }
+            _state.update { it.copy(loading = false, error = if (e is LinkOnlyException) e.message else "Couldn't load the page: ${e.message}") }
         }
     }
 

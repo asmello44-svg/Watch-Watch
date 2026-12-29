@@ -10,6 +10,7 @@ import com.watchwatcher.app.data.db.PricePointEntity
 import com.watchwatcher.app.data.db.PriceTrackerEntity
 import com.watchwatcher.app.data.price.SourceStatus
 import com.watchwatcher.app.data.settings.AppSettings
+import com.watchwatcher.app.data.price.PriceRepository
 import com.watchwatcher.app.di.AppContainer
 import com.watchwatcher.app.ui.common.preferredFirst
 import kotlinx.coroutines.async
@@ -126,7 +127,11 @@ class TrackerViewModel(private val c: AppContainer, private val trackerId: Long)
     fun setEnabled(v: Boolean) = edit { it.copy(enabled = v) }
     fun setCondition(v: ConditionFilter) = edit { it.copy(condition = v) }
     fun setQuery(q: String) = edit { it.copy(query = q.trim().ifBlank { it.query }) }
-    fun addUrl(url: String) = edit { t -> if (url.startsWith("http") && url !in t.trackedUrls) t.copy(trackedUrls = t.trackedUrls + url.trim()) else t }
+    fun addUrl(url: String) {
+        val refused = PriceRepository.whyNotTracked(url)
+        if (refused != null) _messages.tryEmit(refused)
+        else edit { t -> if (url.startsWith("http") && url !in t.trackedUrls) t.copy(trackedUrls = t.trackedUrls + url.trim()) else t }
+    }
     fun removeUrl(url: String) = edit { it.copy(trackedUrls = it.trackedUrls - url) }
 
     fun refresh() = viewModelScope.launch {

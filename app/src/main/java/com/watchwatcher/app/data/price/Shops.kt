@@ -13,7 +13,8 @@ enum class ShopType(val label: String) {
 
 /**
  * A business that sells watches directly. Marketplaces, where third parties list items
- * (eBay, Chrono24, Amazon Marketplace...), are never shops.
+ * (eBay, Chrono24, Amazon Marketplace...), are never shops, with one exception the user asked for:
+ * [Shops.BEZEL], which checks every watch itself before the buyer gets it.
  */
 data class Shop(
     val name: String,
@@ -33,8 +34,16 @@ data class Shop(
     val preOwnedBrands: List<String> = emptyList(),
     /** One more fact worth knowing, such as who owns the shop. */
     val note: String? = null,
+    /** What to call the shop when its type's own label doesn't fit. */
+    val kind: String? = null,
+    /** Where its shop is, when that isn't www.<domain>. */
+    val home: String? = null,
+    /** Its name is an everyday watch word, so a seller counts as this shop only when the whole name matches. */
+    val exactName: Boolean = false,
 ) {
-    val homepage: String get() = "https://www.${domains.first()}/"
+    val homepage: String get() = home ?: "https://www.${domains.first()}/"
+
+    val label: String get() = kind ?: type.label
 
     fun searchLink(query: String): String =
         searchUrl?.replace("{q}", Urls.encode(query))
@@ -119,6 +128,23 @@ object Shops {
         shopify = true,
         aliases = listOf("WOS", "Watches of Switzerland US"),
         preOwnedBrands = listOf(Shop.ANY_BRAND),
+    )
+
+    /**
+     * The user's pick for pre-owned watches. Sellers list on it, so it is a marketplace, but every watch
+     * goes through Bezel's own authentication before it ships to the buyer. Its terms rule out reading
+     * its pages from an app: it's linked, never fetched (see LinkOnlySites).
+     */
+    val BEZEL = Shop(
+        name = "Bezel",
+        domains = listOf("getbezel.com"),
+        type = ShopType.PRE_OWNED,
+        location = "Santa Monica, CA",
+        searchUrl = "https://shop.getbezel.com/explore?searchQuery={q}",
+        note = "Checks every watch before it ships",
+        kind = "Authenticated marketplace",
+        home = "https://shop.getbezel.com/",
+        exactName = true,
     )
 
     /** Vintage and pre-owned watches. Its whole stock can be browsed in the app (see PreOwnedStore). */
@@ -222,6 +248,8 @@ object Shops {
         brandStore("Laventure", "laventure.swiss", shopify = false, currency = "CHF"),
         brandStore("Circula", "circulawatches.com", shopify = false, currency = "EUR"),
         brandStore("Lüm-Tec", "lum-tec.com", shopify = true),
+        // Shinola's store also sells straps, bags, jewelry and clocks; only its watches are added or priced.
+        brandStore("Shinola", "shinola.com", shopify = true),
         // Kurono Tokyo sells its limited releases on its own store.
         brandStore("Kurono Tokyo", "kuronotokyo.com", shopify = true),
         brandStore("Formex", "formexwatch.com", shopify = false, currency = "CHF"),
@@ -266,7 +294,8 @@ object Shops {
         Shop("Saks Fifth Avenue", listOf("saksfifthavenue.com"), ShopType.AUTHORIZED, aliases = listOf("Saks")),
         Shop("Bloomingdale's", listOf("bloomingdales.com"), ShopType.AUTHORIZED),
         Shop("Macy's", listOf("macys.com"), ShopType.AUTHORIZED),
-        // Pre-owned: businesses that sell watches they own and have checked, never ones that list for other people.
+        // Pre-owned: businesses that sell watches they own and have checked, and Bezel, which checks what others sell.
+        BEZEL,
         ANALOG_SHIFT,
         Shop("The 1916 Company", listOf("the1916company.com", "watchbox.com"), ShopType.PRE_OWNED, aliases = listOf("WatchBox", "Govberg", "Hyde Park Jewelers")),
         Shop("Bob's Watches", listOf("bobswatches.com"), ShopType.PRE_OWNED),
@@ -292,17 +321,17 @@ object Shops {
     /** Shops that no longer sell watches, taken off lists saved by earlier versions of the app. */
     private val CLOSED = setOf("Crown & Caliber")
 
-    /** Sites where third parties list watches. Never trusted, never queried, never linked. */
+    /** Sites where anyone can list a watch. Never trusted, never queried, never linked. ([BEZEL] isn't one of them.) */
     private val MARKETPLACE_DOMAINS = listOf(
         "ebay.", "chrono24.", "amazon.", "amzn.", "walmart.", "etsy.", "mercari.", "poshmark.", "facebook.",
-        "craigslist.", "offerup.", "aliexpress.", "alibaba.", "temu.", "wish.com", "dhgate.", "getbezel.", "bezel.cloud",
+        "craigslist.", "offerup.", "aliexpress.", "alibaba.", "temu.", "wish.com", "dhgate.",
         "chronext.", "watchuseek.", "reddit.", "grailzee.", "watchcharts.", "1stdibs.", "therealreal.", "vestiairecollective.",
         "stockx.", "rakuten.", "shopgoodwill.", "kijiji.", "gumtree.", "carousell.", "catawiki.", "liveauctioneers.",
         "watchrecon.", "tradesy.", "depop.", "vinted.", "shpock.", "marktplaats.", "subito.", "leboncoin.", "kleinanzeigen.",
     )
     private val MARKETPLACE_NAMES = listOf(
         "ebay", "chrono24", "amazon", "walmart", "etsy", "mercari", "poshmark", "facebook", "craigslist", "offerup",
-        "aliexpress", "alibaba", "temu", "wishcom", "dhgate", "bezel", "chronext", "grailzee", "1stdibs", "therealreal",
+        "aliexpress", "alibaba", "temu", "wishcom", "dhgate", "chronext", "grailzee", "1stdibs", "therealreal",
         "vestiaire", "stockx", "rakuten", "catawiki", "depop", "vinted", "watchrecon",
     )
 
@@ -319,7 +348,7 @@ object Shops {
         val host = url?.let(Urls::host)?.lowercase()
         if (host != null) all.firstOrNull { shop -> shop.domains.any { Urls.isOnSite(host, it) } }?.let { return it }
         val s = seller?.let(SearchNormalizer::compact)?.takeIf { it.isNotEmpty() } ?: return null
-        return all.firstOrNull { shop -> shop.matchKeys.any { key -> s == key || s.startsWith(key) } }
+        return all.firstOrNull { shop -> shop.matchKeys.any { key -> s == key || (!shop.exactName && s.startsWith(key)) } }
     }
 
     /** Shops to show for a watch: the user's preferred dealer first, then dealers confirmed for the brand, then the rest. */
@@ -343,7 +372,7 @@ object Shops {
     val DEFAULT_PREFERRED: String get() = HENNE.name
 
     /** The first place to look for a pre-owned watch, until the user picks another. */
-    val DEFAULT_PRE_OWNED: String get() = ANALOG_SHIFT.name
+    val DEFAULT_PRE_OWNED: String get() = BEZEL.name
 
     /** Dealers the user can prefer for pre-owned watches. */
     fun preOwnedChoices(trusted: Set<String>): List<Shop> = all.filter { it.hasPreOwned && isTrusted(it, trusted) }
@@ -372,7 +401,7 @@ object Shops {
                 else -> brands.take(3).joinToString() + " and more"
             }
             "Authorized dealer for $list"
-        } else shop.type.label
+        } else shop.label
         return listOfNotNull(what, shop.location, shop.note).joinToString(" · ")
     }
 
@@ -429,7 +458,7 @@ object ReputableSellers {
         }?.let { return Verdict(true, "Official ${it.brand} boutique") }
 
         Shops.match(offer.seller, offer.url)?.let { shop ->
-            return if (Shops.isTrusted(shop, trusted)) Verdict(true, "${shop.name} · ${shop.type.label}")
+            return if (Shops.isTrusted(shop, trusted)) Verdict(true, "${shop.name} · ${shop.label}")
             else Verdict(false, "${shop.name} (removed from your shops)")
         }
 

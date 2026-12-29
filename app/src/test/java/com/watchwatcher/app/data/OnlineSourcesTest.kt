@@ -207,6 +207,29 @@ class OnlineSourcesTest {
     }
 
     @Test
+    fun `a brand's own page for the watch counts even when its search leaves out the reference`() = runBlocking {
+        // Shinola's search answers "Runwell Watch - Black" for the 41 mm and the 47 mm alike, without references.
+        routes["www.shinola.com/search/suggest.json"] = { r ->
+            if (r.requestUrl!!.queryParameter("q") != "Runwell 41mm Black") shopProducts()
+            else shopProducts(
+                """{"title":"Runwell Watch - Black","vendor":"Shinola","type":"Runwell","handle":"runwell-watch-black","tags":[],"price":"750.00","compare_at_price_max":"750.00","available":true,"url":"/products/runwell-watch-black?_pos=1","image":null,"variants":[]}""",
+                """{"title":"Runwell Watch - Black","vendor":"Shinola","type":"Runwell","handle":"runwell-watch-black-41mm","tags":[],"price":"600.00","compare_at_price_max":"750.00","available":true,"url":"/products/runwell-watch-black-41mm?_pos=2","image":null,"variants":[]}""",
+                """{"title":"20mm Black Leather Watch Strap - Black","vendor":"Shinola","type":"RR","handle":"20mm-black-leather-watch-strap-black-4","tags":[],"price":"125.00","compare_at_price_max":"125.00","available":true,"url":"/products/20mm-black-leather-watch-strap-black-4","image":null,"variants":[]}""",
+            )
+        }
+        val store = ShopSite("Shinola", "shinola.com", userAdded = false, currency = "USD", brand = "Shinola")
+        val q = query("Shinola", "Runwell 41mm Black", "S0110000020")
+        suspend fun matches(officialUrl: String?) = ShopSiteSource(http).search(q, context(store).copy(officialUrl = officialUrl))
+            .filter { OfferFilter.isRelevant(it.title, q, it.matchText) }
+
+        val offer = matches("https://www.shinola.com/products/runwell-watch-black-41mm").single()
+        assertEquals("https://www.shinola.com/products/runwell-watch-black-41mm", offer.url)
+        assertEquals(600.0, offer.price, 0.0)
+        assertEquals("on sale", 750.0, offer.originalPrice!!, 0.0)
+        assertTrue("without the watch's page, neither can be told apart", matches(null).isEmpty())
+    }
+
+    @Test
     fun `search shows watches the shops list, without straps, jewellery or unrelated models`() = runBlocking {
         // Henne's search for "Speedmaster" also returns GMT-Masters, and both shops sell straps and jewellery.
         routes["www.hennejewelers.com/search/suggest.json"] = {

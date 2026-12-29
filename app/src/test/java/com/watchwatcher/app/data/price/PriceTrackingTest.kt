@@ -168,6 +168,29 @@ class PriceTrackingTest {
         assertNull(tracker(trackerId)!!.collectionItemId)
     }
 
+    @Test
+    fun `a page two sources find keeps the price from before the sale`() = runBlocking {
+        fun source(sourceId: String, was: Double?) = object : PriceSource {
+            override val id = sourceId
+            override val displayName = sourceId
+            override fun isConfigured(ctx: PriceSourceContext) = true
+            override suspend fun search(query: PriceQuery, ctx: PriceSourceContext) = listOf(
+                FoundOffer(
+                    sourceId = id, sourceName = id, seller = "Shinola", title = "Shinola Runwell Watch - Black", price = 600.0, originalPrice = was,
+                    currency = "USD", condition = null, url = "https://www.shinola.com/products/runwell-watch-black-41mm", imageUrl = null,
+                    matchText = "S0110000020",
+                ),
+            )
+        }
+        val both = PriceRepository(
+            Http(OkHttpClient()), db.priceDao(), db.collectionDao(), db.catalogDao(), settings,
+            alerts = shade, sources = listOf(source("official", null), source("shops", 750.0)),
+        )
+        val offer = both.refresh(both.createTracker("Shinola", "Runwell 41mm Black", "S0110000020"))!!.offers.single()
+        assertEquals(750.0, offer.originalPrice!!, 0.0)
+        assertEquals(20, (shade.shown.single() as DealEvent.OnSale).percent)
+    }
+
     /** A reputable dealer whose price the test sets. */
     private class FakeShop : PriceSource {
         override val id = "official" // skips the title check, like the brand's own page
